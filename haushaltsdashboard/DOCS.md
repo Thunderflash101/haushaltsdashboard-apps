@@ -589,11 +589,45 @@ für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
   die vorherige Möglichkeit. Für Importe, Aufteilungen und Verknüpfungen
   gelten weiterhin die jeweiligen eigenen Korrekturwege.
 
+## Zahlungskalender ab 0.15.0
+
+Öffne **Heute → Zahlungskalender** oder **Planung → Zahlungskalender**.
+Du kannst im aktuellen Monat und elf weitere Monate im Voraus blättern.
+Der eingestellte Prognosezeitraum bleibt unverändert. Für frühere Monate siehst
+du die vorhandenen Buchungen bis zum ersten erfassten Monat.
+
+Wähle einen Tag für die Einzelbeträge. Tippe auf eine gebuchte Zahlung, um
+ihre Buchungsdetails zu öffnen. Die Auswahl **Nur Fixkosten** oder **Nur
+ausstehend** passt auch die Summen über dem Kalender an.
+
+- **Grün** steht für gebuchte Zahlungen. Die Summe „Abgebucht“ enthält nur
+  Ausgänge. Eine aufgeteilte Buchung erscheint einmal mit ihrem Gesamtbetrag,
+  auch wenn sie mehrere geplante Posten abdeckt.
+- **Orange** markiert ausstehende Zahlungen. Die Summe „Noch offen“ enthält
+  auch überfällige Ausgaben. Für Quartals- und Jahreszahlungen zählt der
+  volle Betrag im Fälligkeitsmonat.
+- **Blau** zeigt geplante Eingänge. Überfällige Eingänge zählen nicht zum
+  erwarteten Betrag.
+- **Rot** weist auf überfällige Termine und höhere Abbuchungen hin.
+  Bei einer großen Abweichung kann der Kalender eine mögliche Erhöhung
+  anzeigen, wenn im aktuellen Monat Empfänger und Kategorie übereinstimmen
+  und eine einzelne höhere Abbuchung höchstens fünf Tage vom Termin abweicht.
+  Solange die Zuordnung unklar ist, bleibt der Planposten zusätzlich offen.
+  Prüfe die Buchung und den Termin vor einer Anpassung der Planung.
+
+Abgeglichene Zahlungen stehen am tatsächlichen Buchungstag. Offene Posten
+stehen am ursprünglichen Termin. Ausgeschlossene Termine und Budgets ohne
+festes Datum erscheinen nicht im Kalender. Beim Blättern oder Filtern ändert
+sich der gespeicherte Haushalt nicht.
+
 ## Sparziele und Finanzplanung ab 0.13.0
 
 ### Was kann ich heute ausgeben?
 
-„Heute“ zeigt unter dem Monatsrest den Betrag **Nach Rücklagen**. Dafür gelten zwei Grenzen.
+„Heute“ zeigt unter dem Monatsrest den Betrag **Frei verfügbar**. Der Hinweis
+unter dem Tages- und Wochenbetrag erklärt, welche der beiden Grenzen gilt.
+Unter **Wie berechnet sich das?** siehst du die Rechnung einschließlich der
+bis zum niedrigsten geplanten Kontostand anfallenden Zahlungen.
 
 - Vom Monatsrest gehen die Sparraten und die offenen Einmalzahlungen des aktuellen Monats ab. Jahresrechnungen stecken schon anteilig in den Verpflichtungen. Die Monatsanteile stehen unter **Planung → Frei nach Rücklagen → Jahresrücklagen**. Bei unteilbaren Beträgen erhalten die ersten Monate des Kalenderjahrs jeweils einen Cent mehr.
 - Auf dem Konto muss bis zum nächsten geplanten regelmäßigen Eingang genug Geld für anstehende Zahlungen, geschütztes Guthaben, Puffer und noch offene Sparraten bleiben. Ohne geplanten Eingang gilt das Monatsende. Geld für bereits eingeplante Rechnungen nicht zusätzlich ins geschützte Guthaben eintragen.

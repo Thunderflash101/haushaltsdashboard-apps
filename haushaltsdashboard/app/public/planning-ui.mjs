@@ -1,5 +1,6 @@
 import {bookingIcon} from './booking-icons.mjs';
 import {cents} from './finance.mjs';
+import {addDays} from './forecast.mjs';
 import {goalPlan,simulatePurchase,validatePlanning} from './planning.mjs';
 
 const $=id=>document.getElementById(id);
@@ -179,8 +180,14 @@ export function createPlanningUI({getState,save,refresh,view}){
     $('plan-day').textContent=eur(p.daily);
     $('plan-week').textContent=eur(p.weekly);
     $('plan-week-label').textContent=p.days===1?'Heute':'Für '+Math.min(7,p.days)+' Tage';
+    $('spend-label').textContent=p.free<0?'Fehlbetrag':p.cash===null?'Vorläufig verfügbar':'Frei verfügbar';
+    $('plan-free').classList.toggle('over-limit',p.free<0);
     $('plan-until').textContent=p.free===null?'Für das Tagesbudget fehlt dein Monatsnetto.':
-      (p.free<0?'Fehlbetrag · ':'')+'Bis '+date(p.until)+' einschließlich heute'+(p.cash===null?' · ohne Kontoprüfung':'');
+      'Bis '+date(p.until)+' · '+p.days+(p.days===1?' Tag':' Tage')+' inkl. heute';
+    $('spend-reason').textContent=p.free===null?'':p.cash===null?'Nur Monatsbudget · Kontostand fehlt.':
+      (p.cash<p.monthly?'Begrenzt durch den Kontostand nach Terminen, Puffer und Sparraten.':
+      'Begrenzt durch das Monatsbudget nach Rücklagen.')+
+      (report.balance?.date<addDays(today,-3)?' Kontostand bitte prüfen.':'');
     $('plan-reach').textContent=reach(report);
     $('plan-reach').classList.toggle('plan-warning',p.cash<0);
     renderGoals(p.goals);

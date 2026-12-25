@@ -1,0 +1,91 @@
+.spend-heading,.spend-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.spend-heading{margin-bottom:10px}
+.spend-heading #today-rest{font-size:19px;margin:0;font-variant-numeric:tabular-nums}
+.spend-card{padding:16px 0 6px;border-top:1px solid #ffffff3b;margin-top:12px}
+#plan-free{display:block;color:#a7f4e3;font-size:clamp(34px,3.8vw,48px);font-weight:750;line-height:1.2;letter-spacing:-.03em}
+#plan-free.over-limit{color:#ffb6a4}
+.spend-rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:#ffffff0e;border:1px solid #ffffff26;border-radius:14px;padding:12px 14px}
+.spend-rates>div+div{border-left:1px solid #ffffff3d;padding-left:14px}
+.spend-rates small,#plan-until,#spend-reason{font-size:13px;color:#dcf6ef}
+#plan-until{margin:4px 0 14px}
+#spend-reason{margin:10px 0 0}
+.spend-rates strong{display:block;font-size:clamp(18px,1.55vw,23px)}
+#today-calculation h3{color:#a7f4e3}
+#today-calculation small{color:#dcf6ef}
+.spend-actions{margin-top:5px}
+#payments-open{display:inline-flex;gap:7px;align-items:center;border:1px solid #ffffff5c;background:#ffffff12;color:white;min-height:40px}
+#payments-open:hover{background:#ffffff28}
+#payments-dialog[open]{display:flex;flex-direction:column;width:min(1030px,96vw);max-width:96vw;max-height:93dvh;padding:0;overflow:hidden}
+#payments-dialog .modal-head{flex:none;padding:12px 22px}
+#payments-scroll{padding:18px 22px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.payments-tools,.payments-nav{display:flex;align-items:center;gap:10px}
+.payments-nav{margin-right:auto}
+#payments-month{margin:0;text-align:center;min-width:175px;font-size:19px}
+.payments-nav button{padding:0;font-size:24px;width:40px;height:40px;line-height:1}
+#payments-filter{border:1px solid var(--border);border-radius:10px;padding:9px 10px;font-size:14px;min-height:40px;max-width:100%}
+#payments-today{min-height:40px}
+#payments-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 20px}
+#payments-metrics>div{background:var(--surface-soft);border-radius:12px;padding:12px 14px;overflow-wrap:anywhere}
+#payments-metrics strong{display:block;font-size:clamp(16px,1.9vw,22px);margin-top:5px;line-height:1.25}
+#payments-dialog .paid{--dot:#1aa889}
+#payments-dialog .issue{--dot:#ed5363}
+#payments-dialog .income{--dot:#498ff5}
+#payments-dialog .open{--dot:#ec9d24}
+.payment-status{font-size:13px;color:var(--ink);display:flex;align-items:center;gap:6px}
+.payment-status:before,.payment-marks i{content:"";display:inline-block;background:var(--dot);height:9px;width:9px;flex:none;border-radius:50%}
+.payments-layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr);gap:20px;align-items:start}
+#payments-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.weekday{text-align:center;color:var(--muted);font-size:12px;font-weight:650;padding-bottom:5px}
+.payment-day{min-width:0;padding:7px;min-height:70px;display:flex;flex-direction:column;justify-content:space-between;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:11px}
+.payment-day:nth-child(7n),.payment-day:nth-child(7n-1){background:var(--surface-soft)}
+.payment-day:hover,.payment-day[aria-current]{border-color:var(--mint)}
+.payment-day[aria-current] .payment-number{font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.payment-day[aria-pressed=true]{background:var(--success-bg);border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
+.payment-number,.payment-icons{display:flex;align-items:center;width:100%;font-size:14px;font-weight:600;justify-content:space-between}
+.payment-marks{display:flex;flex-wrap:wrap;justify-content:end;gap:2px;max-width:22px}
+.payment-marks i{width:7px;height:7px}
+.payment-icons{justify-content:flex-start;gap:2px;position:relative}
+.payment-day .booking-icon{--icon-size:26px;padding:3px;border-radius:7px}
+.payment-icons small{position:absolute;right:-2px;bottom:-2px;min-width:15px;text-align:center;border-radius:9px;color:white;background:#2c4962;padding:1px 3px;font-size:10px}
+#payments-detail{background:var(--surface-soft);border-radius:15px;padding:16px;max-height:470px;overflow:auto;overflow-wrap:anywhere}
+#payments-detail h3{margin:0 0 10px;font-size:16px}
+.payment-line{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:9px;padding:14px 0;border:none;text-align:left;border-top:1px solid var(--border);background:none;color:var(--ink);font-size:14px}
+.payment-line b{max-width:13ch;text-align:right;font-variant-numeric:tabular-nums}
+.payment-line .payment-status,.payment-line small{margin-top:4px;font-size:12px}
+.payment-line small{color:var(--muted);display:block}
+.payment-line .issue{font-weight:650}
+button.payment-line:hover strong{text-decoration:underline}
+.payment-positive{color:var(--success-ink)}
+.payments-note{color:var(--muted);font-size:13px;margin:14px 0 0}
+@media(max-width:940px){
+  .payment-icons img:nth-child(2){display:none}
+  .payment-day{min-height:64px;padding:5px}
+}
+@media(max-width:760px){
+  .payments-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  #payments-detail{max-height:none;padding:12px}
+  #payments-metrics{margin:10px 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #payments-metrics>div{padding:8px 10px}
+  #payments-metrics strong{margin-top:2px}
+  #payments-dialog .modal-head{padding:6px 12px}
+  #payments-scroll{padding:10px 12px 14px}
+  .payments-tools{flex-wrap:wrap;gap:6px}
+  .payments-nav{width:100%;justify-content:space-between}
+  #payments-filter{flex:1;min-width:0}
+  .payment-status{font-size:12px}
+  #payments-grid{gap:3px}
+  .payment-day{min-height:52px;padding:3px;border-radius:8px}
+  .payment-day .booking-icon{--icon-size:22px;padding:2px;border-radius:6px}
+  .payment-number{font-size:12px}
+  .payment-marks{max-width:14px;gap:1px}
+  .payment-marks i{width:6px;height:6px}
+  #payments-month{min-width:0;font-size:17px}
+}
+@media(max-width:359px){
+  #payments-scroll{padding:8px}
+  #payments-grid{gap:2px}
+  .payment-marks{max-width:11px}
+  .payment-marks i{width:5px;height:5px}
+  .payment-number{font-size:11px}
+  #payments-metrics>div{padding:7px}
+}

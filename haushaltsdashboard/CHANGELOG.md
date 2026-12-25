@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.15.0
+
+- Neuer Zahlungskalender unter **Heute** und **Planung** mit Firmenlogos, Tagesdetails und Filtern für Fixkosten und ausstehende Zahlungen.
+- Gebuchte Beträge, offene Termine, erwartete Eingänge und Prüfhinweise sind farblich gekennzeichnet. Die Monatsansicht berücksichtigt auch Quartals- und Jahreszahlungen.
+- **Frei verfügbar** zeigt auf der Startseite den Betrag für heute und bis zu sieben Tage. Die aufklappbare Berechnung erklärt den Einfluss von Kontostand, Terminen, Sparraten und Sicherheitspuffer.
+
 ## 0.14.0
 
 - Unter **Buchungen → Serien prüfen** lassen sich Abbuchungen nach Empfänger, Betrag und Verwendungszweck unterscheiden. Wiederkehrende Stichwörter und manuelle Entscheidungen helfen bei der Zuordnung.

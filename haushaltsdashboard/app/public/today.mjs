@@ -1,3 +1,4 @@
+import {cashBreakdown} from './payments.mjs';
 import {bookingIcon} from './booking-icons.mjs';
 import {collectNotices,renderNotices} from './notices.mjs';
 import {addDays,isoDate} from './forecast.mjs';
@@ -135,9 +136,20 @@ export function renderToday(report,state,actions){
   renderBudget(m,actions);
   if(m.incomeKnown&&report.plan){
     const p=report.plan;
-    $('today-calculation').append(row('Sparraten im Monatsbudget','',eur(p.reserved)),
-      row('Offene Einmalzahlungen','',eur(p.once)),row('Monatsrest danach','',eur(p.monthly)),
-      row('Kontogrenze nach offenen Sparraten','',eur(p.cash)));
+    const info=$('today-calculation'),cash=cashBreakdown(report);
+    info.append(row('Sparraten im Monatsbudget','',eur(p.reserved)),row('Offene Einmalzahlungen','',eur(p.once)),
+      row('Monatsrest danach','',eur(p.monthly)));
+    if(cash){
+      info.append(element('h3','Kontoprüfung bis '+date(report.freeUntil)),
+        row('Kontostand heute',cash.through?'Tiefster Stand am '+date(cash.through):'Heutiger Stand ist die Untergrenze',eur(report.current)));
+      if(cash.credits)info.append(row('Eingänge bis zum Tiefstand','',eur(cash.credits)));
+      info.append(row('Offene Fixkosten','Bis zum Tiefstand',eur(-cash.fixed||0)));
+      if(cash.other)info.append(row('Weitere Zahlungen','Bis zum Tiefstand',eur(-cash.other)));
+      info.append(row('Geschütztes Guthaben','',eur(-report.settings.protectedBalance||0)),
+        row('Sicherheitspuffer','',eur(-report.settings.buffer||0)),
+        row('Offene Sparraten','',eur(-p.open||0)),
+        row('Kontogrenze','Der kleinere Betrag aus Monatsrest und Kontogrenze gilt.',eur(p.cash)));
+    }
   }
   renderAccount(report,go);
   const limits=report.flexibleMonths.find(x=>x.key===m.key).rows

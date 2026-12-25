@@ -61,10 +61,13 @@ function fixedEvents(fixed,bookings,key,options,warnings){
     events.push({id:f.id?`${f.id}-${key}`:`fixed-${index}-${key}`,name:f.name,date:atDay(key,day),month:key,amount:amount/100,category:f.category||'Sonstiges',kind:flowKind(f.category,f.flowType),type:'fixed',hint,uniqueCategory:categories.get(f.category)===1,estimated:estimatedDay||f.status==='Möglich',contractId:f.contractId||null,automatic:!!f.learned||!!f._learning,detail:f.learned||f._learning?'Automatisch erkannt · '+(f.learned||f._learning).confidence:estimatedDay?'Fälligkeit geschätzt':f.status==='Möglich'?'Mögliche Fixkosten':'Fixkosten'});
   });return events;
 }
+export function accountBookings(state,account,today){
+  return (state.bookings||[]).filter(b=>(!account||!b.account||norm(b.account)===norm(account))&&isoDate(b)<=today);
+}
 export function forecast(state,bank,{today=berlinToday(),account=bank?.account||''}={}){
   const settings=defaults(state.forecast),warnings=new Set(),startMonth=today.slice(0,7);
   const end=settings.horizon>=180?atDay(shiftMonth(startMonth,settings.horizon===180?6:12),Number(today.slice(8))):addDays(today,settings.horizon),endMonth=end.slice(0,7);
-  const bookings=(state.bookings||[]).filter(b=>(!account||!b.account||norm(b.account)===norm(account))&&isoDate(b)<=today);
+  const bookings=accountBookings(state,account,today);
   const learning=settings.automatic?learnPatterns({...state,bookings},today):{fixedModels:state.fixed||[],fixed:[],incomes:[],flexible:[],months:[],fixedSources:[]};
   learning.fixedModels=contractFixedModels(state.contracts||[],learning.fixedModels,bookings,today);
   const selected=settings.balanceSource==='manual'?settings.manualBalance:bank;

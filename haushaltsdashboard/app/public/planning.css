@@ -1,7 +1,3 @@
-.plan-today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 0 6px;border-top:1px solid #ffffff38;margin-top:16px}
-.plan-today small,#plan-until{color:#dcf6ef;font-size:12px}
-.plan-today strong{display:block;color:#a7f4e3;font-size:clamp(16px,1.45vw,22px);margin-top:5px}
-#plan-until{margin:4px 0 10px}
 #reserve-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:14px;margin-top:15px}
 .goal-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border:1px solid var(--line);border-radius:15px;background:var(--surface-soft);padding:16px;overflow-wrap:anywhere}
 .goal-card .today-row{padding-top:0;border-bottom:0}
@@ -20,9 +16,6 @@
 @media(max-width:850px){#purchase-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:530px){
   #purchase-form{grid-template-columns:minmax(0,1fr)}
-  .plan-today{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .plan-today>div:first-child{grid-column:1/-1}
-  .plan-today>div:first-child strong{display:inline;margin-left:10px}
   #plan-breakdown>div,#purchase-result .month-metrics>div{padding:10px}
 }
 .plan-period{width:100%;border-top:1px solid var(--line);padding:10px 0}
