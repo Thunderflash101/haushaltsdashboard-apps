@@ -156,9 +156,10 @@ export function renderToday(report,state,actions){
     .filter(r=>r.source==='budget').sort((a,b)=>b.over-a.over||a.remaining/a.target-b.remaining/b.target);
   renderLimits(limits,openBudget,go);
 
-  const notices=collectNotices(report,state,limits,bankNotice);
+  const notices=collectNotices(report,state,limits,bankNotice,Date.now(),actions.prices);
   renderNotices(notices,({target,key})=>{
     switch(target){
+      case 'prices': return actions.prices.open(key);
       case 'forecast': return go(key);
       case 'budget': return openBudget(key);
       case 'bookings': return openTodayBookings(key);

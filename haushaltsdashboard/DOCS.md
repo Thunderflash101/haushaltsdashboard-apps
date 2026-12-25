@@ -589,6 +589,60 @@ für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
   die vorherige Möglichkeit. Für Importe, Aufteilungen und Verknüpfungen
   gelten weiterhin die jeweiligen eigenen Korrekturwege.
 
+## Preischeck und Sparpotenzial ab 0.16.0
+
+Öffne **Heute → Preischeck** oder **Verträge → Preischeck & Sparpotenzial**.
+In der Hinweiszentrale gibt es bei Auffälligkeiten den Filter **Preischeck**.
+Über die Suche und die Auswahlliste findest du einzelne Anbieter und Änderungen.
+Die Summen oben beziehen sich immer auf alle Anbieter des ausgewerteten Kontos.
+
+### Woraus die Werte entstehen
+
+Die Auswertung prüft laufende Verträge, Fixkosten und regelmäßige Abbuchungen
+in typischen Vertragskategorien. Sie berücksichtigt monatliche, zweimonatliche,
+vierteljährliche, halbjährliche und jährliche Zahlungen. Sie trennt unter anderem
+nach Konto, Vertrag oder Empfänger, Kategorie und erkennbarer Mandatsreferenz.
+Mehrdeutige Zuordnungen, aufgeteilte oder als einmalig markierte Buchungen,
+Umbuchungen, Anlagen und mit Erstattungen verknüpfte Belastungen bleiben außen vor.
+Bei Zahlungsdiensten ist eine eindeutige Vertragszuordnung erforderlich.
+
+- **Mehrfach höher oder niedriger** setzt mindestens zwei aufeinanderfolgende
+  gleiche Beträge vor und zwei nach einer Änderung voraus. Lücken, mehrere
+  Abbuchungen im selben Monat oder mehr als acht Tage Unterschied beim
+  Buchungstag unterbrechen den Vergleich. Für Monatsbeiträge wird die Differenz
+  mit zwölf multipliziert, für Quartalsbeträge mit vier.
+- **Sparpotenzial** zeigt, was eine Rückkehr zu den früheren Beträgen rechnerisch
+  pro Jahr bringen würde. Der frühere Preis muss heute nicht mehr erhältlich sein.
+  Eine geänderte Abbuchung kann auch durch Verbrauch oder Leistungsumfang entstehen.
+  Die Ansicht berücksichtigt jüngere Änderungen innerhalb der letzten sechs
+  Kalendermonate, bei längeren Intervallen bis zu einem Zahlungszyklus plus
+  einem Monat zurück. Senkungen erscheinen separat.
+- **Prüfen** zeigt unter anderem einzelne Änderungen gegenüber einem stabilen
+  Betrag oder einem gespeicherten Plan. Für Jahres- und Halbjahresbeiträge ist
+  bereits ein einzelner früherer Betrag als Vergleich möglich. Diese Hinweise
+  zählen nicht zum Sparpotenzial.
+- Bei einer zum festen Termin erwarteten Zahlung des laufenden Monats prüft
+  die App nach drei Kalendertagen, ob eine Zuordnung fehlt. Dafür muss mindestens
+  eine Buchung ab diesem Tag vorliegen. Bei einem fehlgeschlagenen Bankabruf
+  entfällt dieser Hinweis. Im Kalender kannst du den Termin prüfen.
+- **Auffällige Ausgaben** vergleicht automatisch geschätzte flexible Kategorien
+  mit dem Median der drei vorherigen vollen Monate. In allen drei Monaten muss
+  ein positiver Vergleichswert vorliegen. Bei mindestens 20 Prozent und mindestens
+  10 Euro darüber erscheint ein Hinweis. Eigene Budgets behalten ihre separate
+  Limitprüfung. Die Differenz wird nicht auf ein Jahr hochgerechnet.
+
+### Ein Angebot vergleichen
+
+Klappe einen Anbieter auf. Bis zu sechs Abbuchungen führen direkt zu den
+Buchungsdetails. Trage unter **Angebot vergleichen** den neuen Betrag je
+Zahlung im gleichen Rhythmus und etwaige einmalige Kosten ein. Bei 0 Euro
+als neuem Betrag lässt sich ein vollständiger Wegfall durchrechnen. Das
+erste Jahr berücksichtigt die einmaligen Kosten. Die Folgejahre zeigen
+den Unterschied ohne diese Kosten. Kontrolliere Fristen und mögliche
+Doppelzahlungen zusätzlich. Beim Schließen der Ansicht werden die Eingaben
+verworfen. Erst ein separates Speichern im Vertrags- oder Fixkosteneditor
+ändert deine Planung. Die Berechnung verwendet ausschließlich lokale Daten.
+
 ## Zahlungskalender ab 0.15.0
 
 Öffne **Heute → Zahlungskalender** oder **Planung → Zahlungskalender**.

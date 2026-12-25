@@ -108,18 +108,19 @@ export function setupPayments({getState,getAccount,getBank,openBooking}){
   $('payments-today').onclick=()=>{key=data.today.slice(0,7);render(data.today)};
   filter.onchange=()=>render(null);
   $('payments-close').onclick=()=>dialog.close();
-  function open(){
+  function open(date=report.today){
     state=getState();data=calendarData(state,report,getAccount(),getBank());
-    key=data.today.slice(0,7);filter.value='all';render(data.today);
+    key=date.slice(0,7);filter.value='all';render(date);
     dialog.showModal();$('payments-scroll').scrollTop=0;
   }
-  $('payments-open').onclick=$('payments-plan-open').onclick=open;
+  $('payments-open').onclick=$('payments-plan-open').onclick=()=>open();
   dialog.onclose=()=>{data=month=state=null;grid.replaceChildren();panel.replaceChildren()};
-  return current=>{
+  function update(current){
     report=current;
     if(dialog.open){
       state=getState();data=calendarData(state,report,getAccount(),getBank());
       render(selected);
     }
-  };
+  }
+  return {update,open};
 }

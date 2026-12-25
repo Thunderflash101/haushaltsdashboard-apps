@@ -49,6 +49,7 @@
   <link rel="stylesheet" href="management.css">
   <link rel="stylesheet" href="planning.css">
   <link rel="stylesheet" href="payments.css">
+  <link rel="stylesheet" href="prices.css">
 </head>
 <body>
 <div class="shell">
@@ -63,7 +64,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.15.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.16.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -113,7 +114,7 @@
           </div>
         </article>
         <article class="card panel today-tasks">
-          <h2>Im Blick behalten</h2>
+          <div class="section-row"><h2>Im Blick behalten</h2><button class="btn small" id="price-open" aria-haspopup="dialog">Preischeck</button></div>
           <div id="today-alerts"></div>
           <button id="notice-all" class="btn small" aria-haspopup="dialog">Alle Hinweise</button>
           <div class="section-row large-heading"><h2>Größte Ausgaben · 30 Tage</h2><button class="btn small" id="today-simulate">Kauf prüfen</button></div>
@@ -202,7 +203,7 @@
         <div id="reserve-list"></div>
       </article><article class="card panel section"><div class="section-row"><div><h2>Fixkosten bearbeiten</h2><p class="sub">Monatswerte sind normalisiert, auch bei quartalsweisen oder jährlichen Zahlungen.</p></div><button class="btn primary" id="add-fixed">Posten hinzufügen</button></div><div class="tab-switch" role="group" aria-label="Fixkostenfilter"><button data-fixed-filter="all" class="active">Alle</button><button data-fixed-filter="yes">Sicher</button><button data-fixed-filter="maybe">Möglich</button></div><div class="table-wrap"><table><thead><tr><th>Posten</th><th>Kategorie</th><th>Rhythmus</th><th class="right">Monatlich</th><th class="right">Jährlich</th><th>Status</th><th>Hinweis</th><th></th></tr></thead><tbody id="fixed-rows"></tbody></table></div><details class="details"><summary>Was bedeutet „Möglich“?</summary><p>Diese Posten waren in der Excel als prüfbedürftig markiert. Du kannst ihren Status ändern oder sie in der Aufteilung über die Auswahl „Sichere + mögliche“ einbeziehen.</p></details></article></section>
 
-    <section id="contracts" class="view" aria-label="Vertragsverwaltung"><div class="grid metrics"><article class="card metric"><div class="label">Laufende Verträge</div><div class="value" id="contracts-count">0</div><small>einschließlich bestätigter Restlaufzeit</small></article><article class="card metric fixed"><div class="label">Vertragskosten / Monat</div><div class="value" id="contracts-monthly">–</div><small id="contracts-yearly">– / Jahr · normalisiert</small></article><article class="card metric"><div class="label">Fristen bis 30 Tage</div><div class="value" id="contracts-deadlines">0</div><small>laut deinen Vertragsangaben</small></article><article class="card metric expense"><div class="label">Preisabweichungen</div><div class="value" id="contracts-prices">0</div><small>letzte Buchung gegen gespeicherten Betrag</small></article></div><article class="card panel"><div class="section-row"><div><h2>Deine Verträge</h2><p class="sub">Zahlungen, Preisentwicklung, Laufzeiten und Kündigungsfristen</p></div><button id="contract-add" type="button" class="btn primary">Vertrag hinzufügen</button></div><div class="filterbar"><div class="searchbox"><input id="contract-search" type="search" placeholder="Vertrag, Anbieter oder Kundennummer suchen" aria-label="Verträge durchsuchen"></div><select id="contract-filter" aria-label="Verträge filtern"><option value="all">Alle Verträge</option><option value="active">Laufend</option><option value="attention">Fristen / Preisabweichungen</option><option value="ended">Beendet</option></select></div><div id="contract-list" class="contract-grid"></div><p class="note">Fristen beruhen auf deinen Vertragsangaben. Ein Kalendertermin ist eine Erinnerung; Kündigungen werden durch die Anwendung nicht versendet.</p></article><article class="card panel section"><h2>Verträge aus Zahlungen übernehmen</h2><p class="sub">Erkannte regelmäßige Kosten und vorhandene Fixkosten als Vertragsvorlage verwenden. Vor dem Speichern bitte Anbieter, Suchtext und Termine prüfen.</p><div id="contract-suggestions" class="list-stack section"></div></article></section>
+    <section id="contracts" class="view" aria-label="Vertragsverwaltung"><div class="grid metrics"><article class="card metric"><div class="label">Laufende Verträge</div><div class="value" id="contracts-count">0</div><small>einschließlich bestätigter Restlaufzeit</small></article><article class="card metric fixed"><div class="label">Vertragskosten / Monat</div><div class="value" id="contracts-monthly">–</div><small id="contracts-yearly">– / Jahr · normalisiert</small></article><article class="card metric"><div class="label">Fristen bis 30 Tage</div><div class="value" id="contracts-deadlines">0</div><small>laut deinen Vertragsangaben</small></article><article class="card metric expense"><div class="label">Preisabweichungen</div><div class="value" id="contracts-prices">0</div><small>letzte Buchung gegen gespeicherten Betrag</small></article></div><article class="card panel"><div class="section-row"><div><h2>Deine Verträge</h2><p class="sub">Zahlungen, Preisentwicklung, Laufzeiten und Kündigungsfristen</p></div><div class="actions"><button id="price-contracts" class="btn small" aria-haspopup="dialog">Preischeck &amp; Sparpotenzial</button><button id="contract-add" type="button" class="btn primary">Vertrag hinzufügen</button></div></div><div class="filterbar"><div class="searchbox"><input id="contract-search" type="search" placeholder="Vertrag, Anbieter oder Kundennummer suchen" aria-label="Verträge durchsuchen"></div><select id="contract-filter" aria-label="Verträge filtern"><option value="all">Alle Verträge</option><option value="active">Laufend</option><option value="attention">Fristen / Preisabweichungen</option><option value="ended">Beendet</option></select></div><div id="contract-list" class="contract-grid"></div><p class="note">Fristen beruhen auf deinen Vertragsangaben. Ein Kalendertermin ist eine Erinnerung; Kündigungen werden durch die Anwendung nicht versendet.</p></article><article class="card panel section"><h2>Verträge aus Zahlungen übernehmen</h2><p class="sub">Erkannte regelmäßige Kosten und vorhandene Fixkosten als Vertragsvorlage verwenden. Vor dem Speichern bitte Anbieter, Suchtext und Termine prüfen.</p><div id="contract-suggestions" class="list-stack section"></div></article></section>
 
     <section id="bookings" class="view" aria-label="Buchungen"><article class="card panel">
       <div class="section-row">
@@ -302,6 +303,26 @@
 
 <dialog id="booking-contract-dialog" class="modal wide-modal" aria-labelledby="booking-contract-title"><div class="modal-head"><h2 id="booking-contract-title">Buchungsdetails</h2><button id="booking-contract-close" type="button" class="iconbutton" aria-label="Schließen">×</button></div><div class="modal-body"><p id="booking-contract-info" class="sub"></p><h3>Vollständiger Verwendungszweck</h3><div id="booking-purpose-full" class="booking-purpose-full"></div><p id="booking-purpose-note" class="note"></p><section id="booking-contribution-fields" class="contribution-options" hidden><h3>Kontoeingang für dein Budget</h3><label><input id="booking-contribution" type="checkbox"><span id="booking-contribution-label">Kostenbeteiligung der zweiten Person</span></label><label><input id="booking-contribution-rule" type="checkbox"><span>Unzugeordnete Eingänge dieses Absenders erkennen, auch vorhandene</span></label><p class="note">Nur den tatsächlichen Eingang als Kostenbeteiligung zählen. Der gespeicherte Nettobetrag der zweiten Person dient ausschließlich der Kostenaufteilung. Eine gemerkte Regel vergleicht den vollständigen Absendernamen; einzelne Buchungen können ausgenommen werden.</p><button id="booking-contribution-save" type="button" class="btn primary">Eingang zuordnen</button></section><div id="booking-contract-fields"><div class="field"><label for="booking-contract-select">Diese einzelne Abbuchung einem Vertrag zuordnen</label><select id="booking-contract-select"></select></div><p id="booking-contract-note" class="note"></p><p id="booking-contract-error" class="negative" role="alert"></p><button id="booking-contract-new" type="button" class="btn">Neuen Vertrag aus dieser Buchung anlegen</button></div></div><div class="modal-foot"><button id="booking-contract-cancel" type="button" class="btn">Schließen</button><button id="booking-contract-save" type="button" class="btn primary">Vertragszuordnung speichern</button></div></dialog>
 
+<dialog id="prices-dialog" class="modal wide-modal" aria-labelledby="prices-title">
+  <div class="modal-head"><h2 id="prices-title">Preischeck &amp; Sparpotenzial</h2><button type="button" id="prices-close" class="iconbutton" aria-label="Schließen">×</button></div>
+  <div id="prices-scroll">
+    <div class="price-overview">
+      <div><span>Sparpotenzial pro Jahr</span><strong id="price-potential"></strong><small id="price-monthly"></small></div>
+      <div><span>Preissenkungen</span><strong id="price-reduced"></strong><small>auf ein Jahr gerechnet</small></div>
+    </div>
+    <p class="price-note">Das Sparpotenzial setzt voraus, dass du frühere Preise wieder erreichst. Beide Summen berücksichtigen nur Änderungen mit je zwei gleichen Abbuchungen davor und danach und gelten für alle Anbieter.</p>
+    <div class="price-controls">
+      <input id="price-search" type="search" aria-label="Anbieter oder Kategorie suchen" placeholder="Anbieter oder Kategorie">
+      <select id="price-filter" aria-label="Preischeck filtern">
+        <option value="all">Alle Anbieter</option><option value="up">Mehrfach höher</option>
+        <option value="review">Prüfen &amp; fehlend</option><option value="down">Mehrfach niedriger</option>
+        <option value="steady">Stabil</option><option value="flex">Auffällige Ausgaben</option>
+      </select>
+    </div>
+    <div class="price-note" id="price-count"></div>
+    <div id="price-list"></div>
+  </div>
+</dialog>
 <dialog id="payments-dialog" class="modal" aria-labelledby="payments-title">
   <div class="modal-head"><h2 id="payments-title">Zahlungskalender</h2><button class="iconbutton" id="payments-close" aria-label="Schließen">×</button></div>
   <div id="payments-scroll">
@@ -334,6 +355,7 @@ import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
 import {createContractsUI} from "./contracts-ui.mjs";
 import {START_CATEGORIES,matchingRule,suggestCategory,suggestFixedStatus,reviewReason,suggestUncategorized} from "./categorization.mjs";
+import {setupPrices} from "./prices-ui.mjs";
 import {setupPayments} from "./payments-ui.mjs";
 import {setupSeries} from "./series-ui.mjs";
 import {setupLogos} from "./logo-manager.mjs";
@@ -1211,13 +1233,17 @@ function compareToTypical(bookings,key,spendingOnly=false){
     renderBookings();
   }
   const planningUI=createPlanningUI({getState:()=>state,view,save,refresh:()=>renderAll(false)});
-  const updatePayments=setupPayments({getState:()=>state,getAccount:()=>source.account,getBank:()=>forecastBank,
+  const {update:updatePayments,open:openCalendar}=setupPayments({getState:()=>state,getAccount:()=>source.account,getBank:()=>forecastBank,
     openBooking:b=>{const index=state.bookings.indexOf(b);if(index>=0)contractsUI.openBooking(index)}});
+  const updatePrices=setupPrices({getState:()=>state,getAccount:()=>source.account,
+    booking:b=>{const index=state.bookings.indexOf(b);if(index>=0)contractsUI.openBooking(index)},
+    contract:c=>contractsUI.open(c),fixed:openFixed,calendar:openCalendar,
+    series:name=>{openTodayBookings('all');$('booking-search').value=name;renderBookings();$('series-open').click()}});
   function showToday(report,openBudget){
     updatePayments(report);
     planningUI.render(report);
     renderToday(report,state,{
-      openBudget,view,openTodayBookings,bankNotice,
+      openBudget,view,openTodayBookings,bankNotice,prices:updatePrices(report,bankNotice,openBudget),
       openContract:name=>{
         view('contracts');
         $('contract-search').value=name;

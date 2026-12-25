@@ -1,0 +1,62 @@
+#prices-dialog[open]{display:flex;flex-direction:column;max-height:92dvh;overflow:hidden}
+#prices-dialog .modal-head{flex:none;padding:14px 20px}
+#prices-dialog h2{font-size:clamp(16px,3vw,20px)}
+#prices-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 20px;overflow-wrap:anywhere}
+.price-overview,.price-controls,.price-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.price-overview{padding:18px 20px;background:linear-gradient(115deg,#142943,#145558);color:#e1f7f2;border-radius:16px}
+.price-overview>div{display:flex;flex-direction:column;justify-content:flex-end;font-size:14px}
+.price-overview>div+div{padding-left:18px;border-left:1px solid #ffffff3b}
+.price-overview strong{font-size:clamp(22px,3vw,32px);line-height:1.35;color:#a7f4e3;letter-spacing:-.03em}
+.price-overview small{font-size:13px}
+.price-note,.price-card small{display:block;color:var(--muted);font-size:13px;line-height:1.5}
+.price-note{margin:10px 0}
+.price-controls{grid-template-columns:minmax(0,1fr) auto;margin-top:16px}
+.price-controls input,.price-controls select,.price-comparison input{display:block;width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--ink);font-size:15px}
+.price-card{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:var(--surface)}
+.price-card summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;cursor:pointer;align-items:center;padding:14px;list-style:none;border-radius:14px}
+.price-card summary::-webkit-details-marker{display:none}
+.price-card summary:hover{background:var(--surface-hover)}
+.price-card summary strong{font-size:16px}
+.price-sub{display:block;font-weight:600;margin-top:4px;font-size:14px}
+.price-delta{display:grid;justify-items:end;gap:2px;text-align:right;font-size:14px}
+.price-tag{display:inline-block;border-radius:8px;font-size:12px;font-weight:650;padding:3px 8px}
+.price-up{color:var(--red)}
+.price-down{color:var(--success-ink)}
+.price-tag.price-up{background:var(--danger-bg);color:var(--ink)}
+.price-tag.price-down{background:var(--success-bg);color:var(--ink)}
+.price-review{background:var(--warning-bg);color:var(--warning-ink)}
+.price-steady{background:var(--surface-soft);color:var(--muted)}
+.price-arrow{font-size:23px;color:var(--muted)}
+.price-card[open] .price-arrow{transform:rotate(90deg)}
+.price-detail{padding:0 16px 16px;border-top:1px solid var(--line)}
+.price-alert{padding:14px;border-left:4px solid var(--warning-border)}
+.price-detail h4{margin:0;font-size:14px}
+.price-history{margin:14px 0}
+.price-payment{display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:14px;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink)}
+.price-payment:hover{background:var(--surface-hover)}
+.price-comparison{margin-top:16px;background:var(--surface-soft);border-radius:12px;padding:14px}
+.price-comparison h4,.price-output,.price-comparison p{grid-column:1/-1}
+.price-comparison label{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;font-size:13px}
+.price-comparison p{margin:0}
+.price-output{font-size:13px}.price-output:has(div){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.price-output strong{display:block;font-size:15px;margin-top:4px}
+@media(max-width:600px){
+  #prices-dialog .modal-head{padding:8px 12px}
+  #prices-scroll{padding:12px}
+  .price-overview{padding:12px;gap:8px}
+  .price-overview>div,.price-overview small{font-size:12px}
+  .price-overview>div+div{padding-left:9px}
+  .price-controls,.price-output:has(div){grid-template-columns:minmax(0,1fr);gap:8px}
+  .price-controls input,.price-controls select,.price-comparison input{font-size:16px}
+  .price-card summary{grid-template-columns:auto minmax(0,1fr) auto;padding:10px;gap:8px}
+  .price-card summary strong{font-size:14px}
+  .price-card .booking-icon{--icon-size:32px}
+  .price-delta{max-width:96px;font-size:13px}
+  .price-tag{font-size:11px;padding:3px 6px}
+  .price-arrow{display:none}
+  .price-sub{font-size:13px}
+  .price-detail{padding:0 10px 10px}
+  .price-comparison{padding:10px;gap:9px}
+  .price-output>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}
+  .price-output strong{margin:0;font-size:14px}
+}

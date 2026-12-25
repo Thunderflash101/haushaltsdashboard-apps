@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.16.0
+
+- Neuer **Preischeck** unter **Heute** und **Verträge** mit letzten Abbuchungen, Preisverlauf und einem Vergleichsrechner für alternative Angebote.
+- Wiederholte Erhöhungen und Senkungen werden getrennt auf ein Jahr hochgerechnet. Eine einzelne Abweichung bleibt ein Prüfhinweis.
+- Die Hinweiszentrale meldet Preisänderungen, möglicherweise ausgebliebene Zahlungen und ungewöhnlich hohe flexible Ausgaben. Die Auswertung läuft lokal und ändert keine Pläne oder Buchungen.
+
 ## 0.15.0
 
 - Neuer Zahlungskalender unter **Heute** und **Planung** mit Firmenlogos, Tagesdetails und Filtern für Fixkosten und ausstehende Zahlungen.

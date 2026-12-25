@@ -4,12 +4,12 @@ import {isOther,isReview} from './booking-tools.mjs';
 
 const money=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
 const date=iso=>iso.split('-').reverse().join('.');
-const groups={bank:'Bank & Konto',budget:'Budgets',booking:'Buchungen',contract:'Verträge'};
+const groups={bank:'Bank & Konto',budget:'Budgets',booking:'Buchungen',contract:'Verträge',price:'Preischeck'};
 const levels=['Dringend','Zu prüfen','Im Blick'];
 const $=id=>document.getElementById(id);
 
 // Each notice represents one action. Its amount or booking count is separate.
-export function collectNotices(report,state,limits,bank={},now=Date.now()){
+export function collectNotices(report,state,limits,bank={},now=Date.now(),prices=null){
   const items=[];
   const add=(level,group,title,detail,value,target,key)=>
     items.push({level,group,title,detail,value,target,key});
@@ -46,6 +46,16 @@ export function collectNotices(report,state,limits,bank={},now=Date.now()){
   if(!budget.incomeKnown)add(1,'budget','Monatsnetto fehlt','Restbudget noch nicht berechenbar','Eintragen','income');
   if(!report.balance)add(2,'bank','Kontostand fehlt','Prognose vervollständigen','Einrichten','forecast','forecast-settings');
   else if(report.balance.date<addDays(today,-3))add(2,'bank','Kontostand prüfen','Basis vom '+date(report.balance.date),'Aktualisieren','forecast','forecast-settings');
+  if(prices){
+    const increases=prices.changes.filter(r=>r.kind==='up');
+    const review=prices.changes.filter(r=>r.kind==='review');
+    const missing=prices.missing;
+    if(increases.length)add(1,'price',increases.length===1?increases[0].name+' ist teurer':increases.length+' wiederholte Erhöhungen',
+      'Mehrkosten auf ein Jahr gerechnet',money.format(prices.annual/100),'prices','up');
+    if(missing.length)add(1,'price','Abbuchung prüfen',missing.length===1?missing[0].name+' · fällig am '+date(missing[0].originalDate):missing.length+' fällige Zahlungen ohne Treffer','Öffnen','prices','review');
+    if(review.length)add(2,'price','Abweichenden Betrag prüfen',review.length===1?review[0].name:review.length+' Zahlungsreihen','Vergleichen','prices','review');
+    if(prices.signals.length)add(2,'price','Auffällige Ausgaben',prices.signals[0].category+' über dem Vergleichswert','Ansehen','prices','flex');
+  }
   return items.sort((a,b)=>a.level-b.level);
 }
 
