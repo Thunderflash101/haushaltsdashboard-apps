@@ -10,7 +10,7 @@ function bankOptions(){const q=$('bank-search').value.toLocaleLowerCase('de'),ol
 function renderAccounts(s){const signature=JSON.stringify(s.accounts);if(signature===accountsSignature)return;accountsSignature=signature;const box=$('accounts');box.replaceChildren();if(!s.accounts.length){box.textContent='Noch keine freigegebenen Konten.';return;}for(const a of s.accounts){const label=el('label'),input=document.createElement('input');input.type='radio';input.name='account';input.value=a.uid;input.checked=a.selected;input.disabled=a.currency!=='EUR';label.append(input,document.createTextNode((a.iban||'Konto ohne IBAN')+' · '+a.currency));box.append(label);}}
 function bookingBox(title,b){const box=el('div');box.append(el('strong',title),el('p',b.date+' · '+money(b.amount)),el('p',b.payee||'Kein Zahlungspartner'),el('p',b.purpose||'Kein Verwendungszweck'));return box;}
 function renderReviews(s){const signature=JSON.stringify(s.reviews);$('review-count').textContent=s.reviews.length?'('+s.reviews.length+')':'';if(signature===reviewsSignature)return;reviewsSignature=signature;const box=$('reviews');box.replaceChildren();if(!s.reviews.length){box.textContent='Keine offenen Überschneidungen.';return;}for(const review of s.reviews.slice(0,50)){const card=el('article',undefined,'review'),compare=el('div',undefined,'compare');compare.append(bookingBox('Neu vom Import',review.booking));const prior=el('div');prior.append(el('strong','Bereits vorhandene Buchung(en)'));for(const c of review.candidates)prior.append(bookingBox('',c));compare.append(prior);card.append(compare);if(s.owner){const row=el('div',undefined,'row');for(const [action,label]of[['duplicate','Ist bereits vorhanden'],['add','Als zusätzliche Buchung übernehmen']]){const btn=el('button',label,action==='duplicate'?'secondary':'');btn.addEventListener('click',async()=>{btn.disabled=true;try{await api('review',{id:review.id,action});await refresh();}catch(error){message(error.message,true);btn.disabled=false;}});row.append(btn);}card.append(row);}box.append(card);}if(s.reviews.length>50)box.append(el('p','Es werden zunächst 50 Prüffälle angezeigt. Nach Bearbeitung folgen die weiteren.'));}
-async function refresh(){const s=await api('status');status=s;for(const n of document.querySelectorAll('.owner-only'))n.hidden=!s.owner;$('connection').textContent=s.connected?'Verbunden':s.keyVerified?'Schlüssel geprüft':'Noch nicht verbunden';$('last-sync').textContent=dateTime(s.lastSync);$('valid-until').textContent=dateTime(s.validUntil);$('migration-note').textContent=s.migrationConfirmed?'Datenübernahme bestätigt.':'Bitte den aktuellen Datenstand übernehmen oder den importierten Stand prüfen.';$('migration').disabled=s.migrationConfirmed;$('key-state').textContent=s.keyVerified?'Schlüssel gespeichert und bei Enable Banking geprüft.':'Noch kein geprüfter Schlüssel hinterlegt.';$('bridge').value=s.bridgeSecret||'';$('redirect').textContent=s.redirect;$('bridge-state').textContent=s.bridgeConfirmed?'Rückleitungs-Integration verbunden seit '+dateTime(s.bridgeConfirmed):'Rückleitung noch nicht verbunden.';$('user-id').textContent=s.currentUser;$('sync').disabled=s.syncing;$('sync').textContent=s.syncing?'Abruf läuft …':'Jetzt Umsätze abrufen';if(s.lastResult){const r=s.lastResult;$('sync-result').textContent=`${r.added} neu · ${r.matched} mit vorhandenen Buchungen abgeglichen · ${r.duplicates} bereits importiert · ${r.review} Überschneidungen zur Prüfung · ${r.foreign} Fremdwährungsumsätze nicht übernommen.`;}if(s.lastError)$('sync-result').textContent='Letzter Abruf fehlgeschlagen: '+s.lastError;renderAccounts(s);renderReviews(s);const balances=$('balances');balances.replaceChildren();for(const a of s.balances){if(a.error){balances.append(el('p',a.error));continue;}for(const b of a.balances){const amount=b.balance_amount;if(amount?.currency==='EUR')balances.append(el('p',`${b.name||b.balance_type}: ${money(Number(amount.amount))}${b.reference_date?' · Stand '+b.reference_date:''}`));}}if(first){$('application-id').value=s.connection.applicationId;$('redirect-input').value=s.connection.redirectUrl;$('household-iban').value=s.connection.expectedAccount;$('person-first').value=s.people?.first||'Person 1';$('person-second').value=s.people?.second||'Person 2';$('auto-sync').checked=s.settings.autoSync;$('interval').value=s.settings.intervalHours;$('history').value=s.settings.historyDays;$('users').value=(s.allowedUsers||[]).join('\n');first=false;}return s;}
+async function refresh(){const s=await api('status');status=s;for(const n of document.querySelectorAll('.owner-only'))n.hidden=!s.owner;if(s.owner)renderPush(s.push,first);$('connection').textContent=s.connected?'Verbunden':s.keyVerified?'Schlüssel geprüft':'Noch nicht verbunden';$('last-sync').textContent=dateTime(s.lastSync);$('valid-until').textContent=dateTime(s.validUntil);$('migration-note').textContent=s.migrationConfirmed?'Datenübernahme bestätigt.':'Bitte den aktuellen Datenstand übernehmen oder den importierten Stand prüfen.';$('migration').disabled=s.migrationConfirmed;$('key-state').textContent=s.keyVerified?'Schlüssel gespeichert und bei Enable Banking geprüft.':'Noch kein geprüfter Schlüssel hinterlegt.';$('bridge').value=s.bridgeSecret||'';$('redirect').textContent=s.redirect;$('bridge-state').textContent=s.bridgeConfirmed?'Rückleitungs-Integration verbunden seit '+dateTime(s.bridgeConfirmed):'Rückleitung noch nicht verbunden.';$('user-id').textContent=s.currentUser;$('sync').disabled=s.syncing;$('sync').textContent=s.syncing?'Abruf läuft …':'Jetzt Umsätze abrufen';if(s.lastResult){const r=s.lastResult;$('sync-result').textContent=`${r.added} neu · ${r.matched} mit vorhandenen Buchungen abgeglichen · ${r.duplicates} bereits importiert · ${r.review} Überschneidungen zur Prüfung · ${r.foreign} Fremdwährungsumsätze nicht übernommen.`;}if(s.lastError)$('sync-result').textContent='Letzter Abruf fehlgeschlagen: '+s.lastError;renderAccounts(s);renderReviews(s);const balances=$('balances');balances.replaceChildren();for(const a of s.balances){if(a.error){balances.append(el('p',a.error));continue;}for(const b of a.balances){const amount=b.balance_amount;if(amount?.currency==='EUR')balances.append(el('p',`${b.name||b.balance_type}: ${money(Number(amount.amount))}${b.reference_date?' · Stand '+b.reference_date:''}`));}}if(first){$('application-id').value=s.connection.applicationId;$('redirect-input').value=s.connection.redirectUrl;$('household-iban').value=s.connection.expectedAccount;$('person-first').value=s.people?.first||'Person 1';$('person-second').value=s.people?.second||'Person 2';$('auto-sync').checked=s.settings.autoSync;$('interval').value=s.settings.intervalHours;$('history').value=s.settings.historyDays;$('users').value=(s.allowedUsers||[]).join('\n');first=false;}return s;}
 bind('migration',async()=>{await api('migration',{confirmed:true});message('Datenübernahme bestätigt.');});
 bind('upload-key',async()=>{const file=$('key').files[0];if(!file)throw Error('Bitte die heruntergeladene PEM-Datei auswählen.');if(file.size>65536)throw Error('Die Schlüsseldatei ist zu groß.');const pem=await file.text();try{await api('key',{pem});message('Schlüssel gespeichert und geprüft.');}finally{$('key').value='';}});
 bind('copy-bridge',async()=>{try{await navigator.clipboard.writeText($('bridge').value);message('Verbindungsschlüssel kopiert.');}catch{throw Error('Kopieren nicht verfügbar. Schlüssel anzeigen und manuell kopieren.');}});
@@ -23,6 +23,64 @@ bind('save-settings',async()=>{await api('settings',{autoSync:$('auto-sync').che
 bind('sync',async()=>{message('Umsätze werden von deiner Bank abgerufen …');const r=await api('sync',{});message(`Abruf abgeschlossen: ${r.added} neue Buchungen, ${r.review} Überschneidungen zur Prüfung.`);});
 bind('save-users',async()=>{await api('users',{ids:$('users').value.split(/\s+/).filter(Boolean)});message('Benutzerzugriff gespeichert.');});
 bind('disconnect',async()=>{if(!confirm('Bankzugriff für diese App beenden? Bereits importierte Buchungen bleiben erhalten.'))return;await api('disconnect',{});$('auth-link').hidden=true;message('Bankverbindung beendet.');});
+const topicControls=[...document.querySelectorAll('.push-topics input')];
+const deviceSelect=$('push-device');
+const deviceOption=id=>new Option(id.slice('mobile_app_'.length).replaceAll('_',' '),id);
+function renderPush(push,initialize){
+  const {settings:s,lastCheck,lastSent,result}=push;
+  if(initialize){
+    if(s.device){deviceSelect.add(deviceOption(s.device));deviceSelect.value=s.device;}
+    $('push-time').value=s.time;
+    $('push-level').value=s.level;
+    for(const box of topicControls)box.checked=s.topics.includes(box.value);
+    if(location.hash==='#push')requestAnimationFrame(()=>$('push').scrollIntoView());
+  }
+  $('push-state').textContent=s.enabled?'Aktiv · '+s.time+' Uhr':'Aus';
+  $('push-state').classList.toggle('active',s.enabled);
+  $('push-save').textContent=s.enabled?'Änderungen speichern':'Push aktivieren';
+  $('push-off').hidden=!s.enabled;
+  const outcomes={checking:'Prüfung läuft …',empty:'Keine passenden Hinweise',unchanged:'Keine neuen Hinweise',sent:'An Home Assistant übergeben',failed:'Prüfung oder Versand fehlgeschlagen. Bitte Gerät und Verbindung prüfen.'};
+  const history=$('push-history');
+  history.textContent=s.enabled?[lastCheck&&dateTime(lastCheck)+' · '+outcomes[result],lastSent&&lastSent!==lastCheck&&'Zuletzt übergeben am '+dateTime(lastSent)].filter(Boolean).join(' · '):'';
+  history.hidden=!history.textContent;
+}
+function pushAction(id,action){
+  $(id).onclick=async()=>{
+    const buttons=document.querySelectorAll('#push button');
+    for(const button of buttons)button.disabled=true;
+    const feedback=$('push-feedback');
+    feedback.hidden=false;
+    feedback.textContent='Bitte warten …';
+    try{feedback.textContent=await action();}
+    catch(error){feedback.textContent=error.message;}
+    finally{for(const button of buttons)button.disabled=false;}
+  };
+}
+pushAction('push-load',async()=>{
+  const {devices}=await api('notifications/devices',{});
+  const previous=deviceSelect.value;
+  deviceSelect.replaceChildren(new Option('Handy auswählen',''),...devices.map(deviceOption));
+  if(devices.includes(previous))deviceSelect.value=previous;
+  return devices.length?'Wähle dein Handy aus der Liste aus.':'Kein Gerät gefunden. Öffne die Companion App auf deinem Handy und erlaube Benachrichtigungen.';
+});
+function selectedDevice(){
+  if(!deviceSelect.value)throw Error('Bitte Geräte laden und dein Handy auswählen.');
+  return deviceSelect.value;
+}
+pushAction('push-test',async()=>{
+  await api('notifications/test',{device:selectedDevice()});
+  return 'Test an Home Assistant übergeben. Prüfe den Empfang auf deinem Handy.';
+});
+pushAction('push-save',async()=>{
+  const saved=await api('notifications',{enabled:true,device:selectedDevice(),time:$('push-time').value,
+    level:Number($('push-level').value),topics:topicControls.filter(box=>box.checked).map(box=>box.value)});
+  renderPush(saved,false);
+  return 'Gespeichert. Die tägliche Prüfung ist aktiv.';
+});
+pushAction('push-off',async()=>{
+  renderPush(await api('notifications',{enabled:false}),false);
+  return 'Automatische Push-Hinweise sind aus.';
+});
 refresh().catch(error=>message(error.message,true));setInterval(()=>refresh().catch(error=>message(error.message,true)),20000);
 
 bind('save-connection',async()=>{await api('connection',{applicationId:$('application-id').value,redirectUrl:$('redirect-input').value,expectedAccount:$('household-iban').value});message('Verbindungsdaten gespeichert. Jetzt den PEM-Schlüssel prüfen.');});

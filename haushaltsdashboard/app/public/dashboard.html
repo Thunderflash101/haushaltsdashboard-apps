@@ -64,7 +64,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.16.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.17.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -87,6 +87,7 @@
       <div class="more-items">
         <button class="btn" data-destination="fixed">Fixkosten &amp; Rücklagen</button>
         <button class="btn" data-destination="contracts">Verträge</button>
+        <a id="push-link" hidden href="./#push" class="btn" style="text-decoration:none">Push-Hinweise</a>
         <a href="./" class="btn" style="text-decoration:none">Bankverbindung</a><button class="btn primary" id="import-csv">CSV importieren</button><input id="csv-file" type="file" accept=".csv,text/csv" hidden><button class="btn" id="export-json" title="Lokale Sicherung herunterladen">Sicherung exportieren</button><button class="btn" id="import-json">Sicherung laden</button><input id="json-file" type="file" accept="application/json,.json" hidden>
       </div>
     </dialog>
@@ -628,6 +629,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   const initialResponse=await fetch('api/dashboard',{cache:'no-store',credentials:'same-origin'});
   if(!initialResponse.ok)throw Error('Dashboard konnte nicht vom NUC geladen werden. Bitte die App über Home Assistant öffnen.');
   const initial=await initialResponse.json();
+  document.getElementById('push-link').hidden=!initial.owner;
   let bankNotice=initial.bankNotice||{},undoBooking=null,bulkMode=false;
   let contractsUI=null,forecastUI=null,forecastBank=initial.forecastBank||null;
   let serverRevision=initial.revision,dirty=false,saving=false,conflict=false,saveTimer;

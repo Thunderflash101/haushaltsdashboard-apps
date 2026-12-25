@@ -589,6 +589,46 @@ für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
   die vorherige Möglichkeit. Für Importe, Aufteilungen und Verknüpfungen
   gelten weiterhin die jeweiligen eigenen Korrekturwege.
 
+## Push-Hinweise ab 0.17.0
+
+Der Versand ist zunächst ausgeschaltet. Du brauchst ein Handy, das mit deiner
+Home Assistant Companion App angemeldet ist und Benachrichtigungen erlaubt.
+Eine Bankverbindung ist dafür nicht erforderlich.
+
+1. Als Besitzer im Dashboard **Mehr → Push-Hinweise** öffnen.
+2. **Geräte laden** wählen und das gewünschte Handy auswählen. Fehlt es, in
+   Home Assistant unter **Entwicklerwerkzeuge → Aktionen** prüfen, ob eine
+   Aktion mit dem Namen `notify.mobile_app_…` für dein Gerät verfügbar ist.
+3. Mit **Testnachricht senden** den Empfang prüfen. Der Test sendet sofort eine
+   einzelne Nachricht und lässt die automatische Prüfung unverändert.
+4. Uhrzeit, Dringlichkeit und Themen wählen und **Push aktivieren** antippen.
+   Über **Deaktivieren** kannst du den Versand auch bei nicht erreichbarem
+   Handy abschalten.
+
+Die App prüft die Hinweiszentrale einmal am Tag nach Berliner Zeit, auch bei
+geschlossenem Browser. Voreingestellt sind 18 Uhr, „Dringend und zu prüfen“
+sowie Bank & Konto, Budgets, Verträge und Preischeck. Buchungen lassen sich
+zusätzlich auswählen. Es gibt keine Sofortwarnungen. Nur wenn seit der letzten
+erfolgreichen Prüfung ein passender Hinweis hinzugekommen ist oder sich geändert
+hat, erhältst du die Gesamtzahl der passenden offenen Hinweise. Details siehst
+du über die Glocke im Dashboard.
+
+Nach dem Start oder einem laufenden Bankabruf kann die Prüfung bis knapp
+30 Minuten später stattfinden. Danach oder bei einem Versandfehler folgt die
+nächste Prüfung am nächsten Tag. Eine übersprungene Uhrzeit bei der
+Sommerzeitumstellung wird um 3 Uhr nachgeholt. Der Status zeigt, ob Home
+Assistant den Auftrag angenommen hat. Den Empfang auf dem Handy kann die
+App nicht bestätigen.
+
+Für die Geräteauswahl und den Versand erhält die App mit dem Update Zugriff
+auf die Home-Assistant-Core-API (`homeassistant_api`). Die App verwendet den
+Supervisor-Zugang ausschließlich auf dem Server. Sie fragt die verfügbaren
+Aktionen ab und sendet an genau die gewählte Mobilgerät-Aktion. Über den
+Push-Dienst der Companion App können der Titel „Haushaltsdashboard“ und ein
+kurzer Text mit der Anzahl sichtbar sein. Namen, Beträge, Kontonummern und
+Buchungstexte werden nicht mitgesendet. Gerätewahl, Zeitplan, Versandstatus
+und Vergleichswerte liegen im privaten App-Speicher außerhalb des JSON-Exports.
+
 ## Preischeck und Sparpotenzial ab 0.16.0
 
 Öffne **Heute → Preischeck** oder **Verträge → Preischeck & Sparpotenzial**.

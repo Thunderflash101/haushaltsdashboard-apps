@@ -63,3 +63,4 @@ button.today-row b::after{content:" ›";color:var(--link)}
   .today-grid .panel{padding:16px}
   .toast{bottom:calc(76px + env(safe-area-inset-bottom));max-width:90vw}
 }
+#push-link[hidden]{display:none}

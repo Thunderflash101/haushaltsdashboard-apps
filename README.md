@@ -6,7 +6,9 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.9.0 – Eigenes Kontobudget mit tatsächlich eingegangenen Kostenbeteiligungen.**
+**Version 0.17.0** bietet optionale [Push-Hinweise über die Home Assistant Companion App](haushaltsdashboard/DOCS.md#push-hinweise-ab-0170).
+Dafür erhält die App Zugriff auf die Home-Assistant-Core-API. Der automatische
+Versand ist standardmäßig deaktiviert.
 
 Der Programmcode enthält keine persönlichen Buchungen, Kontonummern oder
 Anwendungsschlüssel. Die App startet leer. Jeder Betreiber hinterlegt seine

@@ -10,7 +10,7 @@ import {writeJson,readJson} from '../haushaltsdashboard/app/lib/storage.mjs';
 const connection={applicationId:'00000000-0000-4000-8000-000000000001',redirectUrl:'https://ha.example.org/api/webhook/test-hook-0123456789',expectedAccount:'DE89370400440532013000'};
 const member='b'.repeat(32);
 const getRoutes=['/prices.mjs','/prices-ui.mjs','/prices.css','/payments.css','/payments.mjs','/payments-ui.mjs','/series.mjs','/series-ui.mjs','/categorization.mjs','/logo-manager.mjs','/booking-icons.mjs','/booking-art.mjs','/planning.mjs','/planning-ui.mjs','/planning.css','/notices.mjs','/booking-tools.mjs','/management.css','/today.mjs','/today.css','/theme.js','/theme.css','/','/dashboard.html','/settings.js','/finance.mjs','/forecast.mjs','/learning.mjs','/contracts.mjs','/contracts-ui.mjs','/booking-text.mjs','/forecast-ui.mjs','/flexible.mjs','/flexible-ui.mjs','/api/dashboard','/api/revision','/api/status','/api/banks'];
-const postRoutes=['/api/dashboard','/api/people','/api/connection','/api/key','/api/migration','/api/users','/api/settings','/api/auth','/api/accounts','/api/sync','/api/review','/api/disconnect'];
+const postRoutes=['/api/notifications','/api/notifications/devices','/api/notifications/test','/api/dashboard','/api/people','/api/connection','/api/key','/api/migration','/api/users','/api/settings','/api/auth','/api/accounts','/api/sync','/api/review','/api/disconnect'];
 async function fixture(t,options={}){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'household-security-'));
   const app=createApp({dataDir:dir,allowedIngress:['127.0.0.1'],...options});
@@ -46,7 +46,7 @@ test('approved household members may edit finances but cannot administer the ban
   for(const route of postRoutes.filter(route=>route!=='/api/dashboard'))assert.equal((await req(route,{},member)).status,403,route);
   assert.equal((await req('/api/banks',undefined,member)).status,403);
   const status=await (await req('/api/status',undefined,member)).json();
-  assert.equal(status.owner,false);assert.equal(status.bridgeSecret,undefined);assert.equal(status.allowedUsers,undefined);
+  assert.equal(status.owner,false);assert.equal(status.push,undefined);assert.equal(status.bridgeSecret,undefined);assert.equal(status.allowedUsers,undefined);
   const db=await (await req('/api/dashboard',undefined,member)).json();
   assert.equal((await req('/api/dashboard',{revision:db.revision,state:{...db.state,budgets:{Lebensmittel:150}}},member)).status,200);
 });

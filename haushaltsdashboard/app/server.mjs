@@ -1,3 +1,4 @@
+import {notifications} from './lib/notifications.mjs';
 import http from 'node:http';
 import {bankSnapshot} from './public/forecast.mjs';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import {EnableBanking,parseKey,equalSecret,pendingAuthorization,consumeAuthoriza
 
 const APP=path.dirname(fileURLToPath(import.meta.url));
 const clone=structuredClone;
-export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,now=()=>Date.now(),allowedIngress=['172.30.32.2'],seedPath=path.join(APP,'seed.json')}={}) {
+export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,supervisorToken=process.env.SUPERVISOR_TOKEN,now=()=>Date.now(),allowedIngress=['172.30.32.2'],seedPath=path.join(APP,'seed.json')}={}) {
   fs.mkdirSync(dataDir,{recursive:true,mode:0o700});
   const vaultFile=path.join(dataDir,'private.json'),dbFile=path.join(dataDir,'dashboard.json');
   let vault=readJson(vaultFile,{bridgeSecret:randomBytes(32).toString('hex'),owner:null,allowedUsers:[],settings:{autoSync:true,intervalHours:12,historyDays:90},session:null,migrationConfirmed:false});
@@ -22,6 +23,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,n
   writeJson(dbFile,db);
   let syncing=false,bankCache=[],lastAttempt=0,stopped=false;
   const persistVault=()=>writeJson(vaultFile,vault);
+  const push=notifications({vault,persist:persistVault,getState:()=>db.state,now,fetcher,token:supervisorToken});
   function commit(state) {
     if(!validState(state))throw new Error('Ungültige Dashboard-Daten.');
     const day=new Date(now()).toISOString().slice(0,10),backups=path.join(dataDir,'snapshots');fs.mkdirSync(backups,{recursive:true,mode:0o700});
@@ -116,10 +118,10 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,n
     try {
       const who=user(req),url=new URL(req.url,'http://ingress'),route=url.pathname;
       if(req.method==='GET') {
-        if(route==='/api/dashboard')return reply(res,200,{...db,connection:publicConnection(vault.connection),forecastBank:bankSnapshot(vault),
+        if(route==='/api/dashboard')return reply(res,200,{...db,owner:who.owner,connection:publicConnection(vault.connection),forecastBank:bankSnapshot(vault),
           bankNotice:{failed:!!vault.lastError,validUntil:vault.session?.validUntil||null}});
         if(route==='/api/revision')return reply(res,200,{revision:db.revision});
-        if(route==='/api/status')return reply(res,200,{version:'0.16.0',people:db.state.people||{first:'Person 1',second:'Person 2'},connection:publicConnection(vault.connection),applicationId:vault.connection?.applicationId||'',redirect:vault.connection?.redirectUrl||'',keyStored:!!vault.pem,keyVerified:!!vault.keyVerified,owner:who.owner,currentUser:who.id,allowedUsers:who.owner?vault.allowedUsers:undefined,bridgeSecret:who.owner?vault.bridgeSecret:undefined,bridgeConfirmed:vault.bridgeConfirmed||null,migrationConfirmed:vault.migrationConfirmed,settings:vault.settings,syncing,lastSync:vault.lastSync||null,lastError:vault.lastError||null,lastResult:vault.lastResult||null,accounts:(vault.session?.accounts||[]).map(a=>({uid:a.uid,iban:a.account_id?.iban||'',name:a.name||a.details||'',currency:a.currency||'EUR',selected:vault.selectedAccounts?.includes(a.uid)||false})),validUntil:vault.session?.validUntil||null,connected:!!vault.session,balances:vault.balances||[],reviews:db.state.bankReview||[]});
+        if(route==='/api/status')return reply(res,200,{version:'0.17.0',push:who.owner?push.status():undefined,people:db.state.people||{first:'Person 1',second:'Person 2'},connection:publicConnection(vault.connection),applicationId:vault.connection?.applicationId||'',redirect:vault.connection?.redirectUrl||'',keyStored:!!vault.pem,keyVerified:!!vault.keyVerified,owner:who.owner,currentUser:who.id,allowedUsers:who.owner?vault.allowedUsers:undefined,bridgeSecret:who.owner?vault.bridgeSecret:undefined,bridgeConfirmed:vault.bridgeConfirmed||null,migrationConfirmed:vault.migrationConfirmed,settings:vault.settings,syncing,lastSync:vault.lastSync||null,lastError:vault.lastError||null,lastResult:vault.lastResult||null,accounts:(vault.session?.accounts||[]).map(a=>({uid:a.uid,iban:a.account_id?.iban||'',name:a.name||a.details||'',currency:a.currency||'EUR',selected:vault.selectedAccounts?.includes(a.uid)||false})),validUntil:vault.session?.validUntil||null,connected:!!vault.session,balances:vault.balances||[],reviews:db.state.bankReview||[]});
         if(route==='/api/banks') {if(!who.owner)throw fail('Nur der Besitzer darf Bankverbindungen verwalten.',403);return reply(res,200,(await banks()).map(b=>({name:b.name,country:b.country,maximum_consent_validity:b.maximum_consent_validity,beta:b.beta})));}
         if(route==='/categorization.mjs')return reply(res,200,fs.readFileSync(path.join(APP,'lib','categorization.mjs')),'text/javascript; charset=utf-8');
         const files={'/prices.mjs':'prices.mjs','/prices-ui.mjs':'prices-ui.mjs','/prices.css':'prices.css','/payments.css':'payments.css','/payments.mjs':'payments.mjs','/payments-ui.mjs':'payments-ui.mjs','/series.mjs':'series.mjs','/series-ui.mjs':'series-ui.mjs','/logo-manager.mjs':'logo-manager.mjs','/booking-icons.mjs':'booking-icons.mjs','/booking-art.mjs':'booking-art.mjs','/planning.mjs':'planning.mjs','/planning-ui.mjs':'planning-ui.mjs','/planning.css':'planning.css','/notices.mjs':'notices.mjs','/booking-tools.mjs':'booking-tools.mjs','/management.css':'management.css','/today.mjs':'today.mjs','/today.css':'today.css','/theme.js':'theme.js','/theme.css':'theme.css','/':'index.html','/dashboard.html':'dashboard.html','/settings.js':'settings.js','/finance.mjs':'finance.mjs','/forecast.mjs':'forecast.mjs','/learning.mjs':'learning.mjs','/flexible.mjs':'flexible.mjs','/flexible-ui.mjs':'flexible-ui.mjs','/forecast-ui.mjs':'forecast-ui.mjs','/contracts.mjs':'contracts.mjs','/booking-text.mjs':'booking-text.mjs','/contracts-ui.mjs':'contracts-ui.mjs'};
@@ -134,6 +136,9 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,n
         return reply(res,200,{revision:commit(input.state)});
       }
       if(!who.owner)throw fail('Nur der Besitzer darf diese Einstellung ändern.',403);
+      if(route==='/api/notifications/devices')return reply(res,200,await push.run('devices'));
+      if(route==='/api/notifications/test')return reply(res,200,await push.run('test',input));
+      if(route==='/api/notifications')return reply(res,200,await push.run('save',input));
       if(route==='/api/people') {
         const people={first:String(input.first||'').trim(),second:String(input.second||'').trim()};
         if(Object.values(people).some(name=>!name||name.length>40))throw fail('Bitte zwei Anzeigenamen mit höchstens 40 Zeichen eintragen.');
@@ -212,13 +217,17 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,n
       return reply(res,404,{error:'Nicht gefunden.'});
     }catch(error){reply(res,error.httpStatus||400,{error:safeError(error)});}
   });
-  const tick=()=>{
+  const syncIfDue=()=>{
     if(stopped||syncing||!vault.settings.autoSync||!vault.migrationConfirmed||!vault.session||!vault.selectedAccounts?.length)return;
     const due=now()-Math.max(vault.lastAttempt||0,lastAttempt)>vault.settings.intervalHours*3600000;
     if(due)sync().catch(()=>{});
   };
+  const tick=()=>{
+    syncIfDue();
+    if(!stopped&&!syncing)return push.tick().catch(()=>{});
+  };
   const timer=setInterval(tick,60000);timer.unref();
-  return {ingress,internal,sync,callback,getDatabase:()=>clone(db),stop:()=>{stopped=true;clearInterval(timer);ingress.close();internal.close();}};
+  return {ingress,internal,sync,callback,tick,getDatabase:()=>clone(db),stop:()=>{stopped=true;clearInterval(timer);ingress.close();internal.close();}};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {const app=createApp();app.ingress.listen(8099,'0.0.0.0');app.internal.listen(8100,'0.0.0.0');console.log('Haushaltsdashboard bereit. Oberfläche ausschließlich über Home Assistant öffnen.');process.on('SIGTERM',()=>{app.stop();process.exit(0);});}

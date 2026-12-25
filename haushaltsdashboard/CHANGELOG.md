@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.17.0
+
+- Unter **Mehr → Push-Hinweise** kann der Besitzer ein Handy der Home Assistant Companion App auswählen und eine Testnachricht senden. Der automatische Versand ist standardmäßig aus.
+- Themen, Dringlichkeit und Uhrzeit der täglichen Prüfung sind wählbar. Bei neuen oder geänderten Hinweisen wird nur die Anzahl der offenen Hinweise übermittelt.
+- Die App benötigt dafür neu Zugriff auf die Home-Assistant-Core-API. Einstellungen und Versandstatus bleiben außerhalb der Dashboard-Sicherung.
+
 ## 0.16.0
 
 - Neuer **Preischeck** unter **Heute** und **Verträge** mit letzten Abbuchungen, Preisverlauf und einem Vergleichsrechner für alternative Angebote.

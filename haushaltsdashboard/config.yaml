@@ -1,5 +1,5 @@
 name: Haushaltsdashboard
-version: "0.16.0"
+version: "0.17.0"
 slug: haushaltsdashboard
 description: Privates Haushaltsdashboard mit Enable-Banking-Import
 arch:
@@ -7,6 +7,7 @@ arch:
 startup: application
 boot: auto
 init: false
+homeassistant_api: true
 ingress: true
 ingress_port: 8099
 ingress_stream: true
