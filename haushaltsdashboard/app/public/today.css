@@ -1,0 +1,69 @@
+.top{align-items:center;margin-bottom:6px}
+.top h1{font-size:clamp(23px,3vw,32px)}
+#server-state{color:var(--muted);font-size:12px;margin-bottom:16px}
+#server-state.problem{background:var(--warning-bg);color:var(--warning-ink);padding:10px;border-radius:10px}
+.more-items{display:grid;gap:10px;padding:18px}
+.more-items .btn{justify-content:flex-start;min-height:44px}
+.more-items [data-destination]{display:none}
+#more-close{width:44px;height:44px}
+.today-grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);margin-bottom:28px}
+.today-grid h2{font-size:17px}
+.today-grid h3{margin:14px 0 0;color:var(--muted);font-size:13px}
+.today-grid :is(button,small,b,h2,strong,span){overflow-wrap:anywhere}
+.today-hero{background:linear-gradient(115deg,#142943,#145558);color:white;border:0}
+.today-hero h2{color:#dcf6ef;font-size:15px}
+#today-rest{display:block;font-size:clamp(34px,3.8vw,49px);line-height:1.2;letter-spacing:-.03em;margin:4px 0 12px}
+#today-rest.over-limit{color:#ffb6a4}
+.today-grid progress{appearance:none;display:block;width:100%;height:8px;border-radius:12px;overflow:hidden;border:none;background:var(--track);--fill:#13856f}
+.today-grid progress[hidden]{display:none}
+.today-grid progress::-webkit-progress-bar{background:transparent}
+.today-grid progress::-webkit-progress-value{background:var(--fill);border-radius:8px}
+.today-grid progress::-moz-progress-bar{background:var(--fill)}
+.today-grid .over-limit progress{--fill:#cf612f}
+#today-progress{background:#436877;--fill:#75e4c9}
+.today-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#today-history>summary{cursor:pointer;font-size:16px;font-weight:650;padding:14px 0}
+#today-history>summary span{display:block;font-size:13px;font-weight:450}
+#today-budgets .today-row b{max-width:22ch}
+#today-budgets .today-row:has(progress){display:flex;flex-wrap:wrap;justify-content:space-between}
+#today-budgets .today-row progress{flex-basis:100%}
+.today-line,#today-note{font-size:13px;color:#dcf6ef;margin:7px 0}
+.today-hero summary,#forecast-preview-open{color:#a7f4e3;background:none;font-weight:650;font-size:14px;border:none;padding:9px 0;cursor:pointer}
+.today-hero :focus-visible,.nav :focus-visible{outline-color:#a7f4e3}
+.today-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 12px;width:100%;padding:13px 0;text-align:left;background:none;color:inherit;font-weight:600;font-size:14px;border:none;border-bottom:1px solid var(--line);line-height:1.45}
+.today-row small,#today-balance>small{display:block;color:var(--muted);font-size:12px;font-weight:450;margin-top:3px}
+.today-row b{max-width:15ch;text-align:right}
+.today-row:last-child{border-bottom:0}
+button.today-row:hover{background:var(--surface-hover)}
+button.today-row b::after{content:" ›";color:var(--link)}
+.today-row.over-limit b{color:var(--warning-ink);background:var(--warning-bg);padding:3px 6px;border-radius:8px}
+.today-row progress{grid-column:1/-1}
+#today-calculation .today-row{color:white;border-color:#ffffff30}
+#today-limits{grid-row:2/4;grid-column:2}
+#contracts-overview-notice{overflow-wrap:anywhere}
+.sidebar{overflow-y:auto}
+@media(min-width:741px) and (max-width:950px){
+  .today-grid{grid-template-columns:minmax(0,1fr)}
+  #today-limits{grid-area:auto}
+}
+@media(max-width:740px){
+  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  .main{padding:14px 14px calc(92px + env(safe-area-inset-bottom))}
+  .sidebar{position:fixed;inset:auto 0 0;padding:5px 4px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #14294322;z-index:8}
+  .sidebar .brand,.nav [data-view=fixed],.nav [data-view=contracts]{display:none}
+  .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow:visible}
+  .nav button{min-width:0;gap:4px;flex-direction:column;text-align:center;padding:7px 0;font-size:clamp(10px,2.8vw,12px);min-height:52px}
+  .nav button svg{display:block;width:18px;height:18px}
+  .nav button.active,#more-open.secondary-active{background:#284765;color:white;box-shadow:inset 0 3px 0 #73dbc5}
+  .more-items [data-destination]{display:flex}
+  .top{display:flex;gap:8px;align-items:flex-start}
+  .top h1{font-size:21px;overflow-wrap:anywhere}
+  .top .sub{font-size:12px;text-wrap:balance}
+  .top{margin-bottom:12px}
+  .top .theme-control select{min-width:0;max-width:112px;font-size:12px;padding:6px}
+  #server-state{margin-bottom:10px}
+  .today-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .today-grid .panel{padding:16px}
+  #today-limits{grid-area:auto}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom));max-width:90vw}
+}

@@ -4,7 +4,7 @@ import {berlinToday,shiftMonth} from './finance.mjs';
 const $=id=>document.getElementById(id),eur=value=>value===null?'–':new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(value),date=value=>value?value.split('-').reverse().join('.'):'–';
 function el(tag,attrs={},children=[]){const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==='text')node.textContent=value;else if(key==='class')node.className=value;else node.setAttribute(key,value)}node.append(...children);return node;}
 const text=(id,value)=>$(id).textContent=value;
-export function createForecastUI({getState,getBank,getAccount,save,openView,editFixed,onIncomeChange=()=>{},onBudgetChange=null,openBooking=null}){
+export function createForecastUI({onReport,getState,getBank,getAccount,save,openView,editFixed,onIncomeChange=()=>{},onBudgetChange=null,openBooking=null}){
   let report=null,settingsDirty=false;
   const flexibleUI=createFlexibleUI({getReport:()=>report,getState,save,refresh:()=>onBudgetChange?onBudgetChange():render(),openBooking});
   function update(value,errorId='forecast-form-error'){
@@ -19,7 +19,7 @@ export function createForecastUI({getState,getBank,getAccount,save,openView,edit
     $('forecast-manual').disabled=$('forecast-asof').disabled=f.balanceSource!=='manual';}
     for(const [id,value] of [['forecast-current',report.current],['forecast-free',report.available],['forecast-end',report.endBalance],['forecast-low',report.minimum]]){text(id,eur(value));$(id).classList.toggle('negative',value!==null&&value<0);}
     text('forecast-free-label',report.available!==null&&report.available<0?'Geplanter Fehlbetrag':'Nach Terminzahlungen');text('forecast-free-until','bis '+date(report.freeUntil));
-    text('forecast-preview-value',eur(report.budget.available));$('forecast-preview-value').classList.toggle('negative',report.budget.available!==null&&report.budget.available<0);text('forecast-preview-note',report.budget.incomeKnown?`${report.budget.key} · ${eur(report.budget.income)} Einkommen & Eingänge − ${eur(report.budget.obligations)} Verträge & Fixkosten`:'Monatsnetto für beide Personen ergänzen · Planung öffnen');
+    onReport(report,category=>flexibleUI.openBudget(report.budget.key,category));
     text('forecast-balance-note',report.balance?`${f.balanceSource==='manual'?'Manueller Kontostand':'Gebuchter Bankkontostand'}: ${eur(report.balance.amount)} einschließlich ${date(report.balance.date)}. Spätere importierte Buchungen bis heute sind fortgeschrieben. Geplant im Zeitraum: +${eur(report.plannedIncome)} / −${eur(report.plannedExpense)}. Geschützt: ${eur(report.protected)}.`:'Kein geeigneter gebuchter Bankkontostand vorhanden. Unter „Kontostand und Planung einstellen“ einen manuellen Kontostand hinterlegen oder die Bankdaten aktualisieren.');
     $('forecast-settings').open=!report.balance||$('forecast-settings').open;
     renderNotices();
@@ -132,7 +132,6 @@ export function createForecastUI({getState,getBank,getAccount,save,openView,edit
     if(!report.events.length)box.append(el('p',{class:'note',text:'Keine Fixkosten oder Zahlungspläne im ausgewählten Zeitraum.'}));
   }
   $('forecast-learning-reset').addEventListener('click',()=>update({...defaults(getState().forecast),ignoredPatterns:[]}));
-  $('forecast-preview-open').addEventListener('click',()=>openView('forecast'));
   $('forecast-horizon').addEventListener('change',()=>update({...defaults(getState().forecast),horizon:Number($('forecast-horizon').value)}));
   $('forecast-day').addEventListener('input',renderDay);
   $('forecast-source').addEventListener('change',()=>{$('forecast-manual').disabled=$('forecast-asof').disabled=$('forecast-source').value!=='manual';});

@@ -80,5 +80,10 @@ export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
     const state=getState();state.budgets={...state.budgets,[category]:amount};state.forecast={...state.forecast,useBudgets:true};save();$('flex-dialog').close();refresh();
   });
   $('flex-budget-delete').addEventListener('click',()=>{const state=getState();state.budgets={...state.budgets};delete state.budgets[detailCategory];save();$('flex-dialog').close();refresh();});
-  return {render};
+  function openBudget(key,category){
+    selectedMonth=key;
+    render();
+    openDetails(category);
+  }
+  return {render,openBudget};
 }

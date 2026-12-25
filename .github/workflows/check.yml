@@ -38,6 +38,7 @@ jobs:
           node tests/flexible-browser.mjs
           node tests/contributions-browser.mjs
           node tests/theme-browser.mjs
+          node tests/today-browser.mjs
       - name: Browser screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

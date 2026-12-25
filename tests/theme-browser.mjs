@@ -33,7 +33,11 @@ try{
   await page.locator('#theme-mode').selectOption('dark');await page.emulateMedia({colorScheme:'light'});await theme('dark');
   await page.locator('[data-view="monthly"]').click();await page.locator('#explore-month').selectOption('2026-11');await page.locator('#expense-pie svg').waitFor();assert.equal(await page.locator('#expense-pie .pie-slice').first().evaluate(el=>getComputedStyle(el).stroke),'rgb(148, 185, 239)');
   for(const view of ['overview','forecast','monthly','fixed','contracts','bookings']){
-    await page.locator(`[data-view="${view}"]`).click();for(const width of [390,360]){await page.setViewportSize({width,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,view+' overflow '+width);}
+    if(['fixed','contracts'].includes(view)){
+      await page.locator('#more-open').click();
+      await page.locator(`[data-destination="${view}"]`).click();
+    }else await page.locator(`[data-view="${view}"]`).click();
+    for(const width of [390,360]){await page.setViewportSize({width,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,view+' overflow '+width);}
   }
   await page.locator('#booking-rows tr').filter({hasText:'Testmarkt'}).getByRole('button',{name:'Zweck ansehen',exact:true}).click();await page.locator('#booking-contract-dialog').waitFor({state:'visible'});await contrast('.booking-purpose-full');await page.screenshot({path:'test-results/dark-booking-mobile.png'});await page.locator('#booking-contract-dialog [data-close]').count().then(async n=>{if(n)await page.locator('#booking-contract-dialog [data-close]').first().click();else await page.keyboard.press('Escape');});
   await page.locator('[data-view="forecast"]').click();await page.screenshot({path:'test-results/dark-planning-mobile.png'});

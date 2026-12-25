@@ -6,7 +6,7 @@ Besitzer. Weitere Benutzer müssen von ihm ausdrücklich freigegeben werden.
 
 ## Schrittfolge
 
-1. Vorhandene JSON-Sicherung im Dashboard importieren und Datenübernahme bestätigen.
+1. Vorhandene JSON-Sicherung im Dashboard über **Mehr → Sicherung laden** importieren und Datenübernahme bestätigen.
 2. Application ID, registrierte HTTPS-Rücksprungadresse mit `/api/webhook/<lange-id>`
    und die Haushaltskonto-IBAN eintragen und speichern.
 3. Privaten PEM-Schlüssel direkt in der App hinterlegen und prüfen.
@@ -50,7 +50,7 @@ dieses Repositorys auf der eigenen Installation gepflegt.
 
 ### Monatsvergleich
 
-Unter **Monate → Warum war dieser Monat teuer?** Vormonat, Vorjahresmonat oder
+Unter **Analyse → Warum war dieser Monat teuer?** Vormonat, Vorjahresmonat oder
 den Durchschnitt der vorherigen zwölf Kalendermonate wählen. Ein Klick auf eine
 Kategorie zeigt die Einzelbuchungen beider Zeiträume. Fehlende Monate gehen nicht
 als Null in den Durchschnitt ein; die berücksichtigten Monate werden genannt.
@@ -471,3 +471,32 @@ Bei blockiertem Browserspeicher bleibt die Auswahl bis zum nächsten Laden aktiv
 
 Die Darstellung verändert keine Kontostände, Buchungen, Budgets oder gemeinsamen
 Einstellungen und ist nicht Bestandteil der Finanzdatensicherung.
+
+
+## Startseite und Navigation ab 0.11.0
+
+**Heute** zeigt den laufenden Monat in der Zeitzone Europe/Berlin. Bei einem
+Bankimport steht der Zeitpunkt des letzten Imports neben dem Monat. Der
+Kontostand kann einen anderen Stichtag haben. Sein Ausgangsdatum und seine
+Quelle stehen deshalb in der Karte „Konto & Termine“.
+
+**Vom Monatsbudget übrig** entspricht dem Restbetrag unter „Planung“.
+Vom eigenen Netto und weiteren berücksichtigten Eingängen gehen die
+monatlichen Verpflichtungen, die bereits gebuchten flexiblen Ausgaben und
+Anlagen ab. Noch offene Kostenbeteiligungen erhöhen das Budget erst beim
+Eingang. Künftige Einkäufe sind noch nicht berücksichtigt. Die Prognose nach
+Terminzahlungen berücksichtigt dagegen auch geschütztes Guthaben und Puffer.
+Ein Tipp auf einen Termin öffnet bei vorhandenem Kontostand den betreffenden
+Tag in der Planung. Ohne Kontostand öffnet sich die Zahlungsliste.
+
+**Im Blick behalten** führt zu den offenen Hinweisen. Bei mehreren
+überschrittenen Kategoriebudgets erscheint oben das größte Überschreiten in
+Euro. Die Budgetbalken berücksichtigen auch eingeplante Terminzahlungen.
+„Sonstiges“ und Prüffälle umfassen alle Monate. Über „Analyse“ sind die
+einzelnen Monate und Vergleiche erreichbar.
+
+**Gesamtauswertung & Einkommen** unterhalb der letzten Buchungen enthält
+weiterhin die bisherige Gesamtansicht und die Eingabefelder für beide
+Nettoeinkommen. Auf kleinen Bildschirmen ist dieser Abschnitt beim Start
+eingeklappt. Über **Mehr** erreichst du Bankverbindung, CSV-Import und
+Sicherungen sowie auf dem Smartphone Fixkosten und Verträge.

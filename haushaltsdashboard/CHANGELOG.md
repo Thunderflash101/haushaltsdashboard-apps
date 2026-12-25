@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.11.0
+
+- „Heute“ zeigt zuerst den Monatsrest aus der Planung. Die Berechnung lässt sich aufklappen.
+- Direkt zu Budgetdetails, Prüffällen, offener Kostenbeteiligung, Vertragsfristen und den letzten Buchungen springen.
+- Kontostand und geplante Zahlungen der nächsten sieben Tage getrennt vom Monatsbudget anzeigen.
+- Auf dem Smartphone bleiben Heute, Buchungen, Analyse, Planung und Mehr am unteren Rand erreichbar.
+- Bankverbindung, CSV-Import und Sicherungen unter „Mehr“ gebündelt. Die bisherige Auswertung und die Einkommensfelder bleiben unter „Gesamtauswertung & Einkommen“ erreichbar.
+
 ## 0.10.1
 
 - Neue Verträge lassen sich auch über eine lokale HTTP-Adresse speichern. Die Vertragskennung kann nun auch in Browsern ohne crypto.randomUUID erzeugt werden.
