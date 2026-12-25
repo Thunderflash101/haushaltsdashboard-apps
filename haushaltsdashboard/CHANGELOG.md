@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.13.1
+
+- 37 lokal gespeicherte Anbieterlogos und 33 Symbole für Kategorien und Buchungsarten in der Buchungsliste, den Details, der Budgetansicht und auf „Heute“.
+- Die neue Ansicht **Buchungen → Kompakt** gruppiert Buchungen nach Datum und hebt Eingänge grün hervor. Ein Tipp auf die Zeile öffnet die Bearbeitung.
+- PayPal-Zahlungen zeigen bei erkanntem Händler dessen Logo. Alle Zuordnungen laufen lokal und lassen die Buchungsdaten unverändert.
+
 ## 0.13.0
 
 - „Heute“ zeigt den Betrag nach Rücklagen, das Tages- und Wochenbudget, die Reichweite bis zum nächsten regelmäßigen Eingang und die drei größten geplanten Ausgaben der nächsten 30 Tage.

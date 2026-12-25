@@ -1,3 +1,4 @@
+import {bookingIcon} from './booking-icons.mjs';
 import {validateContracts,contractTerm,contractHistories,contractSuggestions,calendarEntry,validateContractLinks} from './contracts.mjs';
 import {purposePreview,isPayPal} from './booking-text.mjs';
 import {learnPatterns} from './learning.mjs';
@@ -62,7 +63,9 @@ export function createContractsUI({getState,getAccount,save,renderAll}){
     bookingIndex=index;const state=getState(),b=state.bookings[index],canLink=b.amount<0&&!b.splits?.length&&!b.transferPeerId,select=$('booking-contract-select');
     const eligible=b.amount>0&&!b.refund&&!b.transferPeerId&&!b.splits?.length&&b.flowType!=='investment'&&b.flowType!=='refund';
     $('booking-contribution-fields').hidden=!(b.amount>0);$('booking-contribution').checked=!!b.householdContribution;$('booking-contribution').disabled=!eligible;$('booking-contribution-rule').checked=false;$('booking-contribution-rule').disabled=!eligible||!b.payee.trim();$('booking-contribution-save').disabled=!eligible;$('booking-contribution-label').textContent='Kostenbeteiligung von '+(state.people?.second||'Person 2');$('booking-contract-fields').hidden=b.amount>=0;$('booking-contract-save').hidden=b.amount>=0;
-    $('booking-contract-info').textContent=`${b.date} · ${b.payee} · ${eur(b.amount)}`;$('booking-purpose-full').textContent=b.purpose||b.booking||'Kein Verwendungszweck übermittelt.';
+    $('booking-contract-info').textContent=`${b.date} · ${b.payee} · ${eur(b.amount)}`;
+    $('booking-contract-info').prepend(bookingIcon(b));
+    $('booking-purpose-full').textContent=b.purpose||b.booking||'Kein Verwendungszweck übermittelt.';
     $('booking-purpose-note').textContent=isPayPal(b)?'Dies sind die von Bank/Import gelieferten Daten. Fehlt der Händlername auch hier, lässt er sich aus der Zahlungsnummer nicht zuverlässig ableiten.':'';
     select.replaceChildren(el('option',{value:'',text:'Keine direkte Vertragszuordnung'}),...(state.contracts||[]).map(c=>el('option',{value:c.id,text:c.name+' · '+c.provider})));select.value=b.contractId||'';select.disabled=!canLink;
     $('booking-contract-save').disabled=!canLink;$('booking-contract-new').disabled=!canLink;$('booking-contract-error').textContent='';

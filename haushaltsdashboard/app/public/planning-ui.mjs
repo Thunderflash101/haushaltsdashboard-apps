@@ -1,3 +1,4 @@
+import {bookingIcon} from './booking-icons.mjs';
 import {cents} from './finance.mjs';
 import {goalPlan,simulatePurchase,validatePlanning} from './planning.mjs';
 
@@ -185,7 +186,12 @@ export function createPlanningUI({getState,save,refresh,view}){
     renderGoals(p.goals);
     const large=$('large-preview');
     large.replaceChildren();
-    for(const e of p.large)large.append(row(e.name,(e.originalDate<today?'Offen seit ':'')+date(e.originalDate)+(e.estimated?' · geschätzt':''),eur(e.amount)));
+    for(const e of p.large){
+      const item=row(e.name,(e.originalDate<today?'Offen seit ':'')+date(e.originalDate)+(e.estimated?' · geschätzt':''),eur(e.amount));
+      item.classList.add('with-icon');
+      item.prepend(bookingIcon({payee:e.name,category:e.category,amount:e.amount}));
+      large.append(item);
+    }
     if(!p.large.length)large.append(el('p','Keine offenen Zahlungen mit Termin.','note'));
     $('plan-breakdown').replaceChildren(metric('Sparziele im Monatsbudget',p.reserved),metric('Offene Einmalzahlungen',p.once),
       metric('Monatsrest danach',p.monthly),metric('Frei bis '+date(p.until),p.free));

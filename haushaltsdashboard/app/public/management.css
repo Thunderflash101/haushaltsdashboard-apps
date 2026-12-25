@@ -115,3 +115,56 @@
   #bulk-controls .btn{font-size:13px;padding:10px}
   .booking-toolbar .btn{min-height:40px}
 }
+
+/* The payee remains plain text for filtering, keyboard and screen reader access. */
+.booking-icon{
+  --icon-size:38px;display:block;flex:none;width:var(--icon-size);height:var(--icon-size);
+  box-sizing:border-box;object-fit:contain;object-position:center;background:#fff;
+  border:1px solid #1429431f;padding:5px;border-radius:10px
+}
+#booking-rows .booking-payee,#booking-contract-info{display:flex;align-items:center;gap:10px}
+#booking-rows .booking-payee span,#booking-contract-info,.flex-transaction>span{min-width:0;overflow-wrap:anywhere}
+.today-row.with-icon{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+.flex-transaction:has(.booking-icon){align-items:center;gap:10px}
+.flex-transaction .booking-icon+span{flex:1}
+@media(min-width:1181px){
+  #bookings tr{grid-template-columns:11% 17% 15% 15% 14% 12% 16%}
+  #booking-rows .booking-payee{gap:7px}
+  #booking-rows .booking-icon{--icon-size:32px;padding:4px;border-radius:8px}
+}
+@media(max-width:420px){
+  .today-row.with-icon,.flex-transaction:has(.booking-icon){gap:7px}
+  .today-row.with-icon .booking-icon,.flex-transaction .booking-icon{--icon-size:32px;padding:4px;border-radius:8px}
+  .today-row.with-icon b{max-width:12ch}
+}
+
+#booking-compact[aria-pressed=true]{color:var(--ink);border-color:var(--mint);background:var(--success-bg)}
+#bookings.compact-list .wide-table,#bookings.compact-list #booking-rows{display:block;width:100%;min-width:0}
+#bookings.compact-list thead{display:none}
+#bookings.compact-list #booking-rows tr{display:block;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0}
+#bookings.compact-list #booking-rows td{width:100%;max-width:100%;overflow-wrap:anywhere;white-space:normal;border:none}
+#bookings.compact-list #booking-rows .compact-summary{display:block;padding:0}
+#bookings.compact-list #booking-rows tr:not(.expanded,.booking-empty) td:not(.compact-summary){display:none}
+.compact-date{display:block;background:var(--surface-soft);color:var(--muted);font-size:12px;font-weight:650;padding:7px 10px}
+.compact-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;background:none;color:var(--ink);text-align:left;padding:13px 10px;border:none;font-size:15px;cursor:pointer}
+.compact-item:is(:hover,[aria-expanded=true]){background:var(--surface-hover)}
+.compact-item:focus-visible{outline-offset:-3px}
+.compact-item .compact-name{display:grid;gap:4px;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+.compact-item small{font-size:13px;color:var(--muted);font-weight:450}
+.compact-item b{font-variant-numeric:tabular-nums;font-weight:600;max-width:14ch;overflow-wrap:anywhere;text-align:right}
+.compact-item .compact-income{background:var(--success-bg);color:var(--success-ink);padding:5px 9px;border-radius:20px}
+.compact-tag{display:inline-block;background:var(--surface-soft);border:1px solid var(--line);color:var(--ink);padding:2px 6px;border-radius:10px;font-size:11px;margin-right:5px}
+#bookings.compact-list #booking-rows tr.expanded{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:12px}
+#bookings.compact-list #booking-rows tr.expanded td{grid-row:auto;grid-column:auto;padding:0 6px}
+#bookings.compact-list #booking-rows tr.expanded :is(.compact-summary,.booking-purpose-cell,.booking-tools){grid-column:1/-1}
+#bookings.compact-list #booking-rows tr.expanded .compact-summary{padding:0}
+@media(max-width:850px){
+  #bookings.compact-list #booking-rows tr.expanded{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:530px){
+  .compact-item{padding:12px 2px;gap:10px;font-size:14px}
+  .compact-item b{max-width:11ch}
+  .compact-item small{font-size:12px}
+  .compact-item .compact-income{padding:5px 7px}
+}
+#bookings.compact-list #booking-rows .booking-purpose-cell{min-width:0}

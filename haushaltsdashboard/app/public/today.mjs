@@ -1,3 +1,4 @@
+import {bookingIcon} from './booking-icons.mjs';
 import {collectNotices,renderNotices} from './notices.mjs';
 import {addDays,isoDate} from './forecast.mjs';
 
@@ -167,8 +168,11 @@ export function renderToday(report,state,actions){
     if(entries.length>3)entries.pop();
   });
   for(const {b,index} of entries){
-    recent.append(row(b.payee||b.purpose||'Buchung',b.date+' · '+(b.splits?.length?'Aufgeteilt':b.category||'Sonstiges'),
-      eur(b.amount),()=>openBooking(index)));
+    const item=row(b.payee||b.purpose||'Buchung',b.date+' · '+(b.splits?.length?'Aufgeteilt':b.category||'Sonstiges'),
+      eur(b.amount),()=>openBooking(index));
+    item.classList.add('with-icon');
+    item.prepend(bookingIcon(b));
+    recent.append(item);
   }
   recent.append(row('Alle Buchungen','',String(state.bookings.length),()=>openTodayBookings('all')));
 }

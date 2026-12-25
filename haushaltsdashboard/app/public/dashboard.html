@@ -62,7 +62,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.13.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.13.1 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -219,6 +219,7 @@
         </select></div>
       </div>
       <div class="booking-toolbar">
+        <button class="btn small" id="booking-compact" aria-pressed="false">Kompakt</button>
         <button class="btn small" id="bulk-mode" aria-pressed="false">Mehrere auswählen</button>
         <span id="booking-sum"></span>
       </div>
@@ -284,6 +285,7 @@
 import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
 import {createContractsUI} from "./contracts-ui.mjs";
+import {bookingIcon,compactPayee} from "./booking-icons.mjs";
 import {purposePreview} from "./booking-text.mjs";
 import {validateContracts,validateContractLinks,contractFixedModels} from "./contracts.mjs";
 import {renderToday,setupNavigation} from "./today.mjs";
@@ -902,6 +904,13 @@ function compareToTypical(bookings,key,spendingOnly=false){
     };
     refresh();
   }
+  let compactMode=false;
+  try{compactMode=localStorage.getItem('haushalt-compact-bookings')==='1'}catch{}
+  $('booking-compact').onclick=()=>{
+    compactMode=!compactMode;
+    try{localStorage.setItem('haushalt-compact-bookings',compactMode?'1':'0')}catch{}
+    renderBookings();
+  };
   $('bulk-mode').onclick=()=>{bulkMode=!bulkMode;renderBookings();};
   $('booking-reset').onclick=()=>openTodayBookings('all');
   const toggleFilters=$('booking-filter-toggle');
@@ -932,6 +941,11 @@ function compareToTypical(bookings,key,spendingOnly=false){
     const reviews=state.bookings.filter(isReview).length;
     setText('unclassified-count',`${uncategorized} unter „Sonstiges“ · ${reviews} ${reviews===1?'offener Prüffall':'offene Prüffälle'}`);
     const box=$('booking-rows');box.replaceChildren();
+    const compact=compactMode&&!bulkMode;
+    $('bookings').classList.toggle('compact-list',compact);
+    $('booking-compact').setAttribute('aria-pressed',String(compact));
+    $('booking-compact').disabled=bulkMode;
+    let lastDate=null;
     for(const {b,i} of filtered.slice((page-1)*size,page*size)){
       const categorySelect=node('select',{class:'edit-select category-select','aria-label':`Kategorie für Buchung vom ${b.date}`});
       for(const name of state.categories)categorySelect.append(node('option',{value:name,text:name}));
@@ -984,17 +998,39 @@ function compareToTypical(bookings,key,spendingOnly=false){
         tools.append(reviewed);
       }
       tools.append(actions);
-      const tr=node('tr',{class:isReview(b)?'review-row':''},[
-        dateCell,node('td',{class:'booking-payee',text:b.payee||'Ohne Namen'}),purpose,categoryCell,
-        node('td',{class:'booking-kind','data-label':'Art'},[kindSelect]),
-        node('td',{class:'booking-fixed','data-label':'Fixkosten'},[statusSelect]),tools,
-        node('td',{class:'booking-amount right '+(b.amount<0?'negative':'positive'),text:eur(b.amount)})
-      ]);
-      expand.onclick=()=>{
-        const open=tr.classList.toggle('expanded');
-        expand.setAttribute('aria-expanded',String(open));
-        expand.textContent=open?'Schließen':'Details';
-      };
+      const tr=node('tr',{class:isReview(b)?'review-row':''});
+      const kindCell=node('td',{class:'booking-kind','data-label':'Art'},[kindSelect]);
+      const fixedCell=node('td',{class:'booking-fixed','data-label':'Fixkosten'},[statusSelect]);
+      if(compact){
+        const summary=node('td',{class:'compact-summary'});
+        if(b.date!==lastDate||order==='largest'){
+          const day=new Date(b.date.split('.').reverse().join('-')+'T12:00Z');
+          const weekday=Number.isFinite(day.getTime())?day.toLocaleDateString('de-DE',{weekday:'short',timeZone:'UTC'}):'';
+          summary.append(node('span',{class:'compact-date',text:b.date+' · '+weekday}));
+        }
+        lastDate=b.date;
+        const caption=node('small');
+        for(const [show,label] of [[isReview(b),'Prüfen'],[b.refund,'Erstattet'],[b.contractId,'Vertrag'],[b.transferPeerId,'Umbuchung']]){
+          if(show)caption.append(node('span',{class:'compact-tag',text:label}));
+        }
+        caption.append(b.splits?.length>1?'Aufgeteilt':b.category||'Sonstiges');
+        const label=node('span',{class:'compact-name'},[node('strong',{text:compactPayee(b)}),caption]);
+        const price=node('b',{class:b.amount>0?'compact-income':'',text:eur(b.amount)});
+        const button=node('button',{type:'button',class:'compact-item','aria-expanded':'false',title:'Buchung bearbeiten'},[bookingIcon(b),label,price]);
+        button.onclick=()=>button.setAttribute('aria-expanded',String(tr.classList.toggle('expanded')));
+        summary.append(button);
+        expand.remove();
+        tr.append(summary,purpose,categoryCell,kindCell,fixedCell,tools);
+      }else{
+        tr.append(dateCell,node('td',{class:'booking-payee'},[bookingIcon(b),node('span',{text:b.payee||'Ohne Namen'})]),
+          purpose,categoryCell,kindCell,fixedCell,tools,
+          node('td',{class:'booking-amount right '+(b.amount<0?'negative':'positive'),text:eur(b.amount)}));
+        expand.onclick=()=>{
+          const open=tr.classList.toggle('expanded');
+          expand.setAttribute('aria-expanded',String(open));
+          expand.textContent=open?'Schließen':'Details';
+        };
+      }
       box.append(tr);
     }
     if(!filtered.length)box.append(node('tr',{class:'booking-empty'},[node('td',{colspan:'8',class:'muted',text:'Keine passenden Buchungen.'})]));

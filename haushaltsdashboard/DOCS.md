@@ -587,3 +587,15 @@ Nur abgeschlossene Monate mit Buchungen zählen. Monate ohne Buchungen überspri
 Unter **Heute → Kauf prüfen** oder **Planung** einen Preis und einen Tag im gewählten Prognosezeitraum eingeben. Die Simulation zieht den Preis ab diesem Tag einmal ab. Sie zeigt den niedrigsten Kontostand ab Kauf, den Endstand mit und ohne Kauf und die erste Unterschreitung des geschützten Betrags inklusive Puffer. Der aktuelle Spielraum gilt nur für den jeweils betrachteten Budget- oder Kontozeitraum. Die Simulation bleibt lokal und erzeugt keine Buchung.
 
 Die Langzeitprognose berücksichtigt nur terminierte Zahlungen. Laufende Einkäufe und Sparraten ohne festen Zahlungstermin sind im Kontoverlauf nicht enthalten. Die Monatsübersicht zeigt Tiefststand und letzten prognostizierten Tagesstand je Monat. Der erste und letzte Monat können unvollständig sein. Die Hinweiszentrale meldet auch Engpässe nach dem nächsten geplanten Geldeingang.
+
+## Händlerlogos und kompakte Buchungen ab 0.13.1
+
+Die App zeigt passende Bilder neben Buchungen, auf „Heute“ und in den Buchungsdetails von Kategorien. Unter **Buchungen → Kompakt** kannst du zur nach Datum gruppierten Liste wechseln. Bei Sortierung nach Betrag steht das Datum an jeder Buchung. Tippe auf die Zeile, um die Kategorie zu ändern oder weitere Aktionen zu öffnen. Die Mehrfachauswahl verwendet vorübergehend die vollständige Ansicht. Der Browser merkt sich die Anzeige auf diesem Gerät, wenn lokaler Speicher verfügbar ist.
+
+Die App sucht im Empfängernamen nach bekannten Anbietern. Bei PayPal prüft sie zusätzlich den Verwendungszweck. Die Zuordnung ist eine Schätzung. Auch bei einer falschen Erkennung bleiben Empfänger, Kategorie und Betrag unverändert. „Zweck ansehen“ öffnet den Originaltext. Bei unbekannten Empfängern wählt die App ein Symbol für die Kategorie oder Buchungsart. Alle Bilder sind im Add-on enthalten. Die App sendet dafür keine Buchungsdaten oder Suchanfragen an externe Anbieter.
+
+### Bildnachweise
+
+- Die Kategoriesymbole stammen aus [Twemoji](https://github.com/jdecked/twemoji) von Twitter und weiteren Mitwirkenden, über Iconify `@iconify-json/twemoji` 1.2.5. Die SVG-Grafiken sind für die Anzeige lokal verpackt. Es gilt [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Die Markensymbole stammen aus [SVG Logos](https://github.com/gilbarbara/logos) und [Simple Icons](https://simpleicons.org/) über Iconify `@iconify-json/logos` 1.2.21 und `@iconify-json/simple-icons` 1.2.107, jeweils [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Einfarbige Zeichen wurden für den hellen Hintergrund eingefärbt.
+- Die Website-Symbole von [ALDI Nord](https://www.aldi-nord.de/favicon.ico) und [Stadtwerke Tecklenburger Land](https://www.swte.de/favicon.ico) sind als lokale PNG-Dateien eingebettet. Marken und Logos gehören ihren jeweiligen Inhabern und dienen der Zuordnung von Buchungen.
