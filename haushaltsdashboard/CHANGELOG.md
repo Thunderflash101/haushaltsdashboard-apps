@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.13.2
+
+- 74 Anbieterlogos, darunter Gemeinde Lotte, WAS, Consorsbank, DEVK, Rundfunkbeitrag, Vattenfall, freenet Mobil, Hornbach, hagebau und 17 Tankstellenmarken.
+- Lidl, EDEKA, IKEA, Shell und Aral erscheinen im hellen und dunklen Design mit ihren farbigen Logos.
+- **Buchungen → Logos prüfen** zeigt Namen ohne erkanntes Firmenlogo. Du kannst Logos für einen Namen festlegen, die Automatik wiederherstellen und optional Consorsbank für ETFs ohne erkannten Anbieter wählen.
+
 ## 0.13.1
 
 - 37 lokal gespeicherte Anbieterlogos und 33 Symbole für Kategorien und Buchungsarten in der Buchungsliste, den Details, der Budgetansicht und auf „Heute“.

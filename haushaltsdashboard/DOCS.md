@@ -599,3 +599,24 @@ Die App sucht im Empfängernamen nach bekannten Anbietern. Bei PayPal prüft sie
 - Die Kategoriesymbole stammen aus [Twemoji](https://github.com/jdecked/twemoji) von Twitter und weiteren Mitwirkenden, über Iconify `@iconify-json/twemoji` 1.2.5. Die SVG-Grafiken sind für die Anzeige lokal verpackt. Es gilt [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Die Markensymbole stammen aus [SVG Logos](https://github.com/gilbarbara/logos) und [Simple Icons](https://simpleicons.org/) über Iconify `@iconify-json/logos` 1.2.21 und `@iconify-json/simple-icons` 1.2.107, jeweils [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Einfarbige Zeichen wurden für den hellen Hintergrund eingefärbt.
 - Die Website-Symbole von [ALDI Nord](https://www.aldi-nord.de/favicon.ico) und [Stadtwerke Tecklenburger Land](https://www.swte.de/favicon.ico) sind als lokale PNG-Dateien eingebettet. Marken und Logos gehören ihren jeweiligen Inhabern und dienen der Zuordnung von Buchungen.
+
+## Eigene Logo-Zuordnungen ab 0.13.2
+
+Öffne **Buchungen → Logos prüfen**. „Ohne Firmenlogo“ zeigt dir die Namen, für die noch mindestens eine Buchung ein allgemeines Symbol verwendet. Auch Privatpersonen können hier erscheinen. Die Liste berücksichtigt alle Monate unabhängig von den Filtern der Buchungsliste. Sie enthält weder Beträge noch Verwendungszwecke.
+
+- Wähle ein Logo im Auswahlfeld neben einem Namen. Die Vorschau zeigt sofort die Änderung. **Speichern** übernimmt die Auswahl für den gemeinsamen Haushalt. Das Schließen über das Kreuz verwirft den Entwurf.
+- Die Zuordnung gilt für alte und neue Buchungen mit genau diesem Namen. Großschreibung und Leerzeichen am Rand spielen keine Rolle. „Kategoriesymbol“ unterdrückt eine unpassende Erkennung. Unter „Selbst zugeordnet“ kannst du die Auswahl zurück auf „Automatisch“ stellen.
+- Bei PayPal wertet die App den jeweiligen Zahlungstext aus. PayPal und Sammelbezeichnungen wie „Lastschrift aus Kartenzahlung“ werden von der gemeinsamen Namenszuordnung ausgenommen.
+- Die Option **Consorsbank für ETFs ohne erkannten Anbieter verwenden** ist zunächst ausgeschaltet. Aktiviere sie, wenn deine übrigen ETF-Sparpläne über Consorsbank laufen. Erkannte andere Banken und manuelle Zuordnungen haben Vorrang. Ein Hinweis auf BNP Paribas allein reicht für die automatische Zuordnung zur Consorsbank nicht aus.
+- Die App erkennt Tankstellen anhand ihrer Namen. Bei mehrdeutigen Namen wie „star“ oder „Westfalen“ helfen Zusätze wie „Tankstelle“ oder die Kategorie „Tanken“. Bei freien Stationen ohne erkennbare Marke erscheint eine Zapfsäule. Die App fragt keinen Standort ab.
+
+Es werden ausschließlich mitgelieferte Symbole verwendet. Bei der Auswahl bleiben die Bankdaten unverändert. Wie andere Haushaltseinstellungen sind selbst zugeordnete Empfängernamen in der gemeinsamen Sicherung enthalten. Bewahre sie vertraulich auf.
+
+### Weitere Bildnachweise
+
+Die statischen Markenbilder stammen von den folgenden Anbieterseiten und wurden für kleine Bildschirme als PNG eingebettet. Die drei Senderkennzeichen des Beitragsservice stehen im quadratischen Symbol untereinander. Die Zeichen dienen der Identifikation auf dem Kontoauszug. Die Rechte verbleiben bei den jeweiligen Inhabern.
+
+- [Gemeinde Lotte](https://www.lotte.de/), [WAS](https://www.was-vehicles.com/), [Consorsbank](https://www.consorsbank.de/), [Beitragsservice](https://www.rundfunkbeitrag.de/), [Vattenfall](https://www.vattenfall.de/), [DEVK](https://www.devk.de/), [Debeka](https://www.debeka.de/), [VHV](https://www.vhv.de/) und [Ammerländer Versicherung](https://www.ammerlaender-versicherung.de/).
+- [freenet](https://www.freenet.de/), [O₂](https://www.o2online.de/), [Nabu Casa](https://www.nabucasa.com/), [OTTO](https://www.otto.de/), [Lidl](https://www.lidl.de/), [EDEKA](https://www.edeka.de/), [IKEA](https://www.ikea.com/de/de/), [Combi](https://www.combi.de/), [famila](https://www.famila-nordwest.de/), [Marktkauf](https://www.marktkauf.de/), [Netto](https://www.netto-online.de/), [Hornbach](https://www.hornbach.de/), [hagebau](https://www.hagebau.de/), [BAUHAUS](https://www.bauhaus.info/) und [OBI](https://www.obi.de/).
+- [star](https://www.star.de/), [Shell](https://www.shell.de/), [Aral](https://www.aral.de/), [JET](https://www.jet.de/), [Esso](https://www.esso.de/), [Westfalen und Markant](https://westfalen.com/de/de/mobilitaet-tankstellen/tanken-und-laden/westfalen-tankstellen-in-der-naehe), [Q1](https://www.q1.eu/), [RATIO](https://www.ratio-tankstelle.de/), [Fip](https://www.fip.de/), [bft](https://www.bft.de/), [SCORE](https://www.score-emden.de/), [TotalEnergies](https://services.totalenergies.de/), [AVIA](https://www.avia.de/), [HEM](https://www.hem-tankstelle.de/), [OIL!](https://www.oil-tankstellen.de/) und [Hoyer](https://www.hoyer.de/).
+- Crunchyroll stammt aus der oben genannten Sammlung Simple Icons.

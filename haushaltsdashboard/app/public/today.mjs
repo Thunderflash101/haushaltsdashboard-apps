@@ -171,7 +171,7 @@ export function renderToday(report,state,actions){
     const item=row(b.payee||b.purpose||'Buchung',b.date+' · '+(b.splits?.length?'Aufgeteilt':b.category||'Sonstiges'),
       eur(b.amount),()=>openBooking(index));
     item.classList.add('with-icon');
-    item.prepend(bookingIcon(b));
+    item.prepend(bookingIcon(b,state));
     recent.append(item);
   }
   recent.append(row('Alle Buchungen','',String(state.bookings.length),()=>openTodayBookings('all')));

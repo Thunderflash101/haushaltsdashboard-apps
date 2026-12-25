@@ -62,7 +62,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.13.1 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.13.2 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -219,6 +219,7 @@
         </select></div>
       </div>
       <div class="booking-toolbar">
+        <button class="btn small" id="logo-open" aria-haspopup="dialog">Logos prüfen</button>
         <button class="btn small" id="booking-compact" aria-pressed="false">Kompakt</button>
         <button class="btn small" id="bulk-mode" aria-pressed="false">Mehrere auswählen</button>
         <span id="booking-sum"></span>
@@ -235,6 +236,21 @@
   </main>
 </div>
 
+<dialog id="logo-dialog" class="modal wide-modal" aria-labelledby="logo-title">
+  <div class="modal-head"><h2 id="logo-title">Logos prüfen</h2><button id="logo-close" type="button" class="iconbutton" aria-label="Abbrechen">×</button></div>
+  <div class="modal-body">
+    <p class="sub">Alle Monate · Die Auswahl gilt für jede Buchung mit diesem Namen. PayPal und andere Sammelanbieter werden je Buchung erkannt.</p>
+    <label class="logo-option"><input id="logo-etf" type="checkbox"> Consorsbank für ETFs ohne erkannten Anbieter verwenden</label>
+    <div class="logo-controls">
+      <input id="logo-search" type="search" placeholder="Namen suchen" aria-label="Namen suchen">
+      <select id="logo-filter" aria-label="Logo-Filter"><option value="missing">Ohne Firmenlogo</option><option value="all">Alle Namen</option><option value="custom">Selbst zugeordnet</option></select>
+    </div>
+    <p id="logo-status" class="note" role="status"></p>
+    <div id="logo-list"></div>
+    <div id="logo-pagination" hidden><button type="button" class="btn small" id="logo-prev">Zurück</button><span id="logo-page"></span><button type="button" class="btn small" id="logo-next">Weiter</button></div>
+  </div>
+  <div class="logo-footer"><button id="logo-save" class="btn primary" type="button">Speichern</button></div>
+</dialog>
 <dialog id="deposit-dialog" class="modal" aria-labelledby="deposit-title">
   <div class="modal-head"><h2 id="deposit-title">Einzahlung erfassen</h2><button id="deposit-close" type="button" class="iconbutton" aria-label="Schließen">×</button></div>
   <div class="modal-body">
@@ -285,7 +301,8 @@
 import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
 import {createContractsUI} from "./contracts-ui.mjs";
-import {bookingIcon,compactPayee} from "./booking-icons.mjs";
+import {setupLogos} from "./logo-manager.mjs";
+import {bookingIcon,compactPayee,validateLogoSettings} from "./booking-icons.mjs";
 import {purposePreview} from "./booking-text.mjs";
 import {validateContracts,validateContractLinks,contractFixedModels} from "./contracts.mjs";
 import {renderToday,setupNavigation} from "./today.mjs";
@@ -904,6 +921,9 @@ function compareToTypical(bookings,key,spendingOnly=false){
     };
     refresh();
   }
+  setupLogos({getState:()=>state,commit:settings=>{
+    Object.assign(state,settings);save();renderAll();showToast('Logo-Zuordnungen übernommen');
+  }});
   let compactMode=false;
   try{compactMode=localStorage.getItem('haushalt-compact-bookings')==='1'}catch{}
   $('booking-compact').onclick=()=>{
@@ -1016,13 +1036,13 @@ function compareToTypical(bookings,key,spendingOnly=false){
         caption.append(b.splits?.length>1?'Aufgeteilt':b.category||'Sonstiges');
         const label=node('span',{class:'compact-name'},[node('strong',{text:compactPayee(b)}),caption]);
         const price=node('b',{class:b.amount>0?'compact-income':'',text:eur(b.amount)});
-        const button=node('button',{type:'button',class:'compact-item','aria-expanded':'false',title:'Buchung bearbeiten'},[bookingIcon(b),label,price]);
+        const button=node('button',{type:'button',class:'compact-item','aria-expanded':'false',title:'Buchung bearbeiten'},[bookingIcon(b,state),label,price]);
         button.onclick=()=>button.setAttribute('aria-expanded',String(tr.classList.toggle('expanded')));
         summary.append(button);
         expand.remove();
         tr.append(summary,purpose,categoryCell,kindCell,fixedCell,tools);
       }else{
-        tr.append(dateCell,node('td',{class:'booking-payee'},[bookingIcon(b),node('span',{text:b.payee||'Ohne Namen'})]),
+        tr.append(dateCell,node('td',{class:'booking-payee'},[bookingIcon(b,state),node('span',{text:b.payee||'Ohne Namen'})]),
           purpose,categoryCell,kindCell,fixedCell,tools,
           node('td',{class:'booking-amount right '+(b.amount<0?'negative':'positive'),text:eur(b.amount)}));
         expand.onclick=()=>{
@@ -1223,7 +1243,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     try{
       const obj=JSON.parse(await file.text());
       if(obj.version!==1||!Array.isArray(obj.fixed)||!Array.isArray(obj.bookings)||obj.fixed.some(x=>!x||typeof x.name!=='string'||!Number.isFinite(Number(x.monthly)))||obj.bookings.some(x=>!x||typeof x.date!=='string'||!Number.isFinite(Number(x.amount))))throw Error('Ungültiges Format');
-      const financeError=Finance.validateFinanceState(obj)||validatePlanning(obj)||validateForecast(obj.forecast)||validateContracts(obj.contracts)||validateContractLinks(obj)||validateCostOwners(obj);if(financeError)throw Error(financeError);
+      const financeError=Finance.validateFinanceState(obj)||validateLogoSettings(obj)||validatePlanning(obj)||validateForecast(obj.forecast)||validateContracts(obj.contracts)||validateContractLinks(obj)||validateCostOwners(obj);if(financeError)throw Error(financeError);
       if(!confirm('Aktuelle Änderungen durch diese Sicherung ersetzen?'))return;
       state={joern:source.joern,bettina:null,basis:'yes',fixed:clone(source.fixed),bookings:clone(source.bookings),categories:[],rules:[],incomes:{},budgets:{},reserves:[],...obj};normalizeState();syncSource();splitMonth=null;
       $('cost-basis').value=state.basis;save();page=1;renderAll();showToast('Sicherung geladen');

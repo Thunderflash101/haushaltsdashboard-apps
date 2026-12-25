@@ -42,6 +42,7 @@ jobs:
           node tests/management-browser.mjs
           node tests/planning-browser.mjs
           node tests/icons-browser.mjs
+          node tests/logo-manager-browser.mjs
       - name: Browser screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

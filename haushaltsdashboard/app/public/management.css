@@ -168,3 +168,23 @@
   .compact-item .compact-income{padding:5px 7px}
 }
 #bookings.compact-list #booking-rows .booking-purpose-cell{min-width:0}
+
+#logo-dialog[open]{display:flex;flex-direction:column;max-height:90dvh}
+#logo-dialog .modal-body{min-height:0;overflow:auto}
+#logo-dialog .modal-head,.logo-footer{flex:none}
+.logo-footer{text-align:right;padding:12px 20px;border-top:1px solid var(--line)}
+.logo-controls,.logo-option,#logo-pagination:not([hidden]){display:flex;gap:12px;align-items:center;margin:14px 0}
+.logo-option{font-size:14px;cursor:pointer}
+#logo-etf{width:18px;height:18px;flex-shrink:0}
+.logo-controls input,.logo-controls select,.logo-row select{min-width:0;width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;font:inherit;font-size:14px}
+.logo-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,40%);gap:10px;align-items:center;border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere;font-size:14px}
+.logo-row small{display:block;color:var(--muted);margin-top:3px}
+#logo-pagination{justify-content:center}
+@media(max-width:560px){
+  .logo-controls{flex-wrap:wrap}
+  .logo-row{grid-template-columns:auto minmax(0,1fr)}
+  .logo-row select{grid-column:1/-1}
+}
+/* Keep the original brand colours on a consistent light tile in both themes. */
+.booking-icon[data-icon]:is([data-icon="was"],[data-icon="ikea"],[data-icon="hornbach"],[data-icon="hagebau"],[data-icon="markant"],[data-icon="fip"],[data-icon="bft"],[data-icon="consors"]){padding:2px}
+.booking-icon[data-icon]:is([data-icon="lidl"],[data-icon="edeka"],[data-icon="shell"],[data-icon="devk"],[data-icon="lotte"],[data-icon="freenet"]){padding:3px}

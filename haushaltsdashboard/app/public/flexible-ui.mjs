@@ -14,7 +14,7 @@ export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
     box.replaceChildren();if(!entries.length){box.append(el('p',{class:'empty',text:'Keine zugehörigen Buchungen in diesem Monat.'}));return;}
     for(const entry of [...entries].sort((a,b)=>b.booking.date.slice(6).localeCompare(a.booking.date.slice(6))||b.booking.date.slice(3,5).localeCompare(a.booking.date.slice(3,5))||b.booking.date.slice(0,2).localeCompare(a.booking.date.slice(0,2)))){
       const b=entry.booking,button=el('button',{type:'button',class:'flex-transaction','aria-label':`${b.date} · ${b.payee} · ${entry.category} · Buchung öffnen`},[el('span',{},[el('strong',{text:b.payee||'Buchung'}),el('small',{text:`${b.date} · ${entry.category}${entry.isRefund?' · Erstattung':''}${b.forecastOneOff?' · Einmalig':''}`}),el('small',{text:purposePreview(b)})]),el('b',{class:entry.value<0?'positive':'',text:(entry.value<0?'+':'−')+eur(Math.abs(entry.value))})]);
-      button.prepend(bookingIcon({...b,category:entry.category,splits:null}));
+      button.prepend(bookingIcon({...b,category:entry.category,splits:null},getState()));
       button.addEventListener('click',()=>{$('flex-dialog').close();openBooking?.(b);});box.append(button);
     }
   }

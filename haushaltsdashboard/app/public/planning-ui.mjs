@@ -189,7 +189,7 @@ export function createPlanningUI({getState,save,refresh,view}){
     for(const e of p.large){
       const item=row(e.name,(e.originalDate<today?'Offen seit ':'')+date(e.originalDate)+(e.estimated?' · geschätzt':''),eur(e.amount));
       item.classList.add('with-icon');
-      item.prepend(bookingIcon({payee:e.name,category:e.category,amount:e.amount}));
+      item.prepend(bookingIcon({payee:e.name,category:e.category,amount:e.amount},getState()));
       large.append(item);
     }
     if(!p.large.length)large.append(el('p','Keine offenen Zahlungen mit Termin.','note'));
