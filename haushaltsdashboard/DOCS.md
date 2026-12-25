@@ -31,6 +31,42 @@ bei Updates derselben App erhalten. JSON-Sicherungen aus dem Dashboard enthalten
 Finanzen, Kategorien und Monatswerte, aber keine PEM-Schlüssel, Sitzungen oder
 Benutzerfreigaben. Anzeigenamen können in der App angepasst werden.
 
+## Serien prüfen
+
+Unter **Buchungen → Serien prüfen** erscheinen Euro-Abbuchungen über alle Monate.
+Die Liste zeigt regelmäßige Folgen zuerst. Im Suchfeld kannst du nach Empfänger,
+Betrag oder Verwendungszweck suchen. Die Erkennung läuft lokal im Dashboard.
+
+1. Wähle den Empfänger mit dem passenden Betrag. Bei mehreren Zahlungsarten zum
+   gleichen Betrag kannst du ein Stichwort aus dem Verwendungszweck eintragen
+   oder eines der wiederkehrenden Wörter antippen. Prüfe danach die Auswahl.
+2. Wähle eine Kategorie oder tippe einen neuen Namen ein. Ein eindeutiger
+   manueller Eintrag kann die Kategorie und den Fixkostenstatus vorgeben.
+   Manuell bearbeitete Buchungen sind zunächst abgewählt. Aufgeteilte,
+   verknüpfte und einmalige Buchungen, Anlagen, Umbuchungen und Gutschriften
+   bleiben geschützt.
+3. Entscheide, ob die Zuordnung auch für künftige Bank- und CSV-Importe gilt.
+   Die Regel prüft Empfänger und Betrag centgenau sowie optional das Stichwort.
+   Großschreibung und zusätzliche Leerzeichen spielen keine Rolle. Ein längeres
+   Stichwort hat innerhalb desselben Betrags und Empfängers Vorrang. Bei
+   Zahlungsdiensten ist ein Stichwort erforderlich. Regeln lassen sich unter
+   **Kategorien & Regeln** wieder entfernen.
+4. Bei sicheren Fixkosten kannst du einen Planposten ergänzen oder einen
+   passenden bestehenden anpassen. Ab zwei Zahlungen in gleichen Abständen
+   mit höchstens acht Tagen Unterschied im Buchungstag wird ein Rhythmus
+   vorgeschlagen. Kontrolliere Fälligkeit und Bezugsmonat. Quartalsbeträge
+   zählen im Monatsbudget anteilig, im Fälligkeitsmonat der Kontoprognose
+   mit dem vollen Betrag. Ohne Auswahl eines Postens bleibt der Plan unverändert.
+5. Unter **Vorschau** siehst du die betroffenen Buchungen und die Wirkung auf
+   Regeln und Planung. Erst **Übernehmen** speichert. **Rückgängig** in der
+   Buchungsliste gilt für den gesamten letzten Schritt bis zur nächsten
+   Änderung, einem neu geladenen Datenstand oder dem Schließen der Seite.
+
+Mögliche Doppelungen erscheinen oben in der Serienliste. Der Abgleich vergleicht
+Namen oder Suchtexte, Beträge und Rhythmen laufender Pläne und Verträge.
+Bereits durch Verträge ersetzte Posten zählen dabei nur einmal. Die Prüfung
+löscht keine Einträge. Gleiche Beträge allein belegen keine Doppelung.
+
 ## Automatische Abrufe
 
 Standardmäßig alle 12 Stunden, umstellbar auf 24 Stunden. Nur gebuchte EUR-Umsätze

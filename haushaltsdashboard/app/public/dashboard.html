@@ -62,7 +62,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.13.2 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.14.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -202,6 +202,7 @@
       <div class="section-row">
         <div><h2 id="booking-count">Buchungen</h2><p class="sub" id="unclassified-count"></p></div>
         <div class="actions">
+          <button class="btn primary" id="series-open" aria-haspopup="dialog">Serien prüfen</button>
           <button class="btn" id="auto-classify">Vorschläge prüfen</button>
           <button class="btn" id="manage-categories">Kategorien &amp; Regeln</button>
         </div>
@@ -295,12 +296,19 @@
 
 <dialog id="booking-contract-dialog" class="modal wide-modal" aria-labelledby="booking-contract-title"><div class="modal-head"><h2 id="booking-contract-title">Buchungsdetails</h2><button id="booking-contract-close" type="button" class="iconbutton" aria-label="Schließen">×</button></div><div class="modal-body"><p id="booking-contract-info" class="sub"></p><h3>Vollständiger Verwendungszweck</h3><div id="booking-purpose-full" class="booking-purpose-full"></div><p id="booking-purpose-note" class="note"></p><section id="booking-contribution-fields" class="contribution-options" hidden><h3>Kontoeingang für dein Budget</h3><label><input id="booking-contribution" type="checkbox"><span id="booking-contribution-label">Kostenbeteiligung der zweiten Person</span></label><label><input id="booking-contribution-rule" type="checkbox"><span>Unzugeordnete Eingänge dieses Absenders erkennen, auch vorhandene</span></label><p class="note">Nur den tatsächlichen Eingang als Kostenbeteiligung zählen. Der gespeicherte Nettobetrag der zweiten Person dient ausschließlich der Kostenaufteilung. Eine gemerkte Regel vergleicht den vollständigen Absendernamen; einzelne Buchungen können ausgenommen werden.</p><button id="booking-contribution-save" type="button" class="btn primary">Eingang zuordnen</button></section><div id="booking-contract-fields"><div class="field"><label for="booking-contract-select">Diese einzelne Abbuchung einem Vertrag zuordnen</label><select id="booking-contract-select"></select></div><p id="booking-contract-note" class="note"></p><p id="booking-contract-error" class="negative" role="alert"></p><button id="booking-contract-new" type="button" class="btn">Neuen Vertrag aus dieser Buchung anlegen</button></div></div><div class="modal-foot"><button id="booking-contract-cancel" type="button" class="btn">Schließen</button><button id="booking-contract-save" type="button" class="btn primary">Vertragszuordnung speichern</button></div></dialog>
 
+<dialog id="series-dialog" class="modal wide-modal" aria-labelledby="series-title">
+  <div class="modal-head"><h2 id="series-title">Serien prüfen</h2><button class="iconbutton" id="series-close" aria-label="Schließen">×</button></div>
+  <div class="modal-body" id="series-body"></div>
+  <div class="series-foot"><button class="btn" id="series-back">Schließen</button><button id="series-next" class="btn primary" hidden>Vorschau</button></div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script id="source-data" type="application/json">{"joern": null, "account": "", "fixed": [], "bookings": []}</script>
 <script type="module">
 import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
 import {createContractsUI} from "./contracts-ui.mjs";
+import {START_CATEGORIES,matchingRule,suggestCategory,suggestFixedStatus,reviewReason,suggestUncategorized} from "./categorization.mjs";
+import {setupSeries} from "./series-ui.mjs";
 import {setupLogos} from "./logo-manager.mjs";
 import {bookingIcon,compactPayee,validateLogoSettings} from "./booking-icons.mjs";
 import {purposePreview} from "./booking-text.mjs";
@@ -483,108 +491,6 @@ function categoryTrend(bookings, endKey, options={}) {
   });
 }
 
-  // Category suggestions are deliberately conservative. This module is also embedded in the HTML.
-const START_CATEGORIES=['ETFs','Essen gehen','Reisen','Werkstatt/Auto','Mobilität - Parken','Wohnen - Miete','Haushaltsgeld','Drogerie'];
-
-function normalized(value){return String(value??'').normalize('NFC').toLocaleLowerCase('de').replace(/\s+/g,' ').trim()}
-
-function matchesDirection(booking,direction){return direction==='all'||(direction==='income'?Number(booking.amount)>0:Number(booking.amount)<0)}
-
-function matchingRule(booking,rules=[]){
-  const payee=normalized(booking.payee),purpose=normalized(booking.purpose);
-  return rules.find(rule=>{
-    if(!rule||!rule.keyword||!matchesDirection(booking,rule.direction||'all'))return false;
-    const text=rule.field==='payee'?payee:rule.field==='purpose'?purpose:`${payee} ${purpose}`;
-    if(rule.exact?text!==normalized(rule.keyword):!text.includes(normalized(rule.keyword)))return false;
-    return rule.amount===undefined||rule.amount===null||Math.round(Math.abs(Number(booking.amount))*100)===Math.round(Number(rule.amount)*100);
-  })||null;
-}
-
-function suggestCategory(booking,customRules=[],knownBookings=[]){
-  const payee=normalized(booking.payee),purpose=normalized(booking.purpose),bookingText=normalized(booking.booking),all=`${payee} ${purpose}`;
-  const rule=matchingRule(booking,customRules);
-  if(rule?.category)return{category:rule.category,reason:`Eigene Regel: ${rule.keyword}`};
-  if(Number(booking.amount)>0){
-    if(/lohn\/gehalt|gehaltszahlung|lohnabrechnung/.test(`${purpose} ${bookingText}`))return{category:'Gehalt',reason:'Gehalt/Lohn'};
-    if(/erstattung|rückzahlung|rueckzahlung|retoure|refund|gutschrift/.test(purpose))return{category:'Erstattungen/Gutschriften',reason:'Erstattung'};
-    return{category:'Sonstige Einnahmen',reason:'Übriger Geldeingang'};
-  }
-  if(Number(booking.amount)>=0)return null;
-  if(/\betf\b|\bsparplan\b|\bmomentum\s+\d{8,}/.test(purpose))return{category:'ETFs',reason:'ETF/Sparplan'};
-  if((/commerzbank/.test(payee)&&/leistungen per|tilgung|darlehen|baufinanzierung/.test(purpose))||/baufinanzierung|darlehensrate|immobilienkredit/.test(purpose))return{category:'Wohnen - Finanzierung',reason:'Finanzierungsrate'};
-  if(/\bmiete\b/.test(purpose)&&/dauerauftrag|überweis|ueberweis/.test(bookingText))return{category:'Wohnen - Miete',reason:'Mietzahlung'};
-  if(/haushaltsgeld/.test(purpose))return{category:'Haushaltsgeld',reason:'Haushaltsgeld-Übertrag'};
-  if(/\b(aldi|edeka|rewe|lidl|penny|netto|kaufland|marktkauf|famila|combi)\b/.test(payee)||/obst-?\s*gem[uü]sehandel/.test(purpose))return{category:'Lebensmittel',reason:'Supermarkt/Lebensmittel'};
-  if(/familotel|\bhotel\b|airbnb|booking\.com|ferienhaus|ferienwohnung|campingplatz|jugendherberge/.test(all))return{category:'Reisen',reason:'Unterkunft/Reise'};
-  if(/mcdonald|burger king|\brestaurant\b|\brest\.|pizzeria|bäckerei|baeckerei|backerei|cafe|bistro|imbiss/.test(all))return{category:'Essen gehen',reason:'Restaurant/Bäckerei'};
-  if(/kfz techniker|autowerkstatt|reifenservice|autohaus|werkstatt/.test(all))return{category:'Werkstatt/Auto',reason:'Fahrzeug/Werkstatt'};
-  if(/parkstaett|parkhaus|tiefgarage|parkgeb[uü]hr/.test(all))return{category:'Mobilität - Parken',reason:'Parken'};
-  if(/drogerie|dm drogerie|rossmann/.test(all))return{category:'Drogerie',reason:'Drogerie'};
-  if(/vodafone|telekom|freenet|o2 telefonica/.test(payee))return{category:'Telefon/Internet',reason:'Telekommunikation'};
-  if(/otto payments/.test(payee))return{category:'Online-Einkäufe',reason:'Online-Einkauf'};
-  if(/vattenfall/.test(payee)&&/strom/.test(purpose))return{category:'Wohnen - Strom',reason:'Stromabschlag'};
-  if(/vattenfall/.test(payee)&&/gas/.test(purpose))return{category:'Wohnen - Gas',reason:'Gasabschlag'};
-  if(/wasserwerke|stadtwerke/.test(payee))return{category:'Wohnen - Wasser/Abgaben',reason:'Versorgerabschlag'};
-  if(/gemeinde|stadtkasse|stadtverwaltung/.test(payee)&&/\bpk:/.test(purpose))return{category:'Wohnen - Kommunale Abgaben',reason:'Kommunale Abgaben'};
-  if(/hornbach|bauhaus|obi baumarkt/.test(payee))return{category:'Haus & Einrichtung',reason:'Baumarkt'};
-  if(/amazon digital/.test(payee)||/crunchyroll|prime video channels|amazon music|nabu casa/.test(purpose))return{category:'Abos/Streaming',reason:'Digitales Abo'};
-  if(/\b(tankstelle|aral|shell|totalenergies|avia)\b/.test(payee)||/\bq1\b/.test(purpose))return{category:'Mobilität - Tanken',reason:'Tankstelle'};
-  if(/\b(versicherung|debeka|vhv|ammerl[aä]nder)\b/.test(payee))return{category:'Versicherungen',reason:'Versicherung'};
-  if(bookingText==='abschluss'&&/abschluss per/.test(purpose))return{category:'Bankgebühren',reason:'Kontogebühr'};
-  if(/rundfunkbeitrag|beitragsservice/.test(all))return{category:'Rundfunkbeitrag',reason:'Rundfunkbeitrag'};
-  // Learn only unambiguous, repeated merchants. Payment processors mix many kinds of purchases.
-  const generic=/^(paypal|sumup|adyen|nexi|dz bank|lastschrift aus kartenzahlung|tankstelle)$/;
-  if(payee.length<4||generic.test(payee))return null;
-  const categories=new Set();let examples=0;
-  for(const known of knownBookings){
-    if(Math.sign(Number(known.amount))!==Math.sign(Number(booking.amount)))continue;
-    if(normalized(known.payee)!==payee||!known.category||known.category==='Sonstiges')continue;
-    categories.add(known.category);examples++;
-    if(categories.size>1)break;
-  }
-  if(examples>=2&&categories.size===1)return{category:[...categories][0],reason:'Wiederkehrender Zahlungsbeteiligter'};
-  return null;
-}
-
-function suggestFixedStatus(booking,knownBookings=[],customRules=[]){
-  if(Number(booking.amount)>=0)return null;
-  const rule=matchingRule(booking,customRules);
-  if(['Ja','Möglich','Nein'].includes(rule?.fixed))return rule.fixed;
-  const payee=normalized(booking.payee),purpose=normalized(booking.purpose),category=booking.category||'';
-  if(category==='Wohnen - Finanzierung'&&/commerzbank/.test(payee)&&/leistungen per|tilgung|darlehen/.test(purpose))return'Ja';
-  if(category==='Wohnen - Strom'&&/vattenfall/.test(payee)&&/abschlag/.test(purpose))return'Ja';
-  if(category==='Wohnen - Gas'&&/vattenfall/.test(payee)&&/abschlag/.test(purpose))return'Ja';
-  if(category==='Wohnen - Kommunale Abgaben'&&/gemeinde|stadtkasse|stadtverwaltung/.test(payee)&&/\bpk:/.test(purpose))return'Möglich';
-  // Match repeated historical debits using payee, amount and category.
-  const same=knownBookings.filter(x=>Number(x.amount)<0&&normalized(x.payee)===payee&&x.category===category&&Math.round(Number(x.amount)*100)===Math.round(Number(booking.amount)*100));
-  const yes=same.filter(x=>x.fixed==='Ja').length,maybe=same.filter(x=>x.fixed==='Möglich').length;
-  if(yes>=2&&maybe===0)return'Ja';
-  if(maybe>=2&&yes===0)return'Möglich';
-  if(category==='Telefon/Internet'&&/telekom|freenet/.test(payee)&&/basislastschrift/i.test(booking.booking||''))return'Ja';
-  if(category==='Versicherungen'&&/devk|debeka/.test(payee)&&/basislastschrift/i.test(booking.booking||''))return'Ja';
-  return null;
-}
-
-function reviewReason(booking,knownBookings=[]){
-  if(Number(booking.amount)>=0)return booking.category==='Sonstige Einnahmen'?'Einnahme prüfen':null;
-  if(!booking.category||booking.category==='Sonstiges')return'Kategorie prüfen';
-  const prior=knownBookings.filter(b=>Number(b.amount)<0&&normalized(b.payee)===normalized(booking.payee)&&b.fixed==='Ja');
-  if(booking.fixed!=='Ja'&&prior.length>=2)return'Mögliche Fixkostenänderung';
-  if(booking.fixed==='Ja'&&prior.length>=2&&!prior.some(b=>Math.abs(Number(b.amount)-Number(booking.amount))<=Math.max(2,Math.abs(Number(b.amount))*.05)))return'Betrag weicht ab';
-  return null;
-}
-
-function suggestUncategorized(bookings,customRules=[]){
-  const updates=[];
-  for(let index=0;index<bookings.length;index++){
-    const booking=bookings[index];
-    if(booking.contractId||booking.refund||booking.transferPeerId||booking.splits?.length>1||bookings.some(x=>booking.financeId&&x.refund?.targetId===booking.financeId)||booking.category&&booking.category!=='Sonstiges'||booking.categoryManual)continue;
-    const suggestion=suggestCategory(booking,customRules,bookings);
-    if(suggestion&&suggestion.category!=='Sonstiges')updates.push({index,...suggestion});
-  }
-  return updates;
-}
-
   // Pure planning calculations, also embedded in the standalone dashboard.
 function expectedFixed(f,key){
   if(f.status==='Nein')return null;
@@ -693,14 +599,15 @@ function compareToTypical(bookings,key,spendingOnly=false){
   function normalizeCategories(){state.rules=Array.isArray(state.rules)?state.rules.filter(r=>r&&typeof r.keyword==='string'):[];for(const b of state.bookings)if(b.category==='Essen außer Haus'&&!b.categoryManual)b.category='Essen gehen';const names=[...START_CATEGORIES,...source.bookings.map(b=>b.category),...state.bookings.map(b=>b.category),...state.bookings.flatMap(b=>Array.isArray(b.splits)?b.splits.map(p=>p.category):[]),...state.fixed.map(f=>f.category),...(Array.isArray(state.categories)?state.categories:[])].filter(c=>typeof c==='string'&&c.trim()&&c!=='Essen außer Haus');state.categories=[...new Set(names)].sort((a,b)=>a.localeCompare(b,'de'))}
   function syncSource(){
     normalizeCategories();let updated=false;
+    const legacyRules=state.rules.filter(r=>!r.series);
     const missing=selectNewBookings(state.bookings,source.bookings).fresh;
     if(missing.length){state.bookings.push(...clone(missing));updated=true}
     for(const b of state.bookings){
       if(hasRelations(b)||b.contractId||b.splits?.length>1)continue;
       const dateCode=String(b.date).slice(6,10)+String(b.date).slice(3,5)+String(b.date).slice(0,2);
       if(dateCode<='20260828')continue;
-      if(((!b.category||b.category==='Sonstiges')&&!b.splits?.length&&!b.refund)&&!b.categoryManual){const suggestion=suggestCategory(b,state.rules,source.bookings);if(suggestion){b.category=suggestion.category;b.categoryAuto=true;updated=true}}
-      if((!b.fixed||b.fixed==='Nein')&&!b.fixedManual){const status=suggestFixedStatus(b,source.bookings,state.rules);if(status){b.fixed=status;b.fixedAuto=true;updated=true}}
+      if(((!b.category||b.category==='Sonstiges')&&!b.splits?.length&&!b.refund)&&!b.categoryManual){const suggestion=suggestCategory(b,legacyRules,source.bookings);if(suggestion){b.category=suggestion.category;b.categoryAuto=true;updated=true}}
+      if((!b.fixed||b.fixed==='Nein')&&!b.fixedManual){const status=suggestFixedStatus(b,source.bookings,legacyRules);if(status){b.fixed=status;b.fixedAuto=true;updated=true}}
     }
     normalizeCategories();return updated;
   }
@@ -724,7 +631,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     finally{saving=false;if(dirty&&!conflict){clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,5000);}}
   }
   window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue='';}});
-  setInterval(async()=>{if(dirty||saving||conflict||document.hidden||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;try{const response=await fetch('api/dashboard',{cache:'no-store',credentials:'same-origin'});if(!response.ok)return;const remote=await response.json();if(dirty||saving||conflict)return;bankNotice=remote.bankNotice||{};forecastBank=remote.forecastBank||null;if(remote.revision!==serverRevision){clearUndo();state=remote.state;serverRevision=remote.revision;normalizeState();syncSource();$('cost-basis').value=state.basis;renderAll();}forecastUI?.render();serverMessage('Gemeinsamer Datenstand auf dem NUC');}catch{serverMessage('Verbindung zum NUC unterbrochen');}},30000);
+  setInterval(async()=>{if(dirty||saving||conflict||document.hidden||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;try{const response=await fetch('api/dashboard',{cache:'no-store',credentials:'same-origin'});if(!response.ok)return;const remote=await response.json();if(dirty||saving||conflict||document.querySelector('dialog[open]'))return;bankNotice=remote.bankNotice||{};forecastBank=remote.forecastBank||null;if(remote.revision!==serverRevision){clearUndo();state=remote.state;serverRevision=remote.revision;normalizeState();syncSource();$('cost-basis').value=state.basis;renderAll();}forecastUI?.render();serverMessage('Gemeinsamer Datenstand auf dem NUC');}catch{serverMessage('Verbindung zum NUC unterbrochen');}},30000);
   function showToast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200)}
   function node(tag,attrs={},children=[]){const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')el.className=v;else if(k==='text')el.textContent=v;else if(k==='title')el.title=v;else el.setAttribute(k,v)}for(const c of children)el.append(c);return el}
   function effectiveFixed(){return contractFixedModels(state.contracts||[],state.fixed,state.bookings,Finance.berlinToday())}
@@ -870,6 +777,9 @@ function compareToTypical(bookings,key,spendingOnly=false){
   function changeBookings(updates,label){
     if(!updates.length||conflict)return;
     const revert=bookingEdit(state.bookings,updates);
+    finishEdit(revert,label);
+  }
+  function finishEdit(revert,label){
     normalizeCategories();
     save();
     renderAll();
@@ -921,6 +831,13 @@ function compareToTypical(bookings,key,spendingOnly=false){
     };
     refresh();
   }
+  setupSeries({getState:()=>state,eur,commit:(source,apply,label)=>{
+    if(conflict||source!==state)return false;
+    bulkMode=false;
+    const revert=apply();
+    finishEdit(revert,label);
+    return true;
+  }});
   setupLogos({getState:()=>state,commit:settings=>{
     Object.assign(state,settings);save();renderAll();showToast('Logo-Zuordnungen übernommen');
   }});
@@ -1169,7 +1086,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     const select=$('rule-category'),prior=select.value;select.replaceChildren(...state.categories.map(name=>node('option',{value:name,text:name})));if(state.categories.includes(prior))select.value=prior;
     const box=$('rule-list');box.replaceChildren();
     if(!state.rules.length)box.append(node('p',{class:'sub',text:'Noch keine eigenen Regeln. Die Erkennung nutzt bisher die eingebauten Muster.'}));
-    state.rules.forEach((rule,index)=>{const remove=node('button',{class:'btn small',type:'button',text:'Entfernen','aria-label':`Regel ${rule.keyword} entfernen`});remove.addEventListener('click',()=>{state.rules.splice(index,1);save();renderCategoryManager()});box.append(node('div',{class:'rule-row'},[node('span',{text:`„${rule.keyword}“ → ${rule.category||'–'} · ${rule.fixed||'automatisch'} · ${rule.kind||'Kategorieart'}${rule.amount?` · ${eur(rule.amount)}`:''}`}),remove]))});
+    state.rules.forEach((rule,index)=>{const remove=node('button',{class:'btn small',type:'button',text:'Entfernen','aria-label':`Regel ${rule.keyword} entfernen`});remove.addEventListener('click',()=>{state.rules.splice(index,1);save();renderCategoryManager()});box.append(node('div',{class:'rule-row'},[node('span',{text:`„${rule.keyword}“${rule.exact?' (exakt)':''}${rule.purposeContains?' + Zweck „'+rule.purposeContains+'“':''} → ${rule.category||'–'} · ${rule.fixed||'automatisch'} · ${rule.kind||'Kategorieart'}${rule.amount?` · ${eur(rule.amount)}`:''}`}),remove]))});
   }
   let pendingClassification=[];
   function previewClassification(){
@@ -1194,7 +1111,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   $('manage-categories').addEventListener('click',()=>{renderCategoryManager();$('categories-dialog').showModal()});
   $('categories-close').addEventListener('click',()=>$('categories-dialog').close());$('categories-done').addEventListener('click',()=>$('categories-dialog').close());
   $('add-category-form').addEventListener('submit',e=>{e.preventDefault();const name=$('new-category').value.trim().replace(/\s+/g,' ');if(!name)return;if(state.categories.some(c=>c.toLocaleLowerCase('de')===name.toLocaleLowerCase('de'))){showToast('Diese Kategorie ist bereits vorhanden');return}state.categories.push(name);state.categories.sort((a,b)=>a.localeCompare(b,'de'));$('new-category').value='';save();renderCategoryManager();renderAll(false);showToast(`Kategorie „${name}“ hinzugefügt`)});
-  $('add-rule-form').addEventListener('submit',e=>{e.preventDefault();const keyword=$('rule-keyword').value.trim().replace(/\s+/g,' '),category=$('rule-category').value,amount=$('rule-amount').value;if(!keyword||!state.categories.includes(category)||amount!==''&&!(Number(amount)>0))return;state.rules.unshift({keyword,category,field:$('rule-field').value,direction:$('rule-direction').value,fixed:$('rule-fixed').value||null,kind:$('rule-kind').value||null,amount:amount===''?null:Number(amount)});$('rule-keyword').value='';$('rule-amount').value='';save();renderCategoryManager();showToast('Regel gespeichert. Sie gilt für künftige CSV-Importe.')});
+  $('add-rule-form').addEventListener('submit',e=>{e.preventDefault();const keyword=$('rule-keyword').value.trim().replace(/\s+/g,' '),category=$('rule-category').value,amount=$('rule-amount').value;if(!keyword||!state.categories.includes(category)||amount!==''&&!(Number(amount)>0))return;state.rules.unshift({keyword,category,field:$('rule-field').value,direction:$('rule-direction').value,fixed:$('rule-fixed').value||null,kind:$('rule-kind').value||null,amount:amount===''?null:Number(amount)});$('rule-keyword').value='';$('rule-amount').value='';save();renderCategoryManager();showToast('Regel gespeichert. Sie gilt für künftige Bank- und CSV-Importe.')});
   $('auto-classify').addEventListener('click',previewClassification);
   $('classify-close').addEventListener('click',()=>$('classify-dialog').close());$('classify-cancel').addEventListener('click',()=>$('classify-dialog').close());
   $('classify-commit').onclick=()=>{

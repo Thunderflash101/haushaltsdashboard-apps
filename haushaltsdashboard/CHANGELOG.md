@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.14.0
+
+- Unter **Buchungen → Serien prüfen** lassen sich Abbuchungen nach Empfänger, Betrag und Verwendungszweck unterscheiden. Wiederkehrende Stichwörter und manuelle Entscheidungen helfen bei der Zuordnung.
+- Eine Vorschau trennt die Auswahl bisheriger Buchungen, die Regel für künftige Bank- und CSV-Importe und die optionale Anpassung des Fixkostenplans. **Rückgängig** nimmt den letzten Schritt zusammen zurück.
+- Die Prüfung erkennt monatliche, vierteljährliche, halbjährliche und jährliche Zahlungen. Sie warnt vor möglichen doppelten Fixkosten und berücksichtigt verknüpfte Verträge.
+
 ## 0.13.2
 
 - 74 Anbieterlogos, darunter Gemeinde Lotte, WAS, Consorsbank, DEVK, Rundfunkbeitrag, Vattenfall, freenet Mobil, Hornbach, hagebau und 17 Tankstellenmarken.

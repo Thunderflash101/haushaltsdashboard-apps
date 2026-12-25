@@ -1,4 +1,4 @@
-// Category suggestions are deliberately conservative. This module is also embedded in the HTML.
+// Category suggestions are deliberately conservative. Shared by bank import and the authenticated dashboard.
 export const START_CATEGORIES=['ETFs','Essen gehen','Reisen','Werkstatt/Auto','Mobilität - Parken','Wohnen - Miete','Haushaltsgeld','Drogerie'];
 
 function normalized(value){return String(value??'').normalize('NFC').toLocaleLowerCase('de').replace(/\s+/g,' ').trim()}
@@ -9,6 +9,7 @@ export function matchingRule(booking,rules=[]){
   const payee=normalized(booking.payee),purpose=normalized(booking.purpose);
   return rules.find(rule=>{
     if(!rule||!rule.keyword||!matchesDirection(booking,rule.direction||'all'))return false;
+    if(rule.purposeContains&&!purpose.includes(normalized(rule.purposeContains)))return false;
     const text=rule.field==='payee'?payee:rule.field==='purpose'?purpose:`${payee} ${purpose}`;
     if(rule.exact?text!==normalized(rule.keyword):!text.includes(normalized(rule.keyword)))return false;
     return rule.amount===undefined||rule.amount===null||Math.round(Math.abs(Number(booking.amount))*100)===Math.round(Number(rule.amount)*100);
@@ -47,6 +48,8 @@ export function suggestCategory(booking,customRules=[],knownBookings=[]){
   if(/\b(versicherung|debeka|vhv|ammerl[aä]nder)\b/.test(payee))return{category:'Versicherungen',reason:'Versicherung'};
   if(bookingText==='abschluss'&&/abschluss per/.test(purpose))return{category:'Bankgebühren',reason:'Kontogebühr'};
   if(/rundfunkbeitrag|beitragsservice/.test(all))return{category:'Rundfunkbeitrag',reason:'Rundfunkbeitrag'};
+  // Never extrapolate a confirmed amount/purpose rule to other purchases from the same payee.
+  if(customRules.some(r=>r?.series&&normalized(r.keyword)===payee))return null;
   // Learn only unambiguous, repeated merchants. Payment processors mix many kinds of purchases.
   const generic=/^(paypal|sumup|adyen|nexi|dz bank|lastschrift aus kartenzahlung|tankstelle)$/;
   if(payee.length<4||generic.test(payee))return null;
@@ -70,6 +73,7 @@ export function suggestFixedStatus(booking,knownBookings=[],customRules=[]){
   if(category==='Wohnen - Strom'&&/vattenfall/.test(payee)&&/abschlag/.test(purpose))return'Ja';
   if(category==='Wohnen - Gas'&&/vattenfall/.test(payee)&&/abschlag/.test(purpose))return'Ja';
   if(category==='Wohnen - Kommunale Abgaben'&&/gemeinde|stadtkasse|stadtverwaltung/.test(payee)&&/\bpk:/.test(purpose))return'Möglich';
+  if(customRules.some(r=>r?.series&&normalized(r.keyword)===payee))return null;
   // Match repeated historical debits using payee, amount and category.
   const same=knownBookings.filter(x=>Number(x.amount)<0&&normalized(x.payee)===payee&&x.category===category&&Math.round(Number(x.amount)*100)===Math.round(Number(booking.amount)*100));
   const yes=same.filter(x=>x.fixed==='Ja').length,maybe=same.filter(x=>x.fixed==='Möglich').length;
@@ -90,10 +94,11 @@ export function reviewReason(booking,knownBookings=[]){
 }
 
 export function suggestUncategorized(bookings,customRules=[]){
-  const updates=[];
+  const updates=[],refunds=new Set(bookings.map(b=>b.refund?.targetId).filter(Boolean));
   for(let index=0;index<bookings.length;index++){
     const booking=bookings[index];
-    if(booking.category&&booking.category!=='Sonstiges'||booking.categoryManual)continue;
+    if(booking.contractId||booking.refund||booking.transferPeerId||booking.splits?.length||refunds.has(booking.financeId)||
+      booking.category&&booking.category!=='Sonstiges'||booking.categoryManual)continue;
     const suggestion=suggestCategory(booking,customRules,bookings);
     if(suggestion&&suggestion.category!=='Sonstiges')updates.push({index,...suggestion});
   }
