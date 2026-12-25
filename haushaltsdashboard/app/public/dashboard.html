@@ -50,6 +50,7 @@
   <link rel="stylesheet" href="planning.css">
   <link rel="stylesheet" href="payments.css">
   <link rel="stylesheet" href="prices.css">
+  <link rel="stylesheet" href="wealth.css">
 </head>
 <body>
 <div class="shell">
@@ -60,11 +61,12 @@
       <button data-view="bookings"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>Buchungen</button>
       <button data-view="monthly"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16V8m6 8V4m6 12v-6"/></svg>Analyse</button>
       <button data-view="forecast"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 16l5-6 5 3 6-9"/></svg>Planung</button>
+      <button data-view="wealth"><svg viewBox="0 0 24 24"><path d="M4 6h15a2 2 0 0 1 2 2v11H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12v2M21 11h-5a2 2 0 0 0 0 4h5"/></svg>Vermögen</button>
       <button data-view="fixed"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 12h16M4 16h10"/><circle cx="18" cy="16" r="2"/></svg>Fixkosten</button>
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.17.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.18.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -85,6 +87,7 @@
     <dialog id="more-dialog" class="modal" aria-labelledby="more-title">
       <div class="modal-head"><h2 id="more-title">Mehr</h2><button class="iconbutton" id="more-close" aria-label="Schließen">×</button></div>
       <div class="more-items">
+        <button class="btn" data-destination="wealth">Vermögen</button>
         <button class="btn" data-destination="fixed">Fixkosten &amp; Rücklagen</button>
         <button class="btn" data-destination="contracts">Verträge</button>
         <a id="push-link" hidden href="./#push" class="btn" style="text-decoration:none">Push-Hinweise</a>
@@ -121,7 +124,8 @@
           <div class="section-row large-heading"><h2>Größte Ausgaben · 30 Tage</h2><button class="btn small" id="today-simulate">Kauf prüfen</button></div>
           <div id="large-preview"></div>
         </article>
-        <article class="card panel" id="today-account"><h2>Konto &amp; Termine</h2><div id="today-balance"></div><p id="plan-reach" class="note"></p></article>
+        <article class="card panel" id="today-account"><h2>Konto &amp; Termine</h2><div id="today-balance"></div><p id="plan-reach" class="note"></p>
+          <button type="button" class="today-row" id="wealth-open"><span>Nettovermögen</span><b id="wealth-preview"></b></button></article>
         <article class="card panel" id="today-limits"><h2>Kategoriebudgets</h2><div id="today-budgets"></div></article>
         <article class="card panel" id="today-recent"><h2>Letzte Buchungen</h2><div id="today-bookings"></div></article>
         <article class="card panel"><div class="section-row"><h2>Sparfortschritt</h2><button class="btn small" id="today-goals">Sparziele öffnen</button></div><div id="goal-preview"></div></article>
@@ -145,6 +149,40 @@
       </details>
     </section>
 
+    <section id="wealth" class="view" aria-label="Vermögen">
+      <div class="wealth-summary">
+        <div>
+          <h2>Nettovermögen</h2>
+          <strong id="wealth-net">–</strong>
+          <p id="wealth-change"></p>
+          <div class="wealth-sums">
+            <div>Vermögenswerte<b id="wealth-assets"></b></div>
+            <div>Schulden<b id="wealth-debt"></b></div>
+          </div>
+        </div>
+        <div id="wealth-allocation">
+          <h2>Aufteilung der Vermögenswerte</h2>
+          <div id="wealth-bar" aria-hidden="true"></div>
+          <div id="wealth-legend"></div>
+        </div>
+      </div>
+      <div id="wealth-warnings" role="status" hidden></div>
+      <div class="wealth-grid">
+        <article class="card panel">
+          <div class="section-row"><h2>Bestände &amp; Kredite</h2><button class="btn primary" id="wealth-add" aria-haspopup="dialog">+ Hinzufügen</button></div>
+          <div id="wealth-list"></div>
+          <label class="wealth-toggle"><input type="checkbox" id="wealth-include">Haushaltskonto einrechnen</label>
+          <p class="note">Sparziele, ETF-Sparraten und Kreditraten werden nicht zusätzlich gezählt. Aktualisiere Depotwerte und Restschulden von Hand.</p>
+        </article>
+        <article class="card panel">
+          <div class="section-row"><h2>Verlauf</h2><button id="wealth-record" class="btn small">Stand sichern</button></div>
+          <div id="wealth-chart"></div>
+          <p class="note" id="wealth-history-note"></p>
+          <details id="wealth-details"><summary id="wealth-count"></summary><div id="wealth-history"></div></details>
+          <p class="note" id="wealth-message" role="status"></p>
+        </article>
+      </div>
+    </section>
     <section id="forecast" class="view" aria-label="Prognose">
       <article class="card panel month-room-card"><div class="section-row"><div><p class="eyebrow">Dein Monatsrahmen</p><h2 id="month-room-title">Dein Budget nach Verpflichtungen</h2><p id="month-room-period" class="sub"></p></div><div class="month-room-hero"><span>Eigenes Einkommen + Eingänge − Verpflichtungen</span><strong id="month-room-free">–</strong></div></div><div class="month-metrics"><div><span>Dein Netto + weitere Eingänge</span><strong id="month-room-income">–</strong><small id="month-room-income-detail"></small></div><div><span>Verträge &amp; Fixkosten / Monat</span><strong id="month-room-fixed">–</strong></div><div><span>Flexible Ausgaben bisher</span><strong id="month-room-flex">–</strong></div><div><span>Anlagen bisher</span><strong id="month-room-other">–</strong></div><div class="month-room-remaining"><span>Davon noch übrig</span><strong id="month-room-remaining">–</strong></div></div><div class="month-room-equation" id="month-room-equation"></div><div id="month-room-contribution" class="flex-summary section"></div><div id="month-room-people" class="budget-people section"></div><div id="month-room-chart" class="section"></div><p id="month-room-note" class="note"></p><details class="details"><summary>Welche Verpflichtungen sind enthalten?</summary><div class="table-wrap section"><table><thead><tr><th>Posten</th><th>Zuordnung</th><th>Quelle</th><th class="right">Monatsanteil</th></tr></thead><tbody id="month-room-rows"></tbody></table></div></details><p class="note">Dein Monatsbudget verwendet dein Netto plus eingegangene Kostenbeteiligungen und weitere Einnahmen, abzüglich gemeinsamer und eigener Verpflichtungen. Das zweite Netto dient nur der Aufteilung. Ein berechneter Anteil ist noch kein Kontoeingang. Quartals- und Jahreszahlungen zählen mit ihrem Monatsanteil. „Davon noch übrig“ zieht die bereits importierten flexiblen Ausgaben und Anlagen ab; geschätzte flexible Kosten werden hier nicht reserviert. Umbuchungen zwischen eigenen Konten zählen nicht als Verbrauch. Die Erfassung ist auf die importierten Buchungen begrenzt. Der tatsächliche Kontostand und noch erwartetes Gehalt stehen separat in der Kontostandsprognose.</p></article>
 
@@ -260,6 +298,20 @@
   </div>
   <div class="logo-footer"><button id="logo-save" class="btn primary" type="button">Speichern</button></div>
 </dialog>
+<dialog id="wealth-dialog" class="modal" aria-labelledby="wealth-title">
+  <form id="wealth-form">
+    <div class="modal-head"><h2 id="wealth-title">Position hinzufügen</h2><button class="iconbutton" type="button" id="wealth-close" aria-label="Schließen">×</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="wealth-kind">Art</label><select id="wealth-kind"></select></div>
+      <div class="field"><label for="wealth-name">Bezeichnung</label><input id="wealth-name" required maxlength="80" autocomplete="off"></div>
+      <div class="field"><label id="wealth-value-label" for="wealth-value">Wert in €</label><input id="wealth-value" required inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+      <div class="field" id="wealth-basis-field"><label id="wealth-basis-label" for="wealth-basis"></label><input id="wealth-basis" inputmode="decimal" autocomplete="off"></div>
+      <div class="field"><label for="wealth-date">Stand vom</label><input type="date" id="wealth-date" required><button class="btn small" type="button" id="wealth-today">Heute</button></div>
+      <p class="note" id="wealth-hint"></p><p id="wealth-error" role="alert"></p>
+    </div>
+    <div class="modal-foot"><button class="btn danger" id="wealth-remove" type="button">Löschen</button><button type="button" class="btn" id="wealth-cancel">Abbrechen</button><button class="btn primary" type="submit">Speichern</button></div>
+  </form>
+</dialog>
 <dialog id="deposit-dialog" class="modal" aria-labelledby="deposit-title">
   <div class="modal-head"><h2 id="deposit-title">Einzahlung erfassen</h2><button id="deposit-close" type="button" class="iconbutton" aria-label="Schließen">×</button></div>
   <div class="modal-body">
@@ -356,6 +408,8 @@ import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
 import {createContractsUI} from "./contracts-ui.mjs";
 import {START_CATEGORIES,matchingRule,suggestCategory,suggestFixedStatus,reviewReason,suggestUncategorized} from "./categorization.mjs";
+import {setupWealth} from "./wealth-ui.mjs";
+import {validateWealth} from "./wealth.mjs";
 import {setupPrices} from "./prices-ui.mjs";
 import {setupPayments} from "./payments-ui.mjs";
 import {setupSeries} from "./series-ui.mjs";
@@ -1130,7 +1184,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   function personName(which){return String(state.people?.[which]||(which==='first'?'Person 1':'Person 2'));}
   function renderPersonNames(){document.getElementById('household-names').textContent=personName('first')+' & '+personName('second');document.querySelector('label[for="income-joern"]').textContent=personName('first')+' · netto / Monat';document.querySelector('label[for="income-bettina"]').textContent=personName('second')+' · netto / Monat';}
   function renderAll(bookings=true){if(Finance.applyContributionRules(state.bookings,state.contributionPayees||[]))save();contractsUI?.render();forecastUI?.render();renderPersonNames();const t=totals();setText('kpi-income',eur(t.income));setText('kpi-expense',eur(t.expense));setText('kpi-balance',eur(t.balance));$('kpi-balance').classList.toggle('negative',t.balance<0);setText('kpi-fixed',eur(t.yes));setText('period-badge',t.months.length?`${t.months[0][0]} – ${t.months.at(-1)[0]}`:'Keine Monate');setText('period-label',periodText());setText('history-period',periodText());renderChart(t.months);renderCategory('category-preview',t.categories,6);renderIncomeControls();renderSplit(t);renderIncomeHistory();renderPlanning(t);renderMonthly(t);renderExplorer();renderFixed(t);renderFixedReconcile();if(bookings||activeView==='bookings')renderBookings()}
-  function view(name){activeView=name;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===name));document.querySelectorAll('.nav button').forEach(el=>{el.classList.toggle('active',el.dataset.view===name);if(el.dataset.view===name)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});const titles={overview:['Unser Haushalt',$('overview').dataset.period||''],forecast:['Kontostandsprognose','Erwartete Zahlungen, Budgets und verfügbares Geld'],monthly:['Monatsverlauf','Einnahmen, Ausgaben und Kategorien'],contracts:['Vertragsverwaltung','Verträge, Preise und Kündigungsfristen'],fixed:['Fixkosten','Beträge und Einstufung bearbeiten'],bookings:['Buchungen',periodText()]};setText('page-title',titles[name][0]);setText('page-sub',titles[name][1]);$('more-open').classList.toggle('secondary-active',['fixed','contracts'].includes(name));window.scrollTo({top:0,behavior:'instant'})}
+  function view(name){activeView=name;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===name));document.querySelectorAll('.nav button').forEach(el=>{el.classList.toggle('active',el.dataset.view===name);if(el.dataset.view===name)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});const titles={wealth:['Vermögen','Konten, Depots und offene Kredite'],overview:['Unser Haushalt',$('overview').dataset.period||''],forecast:['Kontostandsprognose','Erwartete Zahlungen, Budgets und verfügbares Geld'],monthly:['Monatsverlauf','Einnahmen, Ausgaben und Kategorien'],contracts:['Vertragsverwaltung','Verträge, Preise und Kündigungsfristen'],fixed:['Fixkosten','Beträge und Einstufung bearbeiten'],bookings:['Buchungen',periodText()]};setText('page-title',titles[name][0]);setText('page-sub',titles[name][1]);$('more-open').classList.toggle('secondary-active',['fixed','contracts','wealth'].includes(name));window.scrollTo({top:0,behavior:'instant'})}
   function openFixed(index){editIndex=index;const f=state.fixed[index]||{name:'',category:'',monthly:'',rhythm:'monatlich',status:'Ja',note:''};setText('dialog-title',index<0?'Posten hinzufügen':'Fixkostenposten bearbeiten');$('edit-name').value=f.name;$('edit-category').value=f.category;$('edit-amount').value=f.monthly;$('edit-rhythm').value=f.rhythm;$('edit-due').value=f.dueDay||'';$('edit-anchor').value=f.anchorMonth||'';$('edit-match').value=f.matchKeyword||'';$('edit-status').value=f.status;$('edit-note').value=f.note||'';$('edit-owner').value=f.costOwner||'shared';for(const [value,key] of [['joern','first'],['bettina','second']])$('edit-owner').querySelector(`option[value="${value}"]`).textContent='Nur '+personName(key);$('fixed-dialog').showModal()}
   function renderCategoryManager(){
     $('category-chips').replaceChildren(...state.categories.map(name=>node('span',{text:name})));
@@ -1211,7 +1265,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     try{
       const obj=JSON.parse(await file.text());
       if(obj.version!==1||!Array.isArray(obj.fixed)||!Array.isArray(obj.bookings)||obj.fixed.some(x=>!x||typeof x.name!=='string'||!Number.isFinite(Number(x.monthly)))||obj.bookings.some(x=>!x||typeof x.date!=='string'||!Number.isFinite(Number(x.amount))))throw Error('Ungültiges Format');
-      const financeError=Finance.validateFinanceState(obj)||validateLogoSettings(obj)||validatePlanning(obj)||validateForecast(obj.forecast)||validateContracts(obj.contracts)||validateContractLinks(obj)||validateCostOwners(obj);if(financeError)throw Error(financeError);
+      const financeError=Finance.validateFinanceState(obj)||validateWealth(obj.wealth)||validateLogoSettings(obj)||validatePlanning(obj)||validateForecast(obj.forecast)||validateContracts(obj.contracts)||validateContractLinks(obj)||validateCostOwners(obj);if(financeError)throw Error(financeError);
       if(!confirm('Aktuelle Änderungen durch diese Sicherung ersetzen?'))return;
       state={joern:source.joern,bettina:null,basis:'yes',fixed:clone(source.fixed),bookings:clone(source.bookings),categories:[],rules:[],incomes:{},budgets:{},reserves:[],...obj};normalizeState();syncSource();splitMonth=null;
       $('cost-basis').value=state.basis;save();page=1;renderAll();showToast('Sicherung geladen');
@@ -1241,7 +1295,9 @@ function compareToTypical(bookings,key,spendingOnly=false){
     booking:b=>{const index=state.bookings.indexOf(b);if(index>=0)contractsUI.openBooking(index)},
     contract:c=>contractsUI.open(c),fixed:openFixed,calendar:openCalendar,
     series:name=>{openTodayBookings('all');$('booking-search').value=name;renderBookings();$('series-open').click()}});
+  const updateWealth=setupWealth({getState:()=>state,save,view});
   function showToday(report,openBudget){
+    updateWealth(report);
     updatePayments(report);
     planningUI.render(report);
     renderToday(report,state,{

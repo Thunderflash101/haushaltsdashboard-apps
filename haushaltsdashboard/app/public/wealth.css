@@ -1,0 +1,75 @@
+#wealth{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wealth-grid,.wealth-summary{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.wealth-summary{align-items:center;padding:clamp(20px,3vw,34px);border-radius:18px;background:linear-gradient(112deg,#142943,#145558);color:#e0f5f4;margin-bottom:18px}
+.wealth-summary h2{color:#e0f5f4;font-size:15px}
+#wealth-net{display:block;color:white;font-size:clamp(30px,3.8vw,52px);line-height:1.2;letter-spacing:-.04em;margin-top:8px}
+#wealth-change{color:#9eefd9;margin:6px 0 20px;font-size:14px}
+.wealth-sums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:13px;border-top:1px solid #ffffff36;padding-top:16px}
+.wealth-sums b{display:block;font-size:clamp(16px,1.5vw,21px);margin-top:5px;color:white}
+#wealth-allocation{padding-left:clamp(18px,2.4vw,36px);border-left:1px solid #ffffff36}
+#wealth-bar{display:flex;gap:3px;height:12px;border-radius:4px;overflow:hidden;background:#ffffff25;margin:14px 0 18px}
+.wealth-cash{background:#75e2c6}.wealth-depot{background:#8cbafa}.wealth-property{background:#ffcb86}.wealth-other{background:#d6b7ff}
+#wealth-legend{display:grid;gap:10px;font-size:14px}
+#wealth-legend>div{display:grid;align-items:center;gap:9px;grid-template-columns:10px minmax(0,1fr) auto minmax(32%,auto)}
+#wealth-legend i{width:10px;height:10px;border-radius:50%}
+#wealth-legend b{text-align:right}
+#wealth-legend small{color:#c3dfed}
+#wealth-warnings{background:var(--warning-bg);color:var(--warning-ink);padding:14px 18px;margin:0 0 16px;border-radius:12px;font-size:14px}
+#wealth .section-row{align-items:center;flex-wrap:wrap;margin-bottom:10px}
+#wealth .section-row h2{font-size:18px}
+.wealth-row,.wealth-entry{display:grid;grid-template-columns:38px minmax(0,1fr) fit-content(43%) auto;gap:8px 12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);font-size:15px;font-weight:650;color:var(--ink);width:100%;padding:16px 0;overflow-wrap:anywhere}
+.wealth-row:hover{background:var(--surface-hover)}
+.wealth-row small,.wealth-entry small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:4px;font-weight:500}
+.wealth-row b,.wealth-entry b{text-align:right}
+.wealth-row progress{grid-column:2/-1;width:100%;height:7px;accent-color:var(--mint)}
+.wealth-arrow{font-size:20px;color:var(--link)}
+.wealth-row .wealth-negative,#wealth-error{color:var(--red)}
+.wealth-row .wealth-positive{color:var(--success-ink)}
+.wealth-row .wealth-stale{color:var(--warning-ink)}
+.wealth-toggle{display:flex;align-items:center;gap:9px;margin-top:18px;font-size:14px;font-weight:600;cursor:pointer}
+.wealth-toggle input{width:17px;height:17px;margin:0;accent-color:var(--mint)}
+#wealth .note,#wealth-hint{font-size:13px;line-height:1.55}
+.wealth-empty,#wealth-chart{padding:18px;border-radius:13px;background:var(--surface-soft);margin-top:14px;font-size:14px;line-height:1.5}
+#wealth-chart svg{display:block;width:100%;color:var(--success-ink)}
+#wealth-chart p{margin:4px 0 0;color:var(--muted)}
+.wealth-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);gap:12px;margin-top:8px}
+.wealth-axis b{display:block;color:var(--ink);font-size:14px}
+.wealth-axis div:last-child{text-align:right}
+#wealth-details{margin-top:15px;font-size:14px}
+#wealth-count{cursor:pointer;font-weight:650}
+#wealth-history{max-height:320px;overflow:auto}
+.wealth-entry{grid-template-columns:minmax(0,1fr) fit-content(45%) auto;font-size:14px;padding:12px 0}
+#wealth-history .btn{font-size:17px}
+#wealth-form :is(input,select){width:100%;min-width:0;padding:10px;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:9px;font-size:16px}
+#wealth-form #wealth-date{width:calc(100% - 85px);margin-right:8px}
+#wealth-form .modal-body{grid-template-columns:minmax(0,1fr)}
+#wealth-form .modal-foot{flex-wrap:wrap}
+#wealth-remove{margin-right:auto}
+#wealth-error,#wealth-hint{margin:0}
+#wealth-error:empty,#wealth-message:empty,#wealth [hidden],#wealth-form [hidden]{display:none}
+@media(max-width:1050px){
+  .wealth-grid{grid-template-columns:minmax(0,1fr)}
+  .wealth-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #wealth-legend>div{grid-template-columns:10px minmax(0,1fr) auto}
+  #wealth-legend small{display:none}
+}
+@media(max-width:740px){
+  .nav [data-view=wealth]{display:none}
+  .wealth-summary{grid-template-columns:minmax(0,1fr)}
+  #wealth-allocation{border:0;border-top:1px solid #ffffff36;padding:15px 0 0}
+  #wealth-legend{font-size:13px;gap:8px}
+  .wealth-row{font-size:14px;grid-template-columns:32px minmax(0,1fr) fit-content(42%) 8px;gap:7px}
+  .wealth-row img{width:32px;height:32px}
+  #wealth-form .modal-foot{padding:12px;gap:6px}
+  #wealth-form .modal-foot .btn{padding:10px 8px}
+  #wealth-form .modal-body{padding:14px}
+}
+
+.wealth-row progress{appearance:none;display:block;background:var(--track);border-radius:8px;overflow:hidden;border:0}
+.wealth-row progress::-webkit-progress-bar{background:var(--track)}
+.wealth-row progress::-webkit-progress-value{background:var(--mint);border-radius:8px}
+.wealth-row progress::-moz-progress-bar{background:var(--mint)}
+@media(min-width:380px) and (max-width:740px){
+  #wealth-legend>div{grid-template-columns:10px minmax(0,1fr) auto fit-content(40%)}
+  #wealth-legend small{display:block}
+}

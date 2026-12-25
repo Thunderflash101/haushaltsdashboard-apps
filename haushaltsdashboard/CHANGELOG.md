@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.18.0
+
+- **Vermögen** zeigt Guthaben, Depots, Immobilien, sonstige Werte und offene Kredite. Die Startseite **Heute** zeigt das Nettovermögen unter **Konto & Termine**.
+- Die Planung liefert den aktuellen Stand des Haushaltskontos. Du kannst das Konto aus der Berechnung herausnehmen. Sparziele, Sparraten und Kreditraten zählen nicht doppelt.
+- Manuelle Depotwerte und Restschulden lassen sich mit Einstandswerten und ursprünglichen Kreditsummen vergleichen. Gesicherte Tagesstände bleiben im Verlauf und in der JSON-Sicherung erhalten.
+
 ## 0.17.0
 
 - Unter **Mehr → Push-Hinweise** kann der Besitzer ein Handy der Home Assistant Companion App auswählen und eine Testnachricht senden. Der automatische Versand ist standardmäßig aus.

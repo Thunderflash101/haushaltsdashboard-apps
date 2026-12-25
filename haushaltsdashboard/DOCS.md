@@ -589,6 +589,59 @@ für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
   die vorherige Möglichkeit. Für Importe, Aufteilungen und Verknüpfungen
   gelten weiterhin die jeweiligen eigenen Korrekturwege.
 
+## Vermögen ab 0.18.0
+
+Öffne **Heute → Konto & Termine → Nettovermögen**. Auf dem Handy findest du
+die Übersicht auch unter **Mehr → Vermögen**, auf dem Desktop direkt in
+der Seitenleiste.
+
+### Was zählt zum Nettovermögen?
+
+Von allen erfassten Vermögenswerten zieht die App die offenen Schulden ab.
+Standardmäßig übernimmt sie den aktuellen Kontostand aus **Planung**. Er
+berücksichtigt den Bankstand oder die manuelle Basis und die seither gebuchten
+Umsätze bis heute. Ein Minus auf diesem Konto erhöht die Schulden. Fehlt der
+Kontostand, weist die App darauf hin und rechnet nur mit den übrigen Positionen.
+Über **Haushaltskonto einrechnen** lässt sich das Konto ausnehmen. Das ändert
+weder die Planung noch die Buchungen.
+
+Über **+ Hinzufügen** erfasst du weitere Positionen mit Wert und Stichtag.
+Tippe zum Aktualisieren oder Löschen auf eine Position. Bei einer Wertänderung
+setzt die App das Datum auf heute, sofern du keinen anderen Stichtag gewählt
+hast. Bei manuellen Werten, die älter als 30 Tage sind, erscheint ein Hinweis.
+
+- **ETF & Depot** erfasst den aktuellen Marktwert in Euro. Gib entweder das
+  ganze Depot oder die einzelnen Anlagen an. Mit dem optionalen Einstandswert
+  zeigt die App die Differenz zum Kaufwert des aktuellen Bestands.
+- **Kredit** erfasst die offene Restschuld als positiven Betrag. Mit der
+  ursprünglichen Kreditsumme zeigt die App auch, wie viel du getilgt hast.
+- **Weiteres Guthaben**, **Immobilie** und **Sonstiger Wert** sind für
+  zusätzliche Konten und eigene Schätzwerte vorgesehen.
+
+Depotkurse, Kreditstände und Schätzwerte werden von Hand gepflegt. Die App
+fragt dafür keine externen Dienste ab. Berücksichtige bereits erfasste
+Kontoguthaben und Depots jeweils nur einmal. Die App addiert weder Sparziele
+noch Sparraten und zieht Kreditraten nicht erneut ab.
+
+### Verlauf festhalten
+
+Mit **Stand sichern** speicherst du für heute die Summen von Vermögenswerten
+und Schulden sowie die Angabe, ob das Haushaltskonto enthalten war. Einen
+Stand vom selben Tag kannst du nach Bestätigung ersetzen. Über **Gesicherte
+Stände** kannst du einzelne Tage entfernen. Das Bearbeiten einer Position
+verändert frühere Summen nicht.
+
+Die Grafik zeigt bis zu zwölf aufeinanderfolgende Stände mit derselben
+Kontoauswahl einschließlich des aktuellen Wertes. Die angezeigte Änderung
+bezieht sich auf den letzten gesicherten früheren Tag. Auch Einzahlungen,
+Tilgungen und neu erfasste Positionen verändern diese Summe. Sie ist daher
+keine Anlagerendite.
+
+Positionen und Stände sind Teil der gemeinsamen Dashboard-Daten. Freigegebene
+Haushaltsmitglieder können sie sehen und bearbeiten. Die JSON-Sicherung enthält
+diese Werte. Beim Laden einer älteren Sicherung ohne Vermögensdaten werden
+die aktuellen Positionen und der Verlauf wie die übrigen Daten ersetzt.
+
 ## Push-Hinweise ab 0.17.0
 
 Der Versand ist zunächst ausgeschaltet. Du brauchst ein Handy, das mit deiner
