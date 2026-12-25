@@ -105,7 +105,7 @@ export function createForecastUI({onReport,getState,getBank,getAccount,save,open
     add('line',{x1:left,x2:width-right,y1:y(0),y2:y(0),stroke:'#e98274','stroke-dasharray':'3 4'});add('line',{x1:left,x2:width-right,y1:y(report.protected),y2:y(report.protected),stroke:'#b8a0d9','stroke-dasharray':'6 4','stroke-width':2});
     add('path',{d:points.map((p,i)=>(i?'L':'M')+x(i)+' '+y(p.balance)).join(' '),stroke:'#1aa889','stroke-width':3,fill:'none','stroke-linejoin':'round'});
     for(const i of [...new Set([0,Math.floor((points.length-1)/2),points.length-1])])add('text',{x:x(i),y:height-9,'text-anchor':i===0?'start':i===points.length-1?'end':'middle',fill:'var(--muted)','font-size':12},date(points[i].date));
-    for(let i=0;i<points.length;i++){const point=add('circle',{cx:x(i),cy:y(points[i].balance),r:5,fill:'#1aa889',class:'forecast-point',tabindex:0,role:'button','aria-label':date(points[i].date)+': '+eur(points[i].balance)});point.append(document.createElementNS(svg.namespaceURI,'title'));point.firstChild.textContent=date(points[i].date)+' · '+eur(points[i].balance);const select=()=>{$('forecast-day').value=i;renderDay();};point.addEventListener('click',select);point.addEventListener('focus',select);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select();}});}
+    for(let i=0;i<points.length;i++){if(points.length>100&&i&&i!==points.length-1&&!points[i].date.endsWith('-01'))continue;const point=add('circle',{cx:x(i),cy:y(points[i].balance),r:5,fill:'#1aa889',class:'forecast-point',tabindex:0,role:'button','aria-label':date(points[i].date)+': '+eur(points[i].balance)});point.append(document.createElementNS(svg.namespaceURI,'title'));point.firstChild.textContent=date(points[i].date)+' · '+eur(points[i].balance);const select=()=>{$('forecast-day').value=i;renderDay();};point.addEventListener('click',select);point.addEventListener('focus',select);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select();}});}
     box.append(svg);
   }
   function renderDay(){
@@ -125,9 +125,16 @@ export function createForecastUI({onReport,getState,getBank,getAccount,save,open
   }
   function renderEvents(){
     const box=$('forecast-events');box.replaceChildren();const labels={planned:'Geplant',booked:'Bereits gebucht',excluded:'Nicht eingeplant','overdue-income':'Überfällig · nicht eingerechnet','estimate-excluded':'Schätzung ausgeschaltet'};
-    for(const e of report.events){const controls=el('div',{class:'status-line'},[el('span',{class:`pill ${e.status==='booked'?'yes':e.status==='planned'?'':'maybe'}`,text:labels[e.status]+(e.automatic?' · automatisch':'')}),el('b',{text:eur(e.amount)})]);
+    let section=box;
+    for(const e of report.events){
+      if(report.settings.horizon>90&&section.dataset.month!==e.month){
+        section=el('details',{'data-month':e.month,class:'plan-period'},[el('summary',{text:e.month})]);
+        section.open=e.month===report.budget.key;
+        box.append(section);
+      }
+      const controls=el('div',{class:'status-line'},[el('span',{class:`pill ${e.status==='booked'?'yes':e.status==='planned'?'':'maybe'}`,text:labels[e.status]+(e.automatic?' · automatisch':'')}),el('b',{text:eur(e.amount)})]);
       if(e.status!=='booked'){const button=el('button',{type:'button',class:'btn small',text:e.status==='excluded'?'Wieder einplanen':'Nicht mehr erwarten'});button.addEventListener('click',()=>{const f=defaults(getState().forecast);f.excluded=e.status==='excluded'?f.excluded.filter(id=>id!==e.id):[...new Set([...f.excluded,e.id])];update(f);});controls.append(button);}
-      box.append(el('div',{class:'list-row'},[el('div',{},[el('strong',{text:e.name}),el('small',{text:`${date(e.originalDate)} · ${e.detail}${e.originalDate<report.today&&e.status==='planned'?' · offen, ab heute eingeplant':''}${e.booking?' · '+e.booking.date+' '+e.booking.payee+' '+eur(e.booking.amount):''}`})]),controls]));
+      section.append(el('div',{class:'list-row'},[el('div',{},[el('strong',{text:e.name}),el('small',{text:`${date(e.originalDate)} · ${e.detail}${e.originalDate<report.today&&e.status==='planned'?' · offen, ab heute eingeplant':''}${e.booking?' · '+e.booking.date+' '+e.booking.payee+' '+eur(e.booking.amount):''}`})]),controls]));
     }
     if(!report.events.length)box.append(el('p',{class:'note',text:'Keine Fixkosten oder Zahlungspläne im ausgewählten Zeitraum.'}));
   }

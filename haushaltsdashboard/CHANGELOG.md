@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.13.0
+
+- „Heute“ zeigt den Betrag nach Rücklagen, das Tages- und Wochenbudget, die Reichweite bis zum nächsten regelmäßigen Eingang und die drei größten geplanten Ausgaben der nächsten 30 Tage.
+- Aus den bisherigen Rücklagen werden Sparziele mit Fortschritt, Einzahlungen, Monatsrate und voraussichtlichem Zielmonat.
+- Pro Kategorie lässt sich ein positiver Rest in den nächsten Monat übertragen. Jahresrechnungen sind als Monatsanteile mit Centausgleich sichtbar.
+- Die Kontoprognose reicht wahlweise sechs oder zwölf Monate weit. Die Hinweiszentrale meldet drohende Engpässe. „Kauf prüfen“ zeigt die Folgen einer Anschaffung, ohne eine Zahlung zu speichern.
+
 ## 0.12.0
 
 - Die Glocke öffnet alle Hinweise nach Dringlichkeit und Bereich. „Heute“ zeigt die drei wichtigsten Hinweise.

@@ -22,6 +22,9 @@ export function collectNotices(report,state,limits,bank={},now=Date.now()){
   }
   if(bank.failed)add(0,'bank','Bankverbindung prüfen','Letzter Abruf oder Verbindungsaufbau fehlgeschlagen','Zur Bank','bank','message');
   if(report.available<0)add(0,'bank','Konto prüfen','Fehlbetrag bis '+date(report.freeUntil),money.format(report.available),'forecast','forecast-free');
+  const gap=report.plan?.shortfall;
+  if(gap&&gap.date>report.freeUntil)add(1,'bank','Engpass in der Prognose','Schutzbetrag am '+date(gap.date)+' unterschritten',money.format(gap.free),'forecast','forecast-low');
+  if(report.plan?.free<0&&report.available>=0&&budget.remaining>=0)add(0,'budget','Rücklagen prüfen','Nach Sparraten und Einmalzahlungen fehlen',money.format(-report.plan.free),'forecast','plan-summary');
   if(budget.remaining<0)add(0,'budget','Monatsbudget überschritten','Nach Ausgaben und Anlagen',money.format(-budget.remaining),'forecast','month-room-remaining');
   for(const r of limits){
     if(r.over>0)add(1,'budget',r.category,'Über dem Monatslimit'+(r.scheduled?' inkl. geplanter Zahlungen':''),money.format(r.over),'budget',r.category);

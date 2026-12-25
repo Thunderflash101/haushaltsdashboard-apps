@@ -1,3 +1,4 @@
+import {validatePlanning} from '../public/planning.mjs';
 import fs from 'node:fs';
 import {validateContracts,validateContractLinks} from '../public/contracts.mjs';
 import {validateForecast,validateCostOwners} from '../public/forecast.mjs';
@@ -24,6 +25,6 @@ export function validState(value) {
     && value.bookings.length<=100000 && value.fixed.length<=10000
     && value.bookings.every(b=>b && typeof b.date==='string' && /^\d{2}\.\d{2}\.\d{4}$/.test(b.date) && typeof b.amount==='number' && Number.isFinite(b.amount) && Math.abs(b.amount)<1e12 && typeof b.payee==='string' && typeof b.purpose==='string')
     && value.fixed.every(f=>f && typeof f.name==='string' && Number.isFinite(Number(f.monthly)))
-    && validateCostOwners(value) === null && validateFinanceState(value) === null && validateForecast(value.forecast) === null && validateContracts(value.contracts) === null && validateContractLinks(value) === null;
+    && validatePlanning(value) === null && validateCostOwners(value) === null && validateFinanceState(value) === null && validateForecast(value.forecast) === null && validateContracts(value.contracts) === null && validateContractLinks(value) === null;
 }
 

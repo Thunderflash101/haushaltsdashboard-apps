@@ -1,3 +1,4 @@
+import {setBudget} from './planning.mjs';
 import {purposePreview} from './booking-text.mjs';
 const $=id=>document.getElementById(id);
 const eur=n=>n===null?'–':new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
@@ -49,6 +50,8 @@ export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
     drawHistory(row);renderDetailTransactions();
     const categories=[...new Set([...state.categories,...(getReport()?.flexibleMonths.flatMap(m=>m.rows.map(r=>r.category))||[]),category])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'de'));
     $('flex-edit-category').replaceChildren(...categories.map(name=>el('option',{value:name,text:name})));$('flex-edit-category').value=category;
+    $('flex-carry').checked=Object.hasOwn(state.rollovers||{},category);
+    if(row.carry)$('flex-detail-method').textContent+=' Enthält '+eur(row.carry)+' Übertrag aus Vormonaten.';
     $('flex-edit-amount').value=state.budgets?.[category]??row.average??'';$('flex-budget-delete').hidden=!Object.hasOwn(state.budgets||{},category);$('flex-edit').open=edit||row.target===null;
     if(!$('flex-dialog').open)$('flex-dialog').showModal();
     $('flex-dialog').scrollTop=0;if(edit)$('flex-edit').scrollIntoView({block:'nearest'});else $('flex-dialog').querySelector('.modal-body').scrollTop=0;
@@ -77,9 +80,9 @@ export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
   $('flex-budget-form').addEventListener('submit',event=>{
     event.preventDefault();const category=$('flex-edit-category').value,amount=Number($('flex-edit-amount').value);
     if(!category||!Number.isFinite(amount)||amount<=0||amount>=1e10||Math.abs(amount*100-Math.round(amount*100))>.001){$('flex-budget-error').textContent='Bitte einen gültigen Betrag mit höchstens zwei Nachkommastellen eintragen.';return;}
-    const state=getState();state.budgets={...state.budgets,[category]:amount};state.forecast={...state.forecast,useBudgets:true};save();$('flex-dialog').close();refresh();
+    const state=getState();setBudget(state,category,amount,$('flex-carry').checked,getReport().today.slice(0,7));state.forecast={...state.forecast,useBudgets:true};save();$('flex-dialog').close();refresh();
   });
-  $('flex-budget-delete').addEventListener('click',()=>{const state=getState();state.budgets={...state.budgets};delete state.budgets[detailCategory];save();$('flex-dialog').close();refresh();});
+  $('flex-budget-delete').addEventListener('click',()=>{const state=getState();setBudget(state,detailCategory,null,false);save();$('flex-dialog').close();refresh();});
   function openBudget(key,category){
     selectedMonth=key;
     render();

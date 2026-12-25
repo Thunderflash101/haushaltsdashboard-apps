@@ -104,6 +104,7 @@ function renderLimits(limits,openBudget,go){
   box.replaceChildren();
   for(const r of limits.slice(0,4)){
     const note=(r.over>0?eur(r.over)+' darüber':eur(r.remaining)+' übrig')+
+      (r.carry?' · '+eur(r.carry)+' Übertrag':'')+
       (r.scheduled?' · inkl. '+eur(r.scheduled)+' geplant':'');
     const line=row(r.category,note,eur(r.spent)+' / '+eur(r.target),()=>openBudget(r.category),r.over>0);
     const bar=element('progress');
@@ -131,6 +132,12 @@ export function renderToday(report,state,actions){
   $('overview').dataset.period=period;
   if($('overview').classList.contains('active'))$('page-sub').textContent=period;
   renderBudget(m,actions);
+  if(m.incomeKnown&&report.plan){
+    const p=report.plan;
+    $('today-calculation').append(row('Sparraten im Monatsbudget','',eur(p.reserved)),
+      row('Offene Einmalzahlungen','',eur(p.once)),row('Monatsrest danach','',eur(p.monthly)),
+      row('Kontogrenze nach offenen Sparraten','',eur(p.cash)));
+  }
   renderAccount(report,go);
   const limits=report.flexibleMonths.find(x=>x.key===m.key).rows
     .filter(r=>r.source==='budget').sort((a,b)=>b.over-a.over||a.remaining/a.target-b.remaining/b.target);

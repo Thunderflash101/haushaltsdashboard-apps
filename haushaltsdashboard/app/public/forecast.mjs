@@ -1,6 +1,7 @@
 import {cents,bookingParts,monthKey,shiftMonth,berlinToday,analyzeMonth,inflowKind,flowKind} from './finance.mjs';
 import {contractFixedModels,matchesContractBooking} from './contracts.mjs';
 import {learnPatterns} from './learning.mjs';
+import {spendingPlan} from './planning.mjs';
 import {flexiblePlans} from './flexible.mjs';
 const DAY=86400000;
 const norm=s=>String(s||'').normalize('NFC').trim().toLocaleLowerCase('de');
@@ -15,7 +16,7 @@ export function validateForecast(value){
   if(value===undefined)return null;
   if(!value||Array.isArray(value)||typeof value!=='object')return 'Ungültige Prognoseeinstellungen.';
   const f=defaults(value);
-  if(!['bank','manual'].includes(f.balanceSource)||![30,60,90].includes(f.horizon)||!money(f.buffer)||!money(f.protectedBalance)||['useBudgets','includePossible','includeEstimates','automatic'].some(k=>typeof f[k]!=='boolean'))return 'Ungültige Prognoseeinstellungen.';
+  if(!['bank','manual'].includes(f.balanceSource)||![30,60,90,180,365].includes(f.horizon)||!money(f.buffer)||!money(f.protectedBalance)||['useBudgets','includePossible','includeEstimates','automatic'].some(k=>typeof f[k]!=='boolean'))return 'Ungültige Prognoseeinstellungen.';
   if(f.manualBalance!==null&&(!f.manualBalance||!money(f.manualBalance.amount,true)||!isDate(f.manualBalance.date)))return 'Bitte Kontostand und Stichtag prüfen.';
   if(!Array.isArray(f.incomePlans)||f.incomePlans.length>50||!Array.isArray(f.oneOffs)||f.oneOffs.length>100||!Array.isArray(f.excluded)||f.excluded.length>4000||f.excluded.some(x=>typeof x!=='string'||x.length>150))return 'Zu viele oder ungültige Planposten.';
   if(!Array.isArray(f.ignoredPatterns)||f.ignoredPatterns.length>1000||f.ignoredPatterns.some(x=>typeof x!=='string'||x.length>150))return 'Ungültige ausgeschlossene Muster.';
@@ -61,7 +62,8 @@ function fixedEvents(fixed,bookings,key,options,warnings){
   });return events;
 }
 export function forecast(state,bank,{today=berlinToday(),account=bank?.account||''}={}){
-  const settings=defaults(state.forecast),warnings=new Set(),end=addDays(today,settings.horizon),endMonth=end.slice(0,7),startMonth=today.slice(0,7);
+  const settings=defaults(state.forecast),warnings=new Set(),startMonth=today.slice(0,7);
+  const end=settings.horizon>=180?atDay(shiftMonth(startMonth,settings.horizon===180?6:12),Number(today.slice(8))):addDays(today,settings.horizon),endMonth=end.slice(0,7);
   const bookings=(state.bookings||[]).filter(b=>(!account||!b.account||norm(b.account)===norm(account))&&isoDate(b)<=today);
   const learning=settings.automatic?learnPatterns({...state,bookings},today):{fixedModels:state.fixed||[],fixed:[],incomes:[],flexible:[],months:[],fixedSources:[]};
   learning.fixedModels=contractFixedModels(state.contracts||[],learning.fixedModels,bookings,today);
@@ -89,9 +91,10 @@ export function forecast(state,bank,{today=berlinToday(),account=bank?.account||
   for(const p of settings.oneOffs)if(p.date.slice(0,7)>=shiftMonth(startMonth,-1)&&p.date.slice(0,7)<=endMonth)all.push({...p,id:'once-'+p.id,month:p.date.slice(0,7),type:'once',hint:norm(p.matchKeyword),estimated:false,detail:'Einmalig geplant'});
   // Match original gross debits, not refunded net expense. Each part can satisfy one plan only.
   const slots=bookings.flatMap((b,index)=>b.amount<0?bookingParts(b).map((p,partIndex)=>({b,index,key:`${index}:${partIndex}`,date:isoDate(b),amount:-p.cents/100,category:p.category,kind:p.kind,fixed:p.fixed})): [{b,index,key:String(index),date:isoDate(b),amount:b.amount,category:b.category,kind:inflowKind(b),fixed:'Nein'}]);
-  const candidates=[];
+  const candidates=[],matchingUntil=addDays(today,5);
   for(const e of all){
-    if(settings.excluded.includes(e.id))continue;
+    // A future month can only match an existing booking within the five-day window.
+    if(settings.excluded.includes(e.id)||(e.month>startMonth&&e.date>matchingUntil))continue;
     for(const s of slots){
       if(e.automatic&&s.b.forecastOneOff)continue;
       if(Math.sign(s.amount)!==Math.sign(e.amount)||e.amount>0&&s.kind!==e.kind&&!(e.kind==='income'&&s.b.refund))continue;
@@ -134,7 +137,9 @@ export function forecast(state,bank,{today=berlinToday(),account=bank?.account||
   const freeUntil=nextIncome?nextIncome.date===today?today:addDays(nextIncome.date,-1):[atDay(startMonth,31),end].sort()[0];
   const beforePay=points.filter(p=>p.date<=freeUntil),minimum=Math.min(currentCents/100,...points.map(p=>p.balance)),freeMinimum=Math.min(currentCents/100,...beforePay.map(p=>p.balance))-protectedCents/100;
   const monthly=monthlyRoom(bookings,events,monthlyAllowances,learning,startMonth,settings),budget=monthlyBudget({...state,bookings},{key:startMonth,today,learning});
-  return {today,end,settings,learning,monthly,budget,balance,current:balance?currentCents/100:null,points:balance?points:[],events:events.filter(e=>e.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||a.amount-b.amount),budgetEvents:[],flexibleMonths,warnings:[...warnings],endBalance:balance?running/100:null,minimum:balance?minimum:null,available:balance?Math.round(freeMinimum*100)/100:null,freeUntil,nextIncome:nextIncome||null,protected:protectedCents/100,plannedIncome:active.filter(e=>e.amount>0).reduce((n,e)=>n+cents(e.amount),0)/100,plannedExpense:active.filter(e=>e.amount<0).reduce((n,e)=>n-cents(e.amount),0)/100};
+  const report={today,end,settings,learning,monthly,budget,balance,current:balance?currentCents/100:null,points:balance?points:[],events:events.filter(e=>e.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||a.amount-b.amount),budgetEvents:[],flexibleMonths,warnings:[...warnings],endBalance:balance?running/100:null,minimum:balance?minimum:null,available:balance?Math.round(freeMinimum*100)/100:null,freeUntil,nextIncome:nextIncome||null,protected:protectedCents/100,plannedIncome:active.filter(e=>e.amount>0).reduce((n,e)=>n+cents(e.amount),0)/100,plannedExpense:active.filter(e=>e.amount<0).reduce((n,e)=>n-cents(e.amount),0)/100};
+  report.plan=spendingPlan(report,state.reserves);
+  return report;
 }
 
 function isLearnedSalary(b){return !b.householdContribution&&b.amount>0&&!b.refund&&inflowKind(b)==='income'&&(b.category==='Gehalt'||/lohn|gehalt|salary/i.test(b.purpose||''));}
@@ -184,11 +189,17 @@ export function budgetIncomes(state,key,today=berlinToday(),learning=null){
   }
   return {...result,sources,warnings};
 }
+// Distribute indivisible cents across the year so twelve instalments sum to the invoice.
+function obligationCents(f,key){
+  if(f.rhythm!=='jährlich')return cents(f.monthly);
+  const total=cents(f.contractAmount??f.learned?.amount??f.monthly*12);
+  return Math.floor(total/12)+(Number(key.slice(5))<=total%12?1:0);
+}
 export function monthlyBudget(state,{key=berlinToday().slice(0,7),today=berlinToday(),learning=null}={}){
   const settings=defaults(state.forecast),bookings=state.bookings||[];
   learning||=settings.automatic?learnPatterns(state,today):{fixedModels:state.fixed||[],incomes:[],fixedSources:[]};
   const models=contractFixedModels(state.contracts||[],learning.fixedModels.filter(f=>!f.contractId),bookings,today,key+'-01').filter(f=>f.status!=='Nein'&&(f.status!=='Möglich'||state.basis==='all')&&(!f.startDate||f.startDate<=atDay(key,31))&&(!f.untilDate||f.untilDate>=key+'-01'));
-  const income=budgetIncomes(state,key,today,learning),rows=models.filter(f=>Number(f.monthly)>0).map(f=>({name:f.name,category:f.category||'Sonstiges',owner:f.costOwner||'shared',cents:cents(f.monthly),source:f.contractId?'Vertrag':f.learned?'Automatisch erkannt':'Fixkosten',model:f}));
+  const income=budgetIncomes(state,key,today,learning),rows=models.filter(f=>Number(f.monthly)>0).map(f=>({name:f.name,category:f.category||'Sonstiges',owner:f.costOwner||'shared',cents:obligationCents(f,key),source:f.contractId?'Vertrag':f.learned?'Automatisch erkannt':'Fixkosten',model:f}));
   const fixedSources=new Set(learning.fixedSources||[]);
   function isObligation(b,index,part){
     if(b.contractId)return (state.contracts||[]).some(c=>c.id===b.contractId);
@@ -232,5 +243,7 @@ export function monthlyBudget(state,{key=berlinToday().slice(0,7),today=berlinTo
   const obligations=costs.shared+costs.joern+paidForPartner,accountKnown=income.joern!==null,accountIncome=accountKnown?cents(income.joern)+contributions+otherIncome:null,available=accountKnown?(accountIncome-obligations)/100:null;
   const expected=bettinaShare===null?null:bettinaShare/100,received=contributions/100;
   const warnings=[...income.warnings];if(!accountKnown)warnings.push('Dein Monatsnetto fehlt. Kostenbeteiligungen werden separat angezeigt.');if(income.bettina===null)warnings.push('Das zweite Monatsnetto fehlt für die Kostenaufteilung. Dein Kontobudget bleibt davon unabhängig.');if(known&&!canSplit)warnings.push('Gemeinsame Kosten können bei insgesamt 0 € Einkommen nicht proportional aufgeteilt werden.');
-  return {key,income:accountKnown?accountIncome/100:null,incomeKnown:accountKnown,ownIncome:income.joern,otherIncome:otherIncome/100,paidForPartner:paidForPartner/100,contributions:received,contributionExpected:expected,contributionOpen:expected===null?null:Math.max(0,cents(expected)-contributions)/100,contributionExtra:expected===null?null:Math.max(0,contributions-cents(expected))/100,people,shared:costs.shared/100,personal:costs.joern/100,obligations:obligations/100,allocationTotal:(costs.shared+costs.joern+costs.bettina)/100,available,spentFlexible:spentFlexible/100,spentOther:spentOther/100,remaining:available===null?null:(cents(available)-spentFlexible-spentOther)/100,rows:[...rows.filter(r=>r.owner!=='bettina'),...(paidForPartner?[{name:(state.people?.second||'Person 2')+' · vom Konto bezahlt',category:'Persönliche Verpflichtungen',owner:'bettina',cents:paidForPartner,source:'Tatsächlich gebucht',model:null}]:[])].map(({model,cents:value,...r})=>({...r,amount:value/100})),warnings};
+  return {key,income:accountKnown?accountIncome/100:null,incomeKnown:accountKnown,ownIncome:income.joern,otherIncome:otherIncome/100,paidForPartner:paidForPartner/100,contributions:received,contributionExpected:expected,contributionOpen:expected===null?null:Math.max(0,cents(expected)-contributions)/100,contributionExtra:expected===null?null:Math.max(0,contributions-cents(expected))/100,people,shared:costs.shared/100,personal:costs.joern/100,obligations:obligations/100,allocationTotal:(costs.shared+costs.joern+costs.bettina)/100,available,spentFlexible:spentFlexible/100,spentOther:spentOther/100,remaining:available===null?null:(cents(available)-spentFlexible-spentOther)/100,rows:[...rows.filter(r=>r.owner!=='bettina'),...(paidForPartner?[{name:(state.people?.second||'Person 2')+' · vom Konto bezahlt',category:'Persönliche Verpflichtungen',owner:'bettina',cents:paidForPartner,source:'Tatsächlich gebucht',model:null}]:[])].map(({model,cents:value,...r})=>({...r,amount:value/100,...(model?.rhythm==='jährlich'?{
+    annual:cents(model.contractAmount??model.learned?.amount??model.monthly*12)/100,anchor:model.anchorMonth
+  }:{})})),warnings};
 }

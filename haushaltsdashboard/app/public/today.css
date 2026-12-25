@@ -39,11 +39,9 @@ button.today-row b::after{content:" ›";color:var(--link)}
 .today-row.over-limit b{color:var(--warning-ink);background:var(--warning-bg);padding:3px 6px;border-radius:8px}
 .today-row progress{grid-column:1/-1}
 #today-calculation .today-row{color:white;border-color:#ffffff30}
-#today-limits{grid-row:2/4;grid-column:2}
 .sidebar{overflow-y:auto}
 @media(min-width:741px) and (max-width:950px){
   .today-grid{grid-template-columns:minmax(0,1fr)}
-  #today-limits{grid-area:auto}
 }
 @media(max-width:740px){
   html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
@@ -63,6 +61,5 @@ button.today-row b::after{content:" ›";color:var(--link)}
   #server-state{margin-bottom:10px}
   .today-grid{grid-template-columns:minmax(0,1fr);gap:12px}
   .today-grid .panel{padding:16px}
-  #today-limits{grid-area:auto}
   .toast{bottom:calc(76px + env(safe-area-inset-bottom));max-width:90vw}
 }

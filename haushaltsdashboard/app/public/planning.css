@@ -1,0 +1,33 @@
+.plan-today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 0 6px;border-top:1px solid #ffffff38;margin-top:16px}
+.plan-today small,#plan-until{color:#dcf6ef;font-size:12px}
+.plan-today strong{display:block;color:#a7f4e3;font-size:clamp(16px,1.45vw,22px);margin-top:5px}
+#plan-until{margin:4px 0 10px}
+#reserve-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:14px;margin-top:15px}
+.goal-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border:1px solid var(--line);border-radius:15px;background:var(--surface-soft);padding:16px;overflow-wrap:anywhere}
+.goal-card .today-row{padding-top:0;border-bottom:0}
+.goal-card p{margin:0;font-size:13px;line-height:1.55}
+.goal-card .goal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.today-tasks .large-heading{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+#large-preview .today-row{padding:10px 0}
+#large-preview .today-row:last-child{padding-bottom:0}
+.budget-card label{display:inline-flex;align-items:center;gap:6px;margin:9px 10px 9px 0}
+.budget-card small{display:block}
+.budget-card input[type=checkbox],#reserve-form input[type=checkbox],#deposit-booked,#flex-carry{width:18px;height:18px;vertical-align:middle}
+#purchase-form{grid-template-columns:repeat(2,minmax(0,1fr)) auto auto}
+#purchase,#savings,#plan-summary{scroll-margin:20px;overflow-wrap:anywhere}
+#purchase summary,#plan-summary summary{cursor:pointer;padding:12px 0 3px;font-weight:650;font-size:14px}
+.plan-warning{color:var(--warning-ink);background:var(--warning-bg);padding:10px 12px;border-radius:10px;font-size:14px}
+@media(max-width:850px){#purchase-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:530px){
+  #purchase-form{grid-template-columns:minmax(0,1fr)}
+  .plan-today{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plan-today>div:first-child{grid-column:1/-1}
+  .plan-today>div:first-child strong{display:inline;margin-left:10px}
+  #plan-breakdown>div,#purchase-result .month-metrics>div{padding:10px}
+}
+.plan-period{width:100%;border-top:1px solid var(--line);padding:10px 0}
+.plan-period summary{cursor:pointer;font-weight:650}
+.goal-card progress{width:100%;appearance:none;display:block;background:var(--track);height:8px;overflow:hidden;border:0;border-radius:8px}
+.goal-card progress::-webkit-progress-bar{background:transparent}
+.goal-card progress::-webkit-progress-value{background:var(--mint);border-radius:8px}
+.goal-card progress::-moz-progress-bar{background:var(--mint);border-radius:8px}

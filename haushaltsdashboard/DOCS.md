@@ -105,7 +105,7 @@ sie die neue Erstattungslogik nicht kennt.
 
 ## Kontostandsprognose (ab 0.4.0)
 
-Unter **Planung** einen Zeitraum von 30, 60 oder 90 Tagen wählen. Die Kurve zeigt
+Unter **Planung** einen Zeitraum von 30, 60 oder 90 Tagen oder von 6 oder 12 Monaten wählen. Die Kurve zeigt
 Tagesendstände ab heute. Ein Tag ist über den Regler oder einen Kurvenpunkt
 auswählbar; darunter stehen seine geplanten Ein- und Ausgänge.
 
@@ -190,8 +190,8 @@ erfassten Ausgaben; die Linie bezeichnet den aktuell gewählten Monatswert und i
 kein historisch versioniertes Budget.
 
 In den Details können eigene Budgets angelegt, geändert und entfernt werden.
-Ein eigenes Limit gilt wie bisher für jeden Monat; die Monatsauswahl ist keine
-Beschränkung einer Budgetänderung auf diesen Monat. Nach Entfernen des Limits
+Die Monatsauswahl beschränkt eine Budgetänderung nicht auf den angezeigten Monat.
+Bei aktivem Übertrag bleiben die früheren Grundbeträge für dessen Berechnung erhalten. Nach Entfernen des Limits
 erscheint wieder ein automatischer Ø, sofern ausreichende Vergleichsdaten bestehen.
 Die Buchungen bleiben erhalten. Die Prognoseoption **Eigene Kategoriebudgets in der
 Monatsübersicht verwenden** betrifft diese Monatswerte, nicht die Kurve.
@@ -552,3 +552,38 @@ für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
   Änderung, einem neu geladenen Datenstand oder einem Speicherkonflikt verfällt
   die vorherige Möglichkeit. Für Importe, Aufteilungen und Verknüpfungen
   gelten weiterhin die jeweiligen eigenen Korrekturwege.
+
+## Sparziele und Finanzplanung ab 0.13.0
+
+### Was kann ich heute ausgeben?
+
+„Heute“ zeigt unter dem Monatsrest den Betrag **Nach Rücklagen**. Dafür gelten zwei Grenzen.
+
+- Vom Monatsrest gehen die Sparraten und die offenen Einmalzahlungen des aktuellen Monats ab. Jahresrechnungen stecken schon anteilig in den Verpflichtungen. Die Monatsanteile stehen unter **Planung → Frei nach Rücklagen → Jahresrücklagen**. Bei unteilbaren Beträgen erhalten die ersten Monate des Kalenderjahrs jeweils einen Cent mehr.
+- Auf dem Konto muss bis zum nächsten geplanten regelmäßigen Eingang genug Geld für anstehende Zahlungen, geschütztes Guthaben, Puffer und noch offene Sparraten bleiben. Ohne geplanten Eingang gilt das Monatsende. Geld für bereits eingeplante Rechnungen nicht zusätzlich ins geschützte Guthaben eintragen.
+
+Der kleinere Betrag gilt. Ohne Kontostand ist der Wert vorläufig. Ohne eigenes Monatsnetto bleibt das Tagesbudget offen. Das Dashboard verteilt den Betrag einschließlich heute bis zum Tag vor dem Eingang, längstens bis Monatsende. Bei einem Eingang heute zählt der heutige Tag. Der Tageswert wird auf Cent abgerundet. Das Wochenbudget umfasst bis zu sieben verbleibende Tage. Bei einem Fehlbetrag bleiben beide Ausgabenempfehlungen bei null.
+
+Aus diesem Betrag bezahlst du noch deine laufenden Einkäufe. Ein Kategorienlimit erhöht das verfügbare Geld nicht. Prüfe bei alten oder unvollständigen Importen den Kontostand und die geplanten Termine.
+
+### Geld zurücklegen
+
+Über **Heute → Sparziele öffnen** oder **Fixkosten → Meine Sparziele** kannst du ein Ziel anlegen, bearbeiten oder entfernen. Vorhandene Rücklagen werden übernommen und ihre Raten standardmäßig berücksichtigt. Für ein anderweitig finanziertes Ziel kannst du den Haken bei „Sparrate im freien Budget berücksichtigen“ entfernen.
+
+Die automatische Rate verteilt die noch nötige Summe auf die Monate einschließlich des Zielmonats. Eine eigene Rate verändert den voraussichtlichen Zielmonat. Bei verstrichenem Termin wird der Rest sofort fällig. Bereits vorhandenes Sparguthaben gibst du als gesamten Sparstand ein.
+
+**Einzahlung** erhöht den Stand und die Summe der laufenden Monatszahlungen. Eine schon im Monatsbudget enthaltene Ausgabe oder Anlage dort als gebucht markieren. Eine reine Umbuchung zählt im Monatsbudget nicht als Ausgabe. Beispiel mit 100 € Rate und 40 € bereits als Anlage gebuchter Einzahlung — die offene Rate beträgt noch 60 €. Beim Monatswechsel bleibt der Sparstand erhalten. Die Monatszahlung beginnt wieder bei null.
+
+Die Funktion führt keine Überweisungen aus. Der Kontowert geht davon aus, dass eingezahlte Beträge schon vom Konto abgegangen oder im geschützten Guthaben enthalten sind. Beträge und Zuordnung lassen sich über **Bearbeiten** korrigieren.
+
+### Restbudget übernehmen
+
+Öffne unter **Planung** eine Kategorie und aktiviere unter **Eigenes Budget festlegen oder ändern** den Übertrag. Alternativ nutze **Analyse → Kategoriebudgets → Rest übertragen**. Die Rechnung beginnt mit dem Vormonat der Aktivierung. Sie addiert das jeweilige Grundlimit zum positiven Rest und zieht die erfassten Konsumausgaben nach zugeordneten Erstattungen ab. Bei 450 € Limit und 365 € Verbrauch stehen im Folgemonat 535 € zur Verfügung.
+
+Nur abgeschlossene Monate mit Buchungen zählen. Monate ohne Buchungen überspringt das Dashboard. Lückenhafte Importe können den Rest zu hoch erscheinen lassen. Spätere Korrekturen verändern die Berechnung. Defizite werden nicht übertragen. Für künftige Monate gilt zunächst das Grundlimit. Ausschalten oder Löschen des Limits entfernt die Übertragshistorie dieser Kategorie.
+
+### Einen Kauf durchrechnen
+
+Unter **Heute → Kauf prüfen** oder **Planung** einen Preis und einen Tag im gewählten Prognosezeitraum eingeben. Die Simulation zieht den Preis ab diesem Tag einmal ab. Sie zeigt den niedrigsten Kontostand ab Kauf, den Endstand mit und ohne Kauf und die erste Unterschreitung des geschützten Betrags inklusive Puffer. Der aktuelle Spielraum gilt nur für den jeweils betrachteten Budget- oder Kontozeitraum. Die Simulation bleibt lokal und erzeugt keine Buchung.
+
+Die Langzeitprognose berücksichtigt nur terminierte Zahlungen. Laufende Einkäufe und Sparraten ohne festen Zahlungstermin sind im Kontoverlauf nicht enthalten. Die Monatsübersicht zeigt Tiefststand und letzten prognostizierten Tagesstand je Monat. Der erste und letzte Monat können unvollständig sein. Die Hinweiszentrale meldet auch Engpässe nach dem nächsten geplanten Geldeingang.
