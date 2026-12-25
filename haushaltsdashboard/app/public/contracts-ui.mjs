@@ -12,7 +12,7 @@ function contractId(){
   const hex=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
   return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
 }
-export function createContractsUI({getState,getAccount,save,renderAll,openView}){
+export function createContractsUI({getState,getAccount,save,renderAll}){
   let editing=null,template=null,pendingBooking=null,bookingIndex=null;
   const scoped=()=>{const state=getState(),account=String(getAccount()||'').replace(/\s/g,'').toUpperCase();return {...state,bookings:state.bookings.filter(b=>!account||!b.account||String(b.account).replace(/\s/g,'').toUpperCase()===account)};};
   function commit(contracts,index=null,id=null){
@@ -24,7 +24,6 @@ export function createContractsUI({getState,getAccount,save,renderAll,openView})
     const state=scoped(),contracts=state.contracts||[],today=berlinToday(),history=contractHistories(contracts,state.bookings,today),query=$('contract-search').value.toLocaleLowerCase('de'),filter=$('contract-filter').value;
     const rows=contracts.map(c=>({c,term:contractTerm(c,today),history:history.get(c.id)})),live=rows.filter(r=>!r.term.ended&&(!r.c.startDate||r.c.startDate<=today)),monthly=live.reduce((n,r)=>n+r.history.projectedAmount/r.c.cycleMonths,0);
     $('contracts-count').textContent=live.length;$('contracts-monthly').textContent=eur(monthly);$('contracts-yearly').textContent=eur(monthly*12)+' / Jahr · hochgerechnet';$('contracts-deadlines').textContent=rows.filter(r=>r.term.alert==='soon').length;$('contracts-prices').textContent=live.filter(r=>r.history.pending).length;
-    const urgent=rows.filter(r=>r.term.alert==='soon'||r.term.alert==='missed');$('contracts-overview-notice').hidden=!urgent.length;$('contracts-overview-text').textContent=`${urgent.length} Vertragsfrist(en) prüfen: ${urgent.map(r=>r.c.name).join(', ')}`;
     const list=$('contract-list');list.replaceChildren();const shown=rows.filter(r=>(!query||[r.c.name,r.c.provider,r.c.number].some(s=>String(s||'').toLocaleLowerCase('de').includes(query)))&&(filter==='all'||filter==='ended'?filter!=='ended'||r.term.ended:filter==='active'?!r.term.ended:r.term.alert==='soon'||r.term.alert==='missed'||r.history.pending||r.history.ambiguous));
     shown.sort((a,b)=>(a.term.deadline||'9999').localeCompare(b.term.deadline||'9999')||a.c.name.localeCompare(b.c.name,'de'));
     for(const {c,term,history:h} of shown){
@@ -55,7 +54,6 @@ export function createContractsUI({getState,getAccount,save,renderAll,openView})
     for(const [value,key] of [['joern','first'],['bettina','second']])$('contract-owner').querySelector(`option[value="${value}"]`).textContent='Nur '+(state.people?.[key]||(key==='first'?'Person 1':'Person 2'));$('contract-owner').value=v.costOwner;$('contract-show-fixed').checked=v.showInFixed!==false;
     $('contract-match').required=$('contract-match-mode').value!=='manual';$('contract-dialog').showModal();
   }
-  $('contracts-overview-open').addEventListener('click',()=>openView('contracts'));
   $('contract-match-mode').addEventListener('change',()=>{$('contract-match').required=$('contract-match-mode').value!=='manual';});
   $('contract-add').addEventListener('click',()=>open());for(const id of ['contract-close','contract-cancel'])$(id).addEventListener('click',()=>$('contract-dialog').close());
   for(const id of ['contract-search','contract-filter'])$(id).addEventListener(id==='contract-search'?'input':'change',render);

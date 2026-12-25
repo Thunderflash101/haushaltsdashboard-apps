@@ -56,8 +56,8 @@ try{
     await page.locator('.insight-driver').first().click();assert.equal(await page.locator('#insight-dialog').isVisible(),true);await page.locator('#insight-close').click();
   }
   await page.screenshot({path:'test-results/monthly-mobile.png',fullPage:true});
-  await page.locator('[data-view="bookings"]').click();row=page.locator('#booking-rows tr').filter({hasText:'Online-Shop'}).filter({hasText:'30,00'});await row.getByRole('button',{name:'Zuordnung',exact:true}).click();await page.getByRole('button',{name:'Zuordnung lösen',exact:true}).click();await saved();await page.locator('#relation-close').click();
-  row=page.locator('#booking-rows tr').filter({hasText:'Online-Shop'}).filter({hasText:'-100,00'});await row.getByRole('button',{name:'2 Teile',exact:true}).click();
+  await page.locator('[data-view="bookings"]').click();row=page.locator('#booking-rows tr').filter({hasText:'Online-Shop'}).filter({hasText:'30,00'});await row.locator('.booking-expand').click();await row.getByRole('button',{name:'Zuordnung',exact:true}).click();await page.getByRole('button',{name:'Zuordnung lösen',exact:true}).click();await saved();await page.locator('#relation-close').click();
+  row=page.locator('#booking-rows tr').filter({hasText:'Online-Shop'}).filter({hasText:'-100,00'});await row.locator('.booking-expand').click();await row.getByRole('button',{name:'2 Teile',exact:true}).click();
   const bounds=await page.locator('#split-editor').evaluate(el=>({width:el.scrollWidth,visible:el.clientWidth}));assert.ok(bounds.width<=bounds.visible+1,'Split editor overflows on mobile');await page.screenshot({path:'test-results/split-mobile.png'});await page.locator('#split-cancel').click();
   db=await request();assert.equal(db.state.bookings[4].refund,undefined);assert.equal(db.state.bookings[3].splits.length,2);
   assert.deepEqual(errors,[]);console.log('Browser checks passed: splits, refunds, fixed plan, comparisons, transfer pairing, reload and 360/390px layouts.');

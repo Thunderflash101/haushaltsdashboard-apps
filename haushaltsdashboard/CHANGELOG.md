@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.12.0
+
+- Die Glocke öffnet alle Hinweise nach Dringlichkeit und Bereich. „Heute“ zeigt die drei wichtigsten Hinweise.
+- Budgethinweise ab 80 Prozent inklusive geplanter Zahlungen, offene Kostenbeteiligung, Vertragsfristen, Bankfreigabe, Abruffehler und mögliche Importdubletten.
+- Buchungen auf schmalen Bildschirmen als Karten mit ausklappbaren Details. Die Darstellung lässt sich auf dem Smartphone unter „Mehr“ ändern.
+- Suche nach Betrag, Sortierung, Saldo der Treffer und Schnellfilter für „Sonstiges“ und Prüffälle.
+- Kategorievorschläge einzeln annehmen, mehreren ausgewählten Buchungen eine Kategorie zuweisen und die letzte unterstützte Änderung rückgängig machen.
+
 ## 0.11.0
 
 - „Heute“ zeigt zuerst den Monatsrest aus der Planung. Die Berechnung lässt sich aufklappen.

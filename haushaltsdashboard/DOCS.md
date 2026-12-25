@@ -489,9 +489,8 @@ Terminzahlungen berücksichtigt dagegen auch geschütztes Guthaben und Puffer.
 Ein Tipp auf einen Termin öffnet bei vorhandenem Kontostand den betreffenden
 Tag in der Planung. Ohne Kontostand öffnet sich die Zahlungsliste.
 
-**Im Blick behalten** führt zu den offenen Hinweisen. Bei mehreren
-überschrittenen Kategoriebudgets erscheint oben das größte Überschreiten in
-Euro. Die Budgetbalken berücksichtigen auch eingeplante Terminzahlungen.
+**Im Blick behalten** führt zu den offenen Hinweisen. Die Glocke im
+Seitenkopf öffnet die vollständige Liste. Die Budgetbalken berücksichtigen auch eingeplante Terminzahlungen.
 „Sonstiges“ und Prüffälle umfassen alle Monate. Über „Analyse“ sind die
 einzelnen Monate und Vergleiche erreichbar.
 
@@ -500,3 +499,56 @@ weiterhin die bisherige Gesamtansicht und die Eingabefelder für beide
 Nettoeinkommen. Auf kleinen Bildschirmen ist dieser Abschnitt beim Start
 eingeklappt. Über **Mehr** erreichst du Bankverbindung, CSV-Import und
 Sicherungen sowie auf dem Smartphone Fixkosten und Verträge.
+
+## Hinweiszentrale und Buchungen ab 0.12.0
+
+Die Glocke ist in jeder Dashboard-Ansicht oben erreichbar. Ihre Zahl zählt
+Hinweise. Mehrere Buchungen mit demselben Prüfbedarf bilden einen gemeinsamen
+Hinweis mit eigener Stückzahl. „Heute“ zeigt die ersten drei Hinweise.
+In der Hinweiszentrale lässt sich die Liste nach Bereich filtern. Ein Tipp
+öffnet die passende Ansicht, z. B. die gefilterte Buchungsliste oder den Vertrag.
+
+- **Dringend** umfasst unter anderem Fehlbeträge, ein überschrittenes
+  Monatsbudget, fehlgeschlagene Bankabrufe, abgelaufene Bankfreigaben und
+  verstrichene oder innerhalb von sieben Tagen fällige Kündigungsfristen.
+- **Zu prüfen** enthält einzelne überschrittene Kategoriebudgets,
+  ausstehende Beteiligungen, Prüffälle, mögliche Importdubletten und
+  fehlendes Monatsnetto. Vertragsfristen erscheinen bis zu 30 Tage vorher,
+  eine ablaufende Bankfreigabe sieben Tage vorher.
+- **Im Blick** zeigt für aktivierte Kategoriebudgets ab 80 Prozent den
+  verbleibenden Betrag. Bereits eingeplante Terminzahlungen zählen mit.
+  Hier erscheint auch ein fehlender oder mehr als drei Tage alter Kontostand.
+
+Die Hinweise werden beim Laden und bei der Aktualisierung der Daten neu
+berechnet. Sie lösen keine externen Nachrichten oder Zahlungen aus.
+Die Bankseite bleibt der Ort für die Prüfung von Dubletten und die erneute
+Bankfreigabe. Die bisherigen Benutzerrechte gelten weiter.
+
+### Buchungen bearbeiten
+
+Die Suche berücksichtigt Namen, Verwendungszweck, Notizen, Kategorien und
+Beträge. „17,35“ findet beide Zahlungsrichtungen, „-17,35“ gezielt Ausgaben.
+„Größter Betrag“ sortiert nach dem Betrag ohne Vorzeichen. Der Saldo bezieht
+sich auf alle passenden vollständigen Buchungen über alle Ergebnisseiten,
+auch wenn eine Kategorie nur einem Teilbetrag zugewiesen ist.
+
+„Prüffälle“ und „Sonstiges“ lassen sich kombinieren. Auf dem Smartphone
+öffnet „Filter“ die Monats-, Richtungs- und Kategorieauswahl sowie die
+Sortierung. „Details“ öffnet weitere Aktionen der Buchung. Die Darstellung
+für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
+
+- Bei passenden Einträgen unter „Sonstiges“ übernimmt ein Tipp auf den
+  Vorschlag die Kategorie. „Vorschläge prüfen“ zeigt die bereits bekannte
+  Sammelvorschau über alle Monate, unabhängig von den aktuellen Filtern.
+- Über „Mehrere auswählen“ lassen sich bis zu 25 Buchungen der aktuellen
+  Seite gemeinsam kategorisieren. Die Auswahl endet bei einem Wechsel der
+  Ergebnisseite oder der Filter. Bei Aufteilungen, Vertragsverknüpfungen,
+  zugeordneten Erstattungen und gepaarten Umbuchungen ist die Sammeländerung
+  gesperrt. Die ursprünglichen Buchungsbeträge bleiben erhalten.
+- „Rückgängig“ stellt die letzte Änderung an Kategorie, Buchungsart,
+  Fixkostenstatus, Einmal-Markierung oder Prüfstatus wieder her. Auch eine
+  Sammelzuordnung kann als ein Schritt zurückgenommen werden. Das funktioniert
+  im geöffneten Tab auch nach dem automatischen Speichern. Nach einer weiteren
+  Änderung, einem neu geladenen Datenstand oder einem Speicherkonflikt verfällt
+  die vorherige Möglichkeit. Für Importe, Aufteilungen und Verknüpfungen
+  gelten weiterhin die jeweiligen eigenen Korrekturwege.

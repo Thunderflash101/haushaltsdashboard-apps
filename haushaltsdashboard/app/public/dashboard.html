@@ -46,6 +46,7 @@
   </style>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="today.css">
+  <link rel="stylesheet" href="management.css">
 </head>
 <body>
 <div class="shell">
@@ -60,13 +61,23 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.11.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.12.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
       <div><h1 id="page-title">Unser Haushalt</h1><p class="sub" id="page-sub"></p></div>
-      <label class="theme-control" for="theme-mode"><span>Darstellung</span><select id="theme-mode" data-theme-select aria-label="Darstellung"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
+      <div class="top-tools">
+        <button type="button" class="btn" aria-haspopup="dialog" aria-controls="notice-center" aria-label="Hinweiszentrale" id="notice-open">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8M10 20q2 3 4 0M12 1v2"/></svg><span id="notice-count">0</span>
+        </button>
+        <label class="theme-control" for="theme-mode"><span>Darstellung</span><select id="theme-mode" data-theme-select aria-label="Darstellung"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
+      </div>
     </header>
+    <dialog id="notice-center" class="modal" aria-labelledby="notice-heading">
+      <div class="modal-head"><h2 id="notice-heading">Hinweiszentrale</h2><button class="iconbutton" id="notice-close" aria-label="Schließen">×</button></div>
+      <div class="notice-options"><select id="notice-filter" aria-label="Hinweise filtern"></select></div>
+      <div id="notice-list"></div>
+    </dialog>
     <div role="status" id="server-state" hidden>Gemeinsamer Datenstand auf dem NUC</div>
     <dialog id="more-dialog" class="modal" aria-labelledby="more-title">
       <div class="modal-head"><h2 id="more-title">Mehr</h2><button class="iconbutton" id="more-close" aria-label="Schließen">×</button></div>
@@ -90,8 +101,8 @@
         </article>
         <article class="card panel today-tasks">
           <h2>Im Blick behalten</h2>
-          <div id="contracts-overview-notice" class="notice" hidden><strong id="contracts-overview-text"></strong><button id="contracts-overview-open" type="button" class="btn small" style="margin-left:10px">Vertragsfristen ansehen</button></div>
           <div id="today-alerts"></div>
+          <button id="notice-all" class="btn small" aria-haspopup="dialog">Alle Hinweise</button>
         </article>
         <article class="card panel" id="today-account"><h2>Konto &amp; Termine</h2><div id="today-balance"></div></article>
         <article class="card panel" id="today-limits"><h2>Kategoriebudgets</h2><div id="today-budgets"></div></article>
@@ -156,7 +167,38 @@
 
     <section id="contracts" class="view" aria-label="Vertragsverwaltung"><div class="grid metrics"><article class="card metric"><div class="label">Laufende Verträge</div><div class="value" id="contracts-count">0</div><small>einschließlich bestätigter Restlaufzeit</small></article><article class="card metric fixed"><div class="label">Vertragskosten / Monat</div><div class="value" id="contracts-monthly">–</div><small id="contracts-yearly">– / Jahr · normalisiert</small></article><article class="card metric"><div class="label">Fristen bis 30 Tage</div><div class="value" id="contracts-deadlines">0</div><small>laut deinen Vertragsangaben</small></article><article class="card metric expense"><div class="label">Preisabweichungen</div><div class="value" id="contracts-prices">0</div><small>letzte Buchung gegen gespeicherten Betrag</small></article></div><article class="card panel"><div class="section-row"><div><h2>Deine Verträge</h2><p class="sub">Zahlungen, Preisentwicklung, Laufzeiten und Kündigungsfristen</p></div><button id="contract-add" type="button" class="btn primary">Vertrag hinzufügen</button></div><div class="filterbar"><div class="searchbox"><input id="contract-search" type="search" placeholder="Vertrag, Anbieter oder Kundennummer suchen" aria-label="Verträge durchsuchen"></div><select id="contract-filter" aria-label="Verträge filtern"><option value="all">Alle Verträge</option><option value="active">Laufend</option><option value="attention">Fristen / Preisabweichungen</option><option value="ended">Beendet</option></select></div><div id="contract-list" class="contract-grid"></div><p class="note">Fristen beruhen auf deinen Vertragsangaben. Ein Kalendertermin ist eine Erinnerung; Kündigungen werden durch die Anwendung nicht versendet.</p></article><article class="card panel section"><h2>Verträge aus Zahlungen übernehmen</h2><p class="sub">Erkannte regelmäßige Kosten und vorhandene Fixkosten als Vertragsvorlage verwenden. Vor dem Speichern bitte Anbieter, Suchtext und Termine prüfen.</p><div id="contract-suggestions" class="list-stack section"></div></article></section>
 
-    <section id="bookings" class="view" aria-label="Buchungen"><article class="card panel"><div class="section-row"><div><h2>Alle Buchungen</h2><p class="sub"><span id="booking-count">–</span> · Kategorie, Ausgabenart und Fixkostenstatus ändern</p><p class="sub" id="unclassified-count"></p></div><div class="actions"><button class="btn" id="auto-classify">Sonstiges zuordnen</button><button class="btn primary" id="manage-categories">Kategorien & Regeln</button></div></div><div class="filterbar"><div class="searchbox"><input id="booking-search" type="search" placeholder="Beteiligte oder Verwendungszweck suchen" aria-label="Buchungen durchsuchen"></div><select id="booking-month" aria-label="Monat wählen"><option value="all">Alle Monate</option></select><select id="booking-type" aria-label="Buchungsart wählen"><option value="all">Ein- und Ausgänge</option><option value="income">Nur Kontoeingänge</option><option value="expense">Nur Kontoabgänge</option></select><select id="booking-category" aria-label="Kategorie wählen"><option value="all">Alle Kategorien</option></select><label class="quiet"><input id="review-only" type="checkbox"> Nur Prüffälle</label></div><div class="table-wrap"><table class="wide-table"><thead><tr><th>Datum</th><th>Zahlungsbeteiligte</th><th>Verwendungszweck</th><th>Kategorie</th><th>Art</th><th>Fixkosten</th><th>Aktionen</th><th class="right">Betrag</th></tr></thead><tbody id="booking-rows"></tbody></table></div><div class="pagination"><span id="booking-page-info"></span><div class="pager"><button id="page-prev" class="btn small">Zurück</button><button id="page-next" class="btn small">Weiter</button></div></div></article></section>
+    <section id="bookings" class="view" aria-label="Buchungen"><article class="card panel">
+      <div class="section-row">
+        <div><h2 id="booking-count">Buchungen</h2><p class="sub" id="unclassified-count"></p></div>
+        <div class="actions">
+          <button class="btn" id="auto-classify">Vorschläge prüfen</button>
+          <button class="btn" id="manage-categories">Kategorien &amp; Regeln</button>
+        </div>
+      </div>
+      <div class="booking-filters">
+        <div class="booking-shortcuts">
+          <label><input id="review-only" type="checkbox"> Prüffälle</label>
+          <label><input id="other-only" type="checkbox"> Sonstiges</label>
+          <button class="btn small" id="booking-reset">Zurücksetzen</button>
+        </div>
+        <div class="filterbar"><div class="searchbox"><input id="booking-search" type="search" placeholder="Name, Zweck oder Betrag" aria-label="Buchungen durchsuchen"></div>
+          <button id="booking-filter-toggle" class="btn small" aria-expanded="false" aria-controls="booking-month booking-type booking-category booking-order">Filter</button>
+          <select id="booking-month" aria-label="Monat wählen"><option value="all">Alle Monate</option></select><select id="booking-type" aria-label="Buchungsart wählen"><option value="all">Alle Beträge</option><option value="income">Eingänge</option><option value="expense">Ausgänge</option></select><select id="booking-category" aria-label="Kategorie wählen"><option value="all">Alle Kategorien</option></select><select id="booking-order" aria-label="Sortierung">
+          <option value="recent">Neueste zuerst</option><option value="oldest">Älteste zuerst</option><option value="largest">Größter Betrag</option>
+        </select></div>
+      </div>
+      <div class="booking-toolbar">
+        <button class="btn small" id="bulk-mode" aria-pressed="false">Mehrere auswählen</button>
+        <span id="booking-sum"></span>
+      </div>
+      <div id="bulk-controls" hidden>
+        <label><input id="bulk-page" type="checkbox"> Diese Seite</label>
+        <select id="bulk-category" aria-label="Kategorie für die Auswahl"></select>
+        <button class="btn primary" id="bulk-apply" disabled>Übernehmen</button>
+        <small>Auswahl nur auf dieser Seite. Aufgeteilte und verknüpfte Buchungen bleiben geschützt.</small>
+      </div>
+      <div id="booking-undo" hidden><span role="status" id="undo-label"></span><button class="btn small" id="undo-action">Rückgängig</button></div>
+      <div class="table-wrap"><table class="wide-table"><thead><tr><th>Datum</th><th>Name</th><th>Zweck</th><th>Kategorie</th><th>Art</th><th>Fixkosten</th><th>Aktionen</th><th class="right">Betrag</th></tr></thead><tbody id="booking-rows"></tbody></table></div><div class="pagination"><span id="booking-page-info"></span><div class="pager"><button id="page-prev" class="btn small">Zurück</button><button id="page-next" class="btn small">Weiter</button></div></div></article></section>
     <p class="privacy">Gemeinsame Speicherung auf deinem NUC. Bankimporte, CSV-Buchungen, Kategorien und monatliche Einkommen stehen auf deinen freigegebenen Geräten bereit. Eine JSON-Sicherung enthält die Dashboard-Daten, aber keine Bankzugangsschlüssel.</p>
   </main>
 </div>
@@ -166,7 +208,7 @@
 <dialog id="csv-dialog" class="modal" aria-labelledby="csv-title"><div class="modal-head"><h2 id="csv-title">CSV-Import prüfen</h2><button class="iconbutton" type="button" id="csv-close" aria-label="Schließen">×</button></div><div class="modal-body"><p class="sub" id="csv-name"></p><div id="csv-preview"></div><p class="note">Kategorien und wiederkehrende Fixkosten werden vorgeschlagen. Uneindeutige Buchungen bleiben unter „Sonstiges“ beziehungsweise „Flexibel“. Du kannst beides danach ändern.</p></div><div class="modal-foot"><button class="btn" type="button" id="csv-cancel">Abbrechen</button><button class="btn primary" type="button" id="csv-commit">Neue Buchungen übernehmen</button></div></dialog>
 <dialog id="categories-dialog" class="modal wide-modal" aria-labelledby="categories-title"><div class="modal-head"><h2 id="categories-title">Kategorien & Regeln</h2><button class="iconbutton" type="button" id="categories-close" aria-label="Schließen">×</button></div><div class="modal-body"><p class="sub">Eine Buchung kann als Vorlage für eine neue Importregel dienen. Eigene Regeln haben Vorrang.</p><form id="add-category-form" class="inline-form"><div class="field"><label for="new-category">Neue Kategorie</label><input id="new-category" required maxlength="60" placeholder="z. B. Freizeit"></div><button class="btn primary" type="submit">Hinzufügen</button></form><div id="category-chips" class="category-chips"></div><h3>Eigene Importregel</h3><form id="add-rule-form" class="rule-form"><div class="field"><label for="rule-keyword">Stichwort</label><input id="rule-keyword" required maxlength="100" placeholder="z. B. Pizzeria"></div><div class="field"><label for="rule-field">Suchen in</label><select id="rule-field"><option value="both">Name + Verwendungszweck</option><option value="payee">Zahlungsbeteiligter</option><option value="purpose">Verwendungszweck</option></select></div><div class="field"><label for="rule-direction">Buchungsart</label><select id="rule-direction"><option value="expense">Ausgabe</option><option value="income">Einnahme</option><option value="all">Beides</option></select></div><div class="field"><label for="rule-category">Kategorie</label><select id="rule-category"></select></div><div class="field"><label for="rule-fixed">Fixkostenstatus</label><select id="rule-fixed"><option value="">Automatisch</option><option value="Ja">Sicher</option><option value="Möglich">Möglich</option><option value="Nein">Flexibel</option></select></div><div class="field"><label for="rule-kind">Ausgabenart</label><select id="rule-kind"><option value="">Aus Kategorie</option><option value="expense">Konsum</option><option value="transfer">Umbuchung</option><option value="investment">Anlage</option></select></div><div class="field"><label for="rule-amount">Genauer Betrag (€; optional)</label><input id="rule-amount" type="number" min="0.01" step="0.01"></div><button class="btn primary" type="submit">Regel speichern</button></form><div id="rule-list" class="rule-list"></div><p class="note">Allgemeine Zahlungsdienste wie PayPal werden nur bei passenden Stichworten zugeordnet.</p></div><div class="modal-foot"><button class="btn" type="button" id="categories-done">Fertig</button></div></dialog>
 <dialog id="split-dialog" class="modal wide-modal" aria-labelledby="split-title"><div class="modal-head"><h2 id="split-title">Buchung aufteilen</h2><button class="iconbutton" type="button" id="split-close" aria-label="Schließen">×</button></div><div class="modal-body"><p class="sub" id="split-info"></p><div id="split-editor" class="split-editor"></div><div class="actions"><button class="btn small" type="button" id="split-add">Teilbetrag hinzufügen</button><button class="btn small" type="button" id="split-reset">Aufteilung aufheben</button></div><p id="split-check" class="note" role="status"></p></div><div class="modal-foot"><button class="btn" type="button" id="split-cancel">Abbrechen</button><button class="btn primary" type="button" id="split-save">Aufteilung speichern</button></div></dialog>
-<dialog id="classify-dialog" class="modal" aria-labelledby="classify-title"><div class="modal-head"><h2 id="classify-title">Sonstiges zuordnen</h2><button class="iconbutton" type="button" id="classify-close" aria-label="Schließen">×</button></div><div class="modal-body"><p class="sub">Vorschau für vorhandene Buchungen. Bereits benannte Kategorien bleiben erhalten.</p><div id="classify-preview"></div></div><div class="modal-foot"><button class="btn" type="button" id="classify-cancel">Abbrechen</button><button class="btn primary" type="button" id="classify-commit">Zuordnung übernehmen</button></div></dialog>
+<dialog id="classify-dialog" class="modal" aria-labelledby="classify-title"><div class="modal-head"><h2 id="classify-title">Sonstiges zuordnen</h2><button class="iconbutton" type="button" id="classify-close" aria-label="Schließen">×</button></div><div class="modal-body"><p class="sub">Vorschläge aus allen Monaten, unabhängig von den Filtern. Manuelle und verknüpfte Zuordnungen bleiben erhalten.</p><div id="classify-preview"></div></div><div class="modal-foot"><button class="btn" type="button" id="classify-cancel">Abbrechen</button><button class="btn primary" type="button" id="classify-commit">Zuordnung übernehmen</button></div></dialog>
 <dialog id="insight-dialog" class="modal wide-modal" aria-labelledby="insight-title"><div class="modal-head"><h2 id="insight-title">Kategorie im Vergleich</h2><button id="insight-close" class="iconbutton" type="button" aria-label="Schließen">×</button></div><div id="insight-detail" class="modal-body"></div><div class="modal-foot"><button id="insight-done" type="button" class="btn primary">Fertig</button></div></dialog>
 <dialog id="relation-dialog" class="modal wide-modal" aria-labelledby="relation-title"><div class="modal-head"><h2 id="relation-title">Buchungen zuordnen</h2><button class="iconbutton" id="relation-close" type="button" aria-label="Schließen">×</button></div><div class="modal-body"><p id="relation-info" class="sub"></p><div id="relation-existing"></div><div id="relation-fields"><div class="field"><label for="relation-type">Art der Zuordnung</label><select id="relation-type"></select></div><div class="field section"><label for="relation-search">Original / Gegenbuchung suchen</label><input id="relation-search" type="search" placeholder="Zahlungspartner, Datum oder Verwendungszweck"></div><div class="field section"><label for="relation-target">Buchung auswählen</label><select id="relation-target"></select></div><p class="note" id="relation-hint"></p><div id="refund-allocation" class="section"></div></div><p id="relation-error" class="negative" role="alert"></p></div><div class="modal-foot"><button id="relation-cancel" class="btn" type="button">Schließen</button><button id="relation-save" class="btn primary" type="button">Zuordnung speichern</button></div></dialog>
 
@@ -177,6 +219,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script id="source-data" type="application/json">{"joern": null, "account": "", "fixed": [], "bookings": []}</script>
 <script type="module">
+import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
 import {createContractsUI} from "./contracts-ui.mjs";
 import {purposePreview} from "./booking-text.mjs";
@@ -452,7 +495,7 @@ function suggestUncategorized(bookings,customRules=[]){
   const updates=[];
   for(let index=0;index<bookings.length;index++){
     const booking=bookings[index];
-    if(booking.refund||booking.transferPeerId||booking.splits?.length>1||bookings.some(x=>booking.financeId&&x.refund?.targetId===booking.financeId)||booking.category&&booking.category!=='Sonstiges'||booking.categoryManual)continue;
+    if(booking.contractId||booking.refund||booking.transferPeerId||booking.splits?.length>1||bookings.some(x=>booking.financeId&&x.refund?.targetId===booking.financeId)||booking.category&&booking.category!=='Sonstiges'||booking.categoryManual)continue;
     const suggestion=suggestCategory(booking,customRules,bookings);
     if(suggestion&&suggestion.category!=='Sonstiges')updates.push({index,...suggestion});
   }
@@ -554,6 +597,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   const initialResponse=await fetch('api/dashboard',{cache:'no-store',credentials:'same-origin'});
   if(!initialResponse.ok)throw Error('Dashboard konnte nicht vom NUC geladen werden. Bitte die App über Home Assistant öffnen.');
   const initial=await initialResponse.json();
+  let bankNotice=initial.bankNotice||{},undoBooking=null,bulkMode=false;
   let contractsUI=null,forecastUI=null,forecastBank=initial.forecastBank||null;
   let serverRevision=initial.revision,dirty=false,saving=false,conflict=false,saveTimer;
   const clone=x=>JSON.parse(JSON.stringify(x));
@@ -576,7 +620,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     const missing=selectNewBookings(state.bookings,source.bookings).fresh;
     if(missing.length){state.bookings.push(...clone(missing));updated=true}
     for(const b of state.bookings){
-      if(hasRelations(b)||b.splits?.length>1)continue;
+      if(hasRelations(b)||b.contractId||b.splits?.length>1)continue;
       const dateCode=String(b.date).slice(6,10)+String(b.date).slice(3,5)+String(b.date).slice(0,2);
       if(dateCode<='20260828')continue;
       if(((!b.category||b.category==='Sonstiges')&&!b.splits?.length&&!b.refund)&&!b.categoryManual){const suggestion=suggestCategory(b,state.rules,source.bookings);if(suggestion){b.category=suggestion.category;b.categoryAuto=true;updated=true}}
@@ -588,7 +632,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   const $=id=>document.getElementById(id),eur=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n||0),pct=n=>new Intl.NumberFormat('de-DE',{style:'percent',minimumFractionDigits:1,maximumFractionDigits:1}).format(n||0),money=n=>Math.round((n+Number.EPSILON)*100)/100;
   const fmtDate=s=>s||'',monthKey=s=>{const m=String(s||'').match(/(\d{2})\.(\d{2})\.(\d{4})/);return m?`${m[3]}-${m[2]}`:''},monthNames=['Jan','Feb','Mrz','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
   let activeView='overview',fixedFilter='all',page=1,editIndex=-1,toastTimer,splitMonth=null,moneyView='spending';
-  function save(){dirty=true;serverMessage('Änderungen werden gespeichert …');clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,350);}
+  function save(){clearUndo();dirty=true;serverMessage('Änderungen werden gespeichert …');clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,350);}
   function serverMessage(text){
     const status=document.getElementById('server-state');
     status.textContent=text;
@@ -599,12 +643,12 @@ function compareToTypical(bookings,key,spendingOnly=false){
   function showConflict(){const dialog=document.createElement('dialog');dialog.innerHTML='<h2>Der Datenstand hat sich geändert</h2><p>Auf einem anderen Gerät oder durch den Bankimport wurden Daten gespeichert. Deine offenen Änderungen werden nicht darübergeschrieben.</p><p>Sichere deine lokalen Änderungen und lade dann den aktuellen Stand neu. Die lokale Sicherung enthält nur deinen geöffneten Stand; lade sie später nur nach Vergleich wieder ein.</p><button id="conflict-export" class="btn">Lokale Änderungen sichern</button> <button id="conflict-reload" class="btn primary">Aktuellen Stand neu laden</button>';dialog.style.cssText='max-width:620px;padding:28px;border:0;border-radius:16px';document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.querySelector('#conflict-export').onclick=downloadLocal;dialog.querySelector('#conflict-reload').onclick=()=>{dirty=false;location.reload()};dialog.showModal();}
   async function flushSave(){
     if(saving||conflict||!dirty)return;saving=true;dirty=false;
-    try{const response=await fetch('api/dashboard',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Haushalt-Request':'1'},body:JSON.stringify({revision:serverRevision,state:{version:1,...state}})});const result=await response.json();if(response.status===409){conflict=true;dirty=true;serverMessage('Konflikt – lokale Änderungen sichern');showConflict();return;}if(!response.ok)throw Error(result.error||'Speichern fehlgeschlagen');serverRevision=result.revision;serverMessage('Auf dem NUC gespeichert');}
+    try{const response=await fetch('api/dashboard',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Haushalt-Request':'1'},body:JSON.stringify({revision:serverRevision,state:{version:1,...state}})});const result=await response.json();if(response.status===409){conflict=true;clearUndo();dirty=true;serverMessage('Konflikt – lokale Änderungen sichern');showConflict();return;}if(!response.ok)throw Error(result.error||'Speichern fehlgeschlagen');serverRevision=result.revision;serverMessage('Auf dem NUC gespeichert');}
     catch(error){dirty=true;serverMessage('Noch nicht gespeichert – Verbindung prüfen / Sicherung exportieren');}
     finally{saving=false;if(dirty&&!conflict){clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,5000);}}
   }
   window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue='';}});
-  setInterval(async()=>{if(dirty||saving||conflict||document.hidden||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;try{const response=await fetch('api/dashboard',{cache:'no-store',credentials:'same-origin'});if(!response.ok)return;const remote=await response.json();if(dirty||saving||conflict)return;forecastBank=remote.forecastBank||null;if(remote.revision!==serverRevision){state=remote.state;serverRevision=remote.revision;normalizeState();syncSource();$('cost-basis').value=state.basis;renderAll();}forecastUI?.render();serverMessage('Gemeinsamer Datenstand auf dem NUC');}catch{serverMessage('Verbindung zum NUC unterbrochen');}},30000);
+  setInterval(async()=>{if(dirty||saving||conflict||document.hidden||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;try{const response=await fetch('api/dashboard',{cache:'no-store',credentials:'same-origin'});if(!response.ok)return;const remote=await response.json();if(dirty||saving||conflict)return;bankNotice=remote.bankNotice||{};forecastBank=remote.forecastBank||null;if(remote.revision!==serverRevision){clearUndo();state=remote.state;serverRevision=remote.revision;normalizeState();syncSource();$('cost-basis').value=state.basis;renderAll();}forecastUI?.render();serverMessage('Gemeinsamer Datenstand auf dem NUC');}catch{serverMessage('Verbindung zum NUC unterbrochen');}},30000);
   function showToast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200)}
   function node(tag,attrs={},children=[]){const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')el.className=v;else if(k==='text')el.textContent=v;else if(k==='title')el.title=v;else el.setAttribute(k,v)}for(const c of children)el.append(c);return el}
   function effectiveFixed(){return contractFixedModels(state.contracts||[],state.fixed,state.bookings,Finance.berlinToday())}
@@ -738,15 +782,93 @@ function compareToTypical(bookings,key,spendingOnly=false){
     cat.value=[...cat.options].some(o=>o.value===cv)?cv:'all';
   }
   function purposeCell(b,index){const preview=purposePreview(b),button=node('button',{type:'button',class:'btn small',text:'Zweck ansehen'});button.addEventListener('click',()=>contractsUI.openBooking(index));return node('td',{class:'booking-purpose-cell'},[node('div',{class:'booking-purpose-preview',text:preview,title:preview}),button]);}
+  function clearUndo(){
+    undoBooking=null;
+    $('booking-undo').hidden=true;
+  }
+  function changeBookings(updates,label){
+    if(!updates.length||conflict)return;
+    const revert=bookingEdit(state.bookings,updates);
+    normalizeCategories();
+    save();
+    renderAll();
+    undoBooking=revert;
+    $('undo-label').textContent=label;
+    const bar=$('booking-undo');
+    bar.hidden=false;
+    if(bar.getBoundingClientRect().top>window.innerHeight-120)bar.scrollIntoView({block:'center'});
+  }
+  $('undo-action').onclick=()=>{
+    if(!undoBooking||conflict||!undoBooking(state.bookings)){
+      clearUndo();
+      showToast('Die Buchungen haben sich inzwischen geändert.');
+      return;
+    }
+    save();
+    renderAll();
+    showToast('Änderung zurückgenommen');
+  };
+  function setCategory(index,category){
+    changeBookings([{index,patch:{category,categoryManual:true,categoryAuto:false}}],'Kategorie geändert');
+  }
+
+  function setupSelection(){
+    $('bulk-mode').setAttribute('aria-pressed',String(bulkMode));
+    $('bulk-mode').textContent=bulkMode?'Auswahl beenden':'Mehrere auswählen';
+    $('bulk-controls').hidden=!bulkMode;
+    if(!bulkMode)return;
+    const boxes=[...$('booking-rows').querySelectorAll('input.booking-select')];
+    const select=$('bulk-category'),all=$('bulk-page'),apply=$('bulk-apply');
+    select.replaceChildren(new Option('Kategorie wählen',''),...state.categories.map(name=>new Option(name,name)));
+    const chosen=()=>boxes.filter(box=>box.checked);
+    function refresh(){
+      const count=chosen().length;
+      all.checked=count>0&&count===boxes.length;
+      all.indeterminate=count>0&&count<boxes.length;
+      all.disabled=!boxes.length;
+      apply.disabled=!count||!select.value;
+      apply.textContent=count?count+' zuordnen':'Zuordnen';
+    }
+    for(const box of boxes)box.onchange=refresh;
+    all.onchange=()=>{for(const box of boxes)box.checked=all.checked;refresh();};
+    select.onchange=refresh;
+    apply.onclick=()=>{
+      if(!select.value||!chosen().length)return;
+      const updates=chosen().map(box=>({index:Number(box.value),patch:{category:select.value,categoryManual:true,categoryAuto:false}}));
+      bulkMode=false;
+      changeBookings(updates,updates.length+' Buchungen zugeordnet');
+    };
+    refresh();
+  }
+  $('bulk-mode').onclick=()=>{bulkMode=!bulkMode;renderBookings();};
+  $('booking-reset').onclick=()=>openTodayBookings('all');
+  const toggleFilters=$('booking-filter-toggle');
+  toggleFilters.onclick=()=>{
+    const expanded=toggleFilters.getAttribute('aria-expanded')!=='true';
+    toggleFilters.setAttribute('aria-expanded',String(expanded));
+    toggleFilters.textContent=expanded?'Filter schließen':toggleFilters.dataset.label;
+  };
   function renderBookings(){
-    renderBookingFilters();const q=$('booking-search').value.toLocaleLowerCase('de'),m=$('booking-month').value,type=$('booking-type').value,category=$('booking-category').value;
-    const filtered=state.bookings.map((b,i)=>({b,i})).filter(({b})=>(!q||[b.date,b.payee,b.purpose,b.category,b.note].some(v=>String(v||'').toLocaleLowerCase('de').includes(q)))&&(m==='all'||monthKey(b.date)===m)&&(type==='all'||(type==='income'?b.amount>=0:b.amount<0))&&(category==='all'||b.category===category||b.splits?.some(p=>p.category===category)||b.refund?.allocations.some(p=>p.category===category))&&(!$('review-only').checked||b.reviewReason&&!b.reviewed));
-    filtered.sort((a,b)=>monthKey(b.b.date).localeCompare(monthKey(a.b.date))||String(b.b.date).localeCompare(String(a.b.date))||b.i-a.i);
+    renderBookingFilters();
+    const q=$('booking-search').value.trim(),m=$('booking-month').value,type=$('booking-type').value,category=$('booking-category').value;
+    const reviewsOnly=$('review-only').checked,otherOnly=$('other-only').checked;
+    const filtered=state.bookings.map((b,i)=>({b,i})).filter(({b})=>
+      matchesSearch(b,q)&&(m==='all'||monthKey(b.date)===m)&&
+      (type==='all'||(type==='income'?b.amount>=0:b.amount<0))&&
+      (category==='all'||b.category===category||b.splits?.some(p=>p.category===category)||b.refund?.allocations.some(p=>p.category===category))&&
+      (!reviewsOnly||isReview(b))&&(!otherOnly||isOther(b)));
+    const order=$('booking-order').value;
+    const activeFilters=[m!=='all',type!=='all',category!=='all',order!=='recent'].filter(Boolean).length;
+    toggleFilters.dataset.label=activeFilters?'Filter ('+activeFilters+')':'Filter';
+    if(toggleFilters.getAttribute('aria-expanded')!=='true')toggleFilters.textContent=toggleFilters.dataset.label;
+    const byDate=(a,b)=>monthKey(b.b.date).localeCompare(monthKey(a.b.date))||b.b.date.localeCompare(a.b.date)||b.i-a.i;
+    filtered.sort((a,b)=>order==='oldest'?byDate(b,a):order==='largest'?Math.abs(b.b.amount)-Math.abs(a.b.amount)||byDate(a,b):byDate(a,b));
+    setText('booking-sum','Saldo der Treffer '+eur(filtered.reduce((sum,{b})=>sum+Finance.cents(b.amount),0)/100));
     const size=25,pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages);
     $('booking-count').textContent=`${filtered.length} von ${state.bookings.length} Buchungen`;
-    const uncategorized=state.bookings.filter(b=>(!b.category||b.category==='Sonstiges')&&!b.splits?.length&&!b.refund).length;
-    const reviews=state.bookings.filter(b=>b.reviewReason&&!b.reviewed).length;
-    setText('unclassified-count',`${uncategorized} unter „Sonstiges“ · ${reviews} offene Prüffälle`);
+    const uncategorized=state.bookings.filter(isOther).length;
+    const reviews=state.bookings.filter(isReview).length;
+    setText('unclassified-count',`${uncategorized} unter „Sonstiges“ · ${reviews} ${reviews===1?'offener Prüffall':'offene Prüffälle'}`);
     const box=$('booking-rows');box.replaceChildren();
     for(const {b,i} of filtered.slice((page-1)*size,page*size)){
       const categorySelect=node('select',{class:'edit-select category-select','aria-label':`Kategorie für Buchung vom ${b.date}`});
@@ -754,25 +876,67 @@ function compareToTypical(bookings,key,spendingOnly=false){
       categorySelect.value=b.category||'Sonstiges';
       const locked=hasRelations(b);categorySelect.disabled=locked||Array.isArray(b.splits)&&b.splits.length>1;
       if(categorySelect.disabled)categorySelect.title=locked?'Zuerst die Zuordnung lösen':'Kategorien der Teilbeträge über „Aufteilen“ bearbeiten';
-      categorySelect.addEventListener('change',e=>{state.bookings[i].category=e.target.value;state.bookings[i].categoryManual=true;save();renderAll(false)});
+      categorySelect.onchange=()=>setCategory(i,categorySelect.value);
+      const categoryCell=node('td',{class:'booking-category-cell'},[categorySelect]);
+      const editable=!categorySelect.disabled&&!b.contractId;
+      if(editable&&isOther(b)&&!b.categoryManual&&!bulkMode){
+        const suggestion=suggestCategory(b,state.rules,state.bookings);
+        if(suggestion&&suggestion.category!=='Sonstiges'){
+          const accept=node('button',{type:'button',class:'btn small accept-category',text:'Übernehmen: '+suggestion.category,title:suggestion.reason});
+          accept.onclick=()=>setCategory(i,suggestion.category);
+          categoryCell.append(accept);
+        }
+      }
       const kindSelect=node('select',{class:'edit-select flow-select','aria-label':`Ausgabenart für Buchung vom ${b.date}`});
       for(const [value,label] of (b.amount>=0?[['income','Einnahme'],['contribution','Kostenbeteiligung'],['transfer','Umbuchung'],['investment','Anlage-Rückfluss'],...(b.refund?[['refund','Erstattung']]:[])]:[['expense','Konsum'],['transfer','Umbuchung'],['investment','Anlage']]))kindSelect.append(node('option',{value,text:label}));
       kindSelect.value=b.amount>=0?(b.householdContribution?'contribution':Finance.inflowKind(b)):flowKind(b.category,b.flowType);kindSelect.disabled=locked||Array.isArray(b.splits)&&b.splits.length>1;
-      kindSelect.addEventListener('change',e=>{b.flowType=e.target.value==='contribution'?'income':e.target.value;if(b.amount>0)b.householdContribution=e.target.value==='contribution';b.flowManual=true;save();renderAll(false)});
+      kindSelect.onchange=()=>{
+        const contribution=kindSelect.value==='contribution';
+        const patch={flowType:contribution?'income':kindSelect.value,flowManual:true};
+        if(b.amount>0)patch.householdContribution=contribution;
+        changeBookings([{index:i,patch}],'Buchungsart geändert');
+      };
       const statusSelect=node('select',{class:'edit-select','aria-label':`Fixkostenstatus für Buchung vom ${b.date}`});
       for(const [value,label] of [['Nein','Nein'],['Ja','Sicher'],['Möglich','Möglich']])statusSelect.append(node('option',{value,text:label}));
       statusSelect.value=b.fixed||'Nein';statusSelect.disabled=locked||b.amount>=0||b.splits?.length>1;
-      statusSelect.addEventListener('change',e=>{state.bookings[i].fixed=e.target.value;state.bookings[i].fixedManual=true;save();renderAll(false)});
+      statusSelect.onchange=()=>changeBookings([{index:i,patch:{fixed:statusSelect.value,fixedManual:true}}],'Fixkostenstatus geändert');
       const actions=node('div',{class:'row-tools'});
       if(b.amount<0){const contract=node('button',{type:'button',class:'btn small',text:b.contractId?'Vertrag verknüpft':'Vertrag zuordnen'});contract.addEventListener('click',()=>contractsUI.openBooking(i));actions.append(contract);}
-      const once=node('button',{type:'button',class:'btn small',text:b.forecastOneOff?'Einmalig ✓':'Als einmalig markieren',title:'Aus der automatischen Prognoseerkennung ausschließen; die Buchung bleibt in den Auswertungen erhalten.'});once.addEventListener('click',()=>{b.forecastOneOff=!b.forecastOneOff;save();renderAll();});actions.append(once);
+      const once=node('button',{type:'button',class:'btn small',text:b.forecastOneOff?'Einmalig ✓':'Als einmalig markieren',title:'Aus der automatischen Prognoseerkennung ausschließen; die Buchung bleibt in den Auswertungen erhalten.'});once.onclick=()=>changeBookings([{index:i,patch:{forecastOneOff:!b.forecastOneOff}}],'Prognose geändert');actions.append(once);
       if(b.amount!==0){const relation=node('button',{type:'button',class:'btn small',text:locked?'Zuordnung':'Zuordnen'});relation.addEventListener('click',()=>openRelation(i));actions.append(relation)}
       if(b.amount<0){const split=node('button',{type:'button',class:'btn small',text:b.splits?.length>1?`${b.splits.length} Teile`:'Aufteilen'});split.disabled=locked||!!b.contractId;if(locked||b.contractId)split.title='Vorher bestehende Zuordnungen lösen';split.addEventListener('click',()=>openSplit(i));actions.append(split)}
       const rule=node('button',{type:'button',class:'btn small',text:'Regel'});rule.addEventListener('click',()=>prefillRule(i));actions.append(rule);
-      if(b.reviewReason&&!b.reviewed){const reviewed=node('button',{type:'button',class:'btn small',text:'Geprüft','aria-label':`${b.reviewReason}: als geprüft markieren`});reviewed.addEventListener('click',()=>{b.reviewed=true;save();renderBookings()});actions.append(node('span',{class:'pill maybe',text:b.reviewReason}),reviewed)}
-      box.append(node('tr',{class:b.reviewReason&&!b.reviewed?'review-row':''},[node('td',{class:'nowrap',text:fmtDate(b.date)}),node('td',{text:b.payee}),purposeCell(b,i),node('td',{},[categorySelect]),node('td',{},[kindSelect]),node('td',{},[statusSelect]),node('td',{},[actions]),node('td',{class:`right ${b.amount<0?'negative':'positive'}`,text:eur(b.amount)})]));
+      const dateCell=node('td',{class:'booking-date',text:fmtDate(b.date)});
+      if(bulkMode&&editable){
+        const check=node('input',{type:'checkbox',class:'booking-select',value:i,'aria-label':'Auswählen: '+b.payee+' '+b.date+' '+eur(b.amount)});
+        dateCell.prepend(check);
+      }
+      const tools=node('td',{class:'booking-tools'});
+      const expand=node('button',{type:'button',class:'btn small booking-expand',text:'Details','aria-expanded':'false'});
+      const purpose=purposeCell(b,i);
+      tools.append(expand);
+      if(isReview(b)){
+        const reviewed=node('button',{type:'button',class:'btn small',text:'Geprüft','aria-label':b.reviewReason+': als geprüft markieren'});
+        reviewed.onclick=()=>changeBookings([{index:i,patch:{reviewed:true}}],'Als geprüft markiert');
+        purpose.prepend(node('span',{class:'pill maybe',text:b.reviewReason}));
+        tools.append(reviewed);
+      }
+      tools.append(actions);
+      const tr=node('tr',{class:isReview(b)?'review-row':''},[
+        dateCell,node('td',{class:'booking-payee',text:b.payee||'Ohne Namen'}),purpose,categoryCell,
+        node('td',{class:'booking-kind','data-label':'Art'},[kindSelect]),
+        node('td',{class:'booking-fixed','data-label':'Fixkosten'},[statusSelect]),tools,
+        node('td',{class:'booking-amount right '+(b.amount<0?'negative':'positive'),text:eur(b.amount)})
+      ]);
+      expand.onclick=()=>{
+        const open=tr.classList.toggle('expanded');
+        expand.setAttribute('aria-expanded',String(open));
+        expand.textContent=open?'Schließen':'Details';
+      };
+      box.append(tr);
     }
-    if(!filtered.length)box.append(node('tr',{},[node('td',{colspan:'8',class:'muted',text:'Keine passenden Buchungen.'})]));
+    if(!filtered.length)box.append(node('tr',{class:'booking-empty'},[node('td',{colspan:'8',class:'muted',text:'Keine passenden Buchungen.'})]));
+    setupSelection();
     $('booking-page-info').textContent=`Seite ${page} von ${pages}`;$('page-prev').disabled=page<=1;$('page-next').disabled=page>=pages;
   }
   function hasRelations(b){return !!b&&(!!b.refund||!!b.transferPeerId||!!b.financeId&&state.bookings.some(x=>x.refund?.targetId===b.financeId))}
@@ -806,7 +970,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
       const section=node('section',{},[node('h3',{text:title})]);
       if(!entries.length)section.append(node('p',{class:'note',text:'Keine Buchungen in dieser Kategorie und diesem Zeitraum.'}));
       for(const item of entries.slice(0,200)){
-        const b=item.booking,open=node('button',{type:'button',class:'btn small',text:'Buchung öffnen'});open.addEventListener('click',()=>{$('insight-dialog').close();view('bookings');$('booking-month').value=monthKey(b.date);$('booking-type').value='all';$('booking-category').value='all';$('booking-search').value=b.payee;$('review-only').checked=false;page=1;renderBookings()});
+        const b=item.booking,open=node('button',{type:'button',class:'btn small',text:'Buchung öffnen'});open.addEventListener('click',()=>{$('insight-dialog').close();view('bookings');resetBookingFilters('all');$('booking-month').value=monthKey(b.date);$('booking-type').value='all';$('booking-category').value='all';$('booking-search').value=b.payee;$('review-only').checked=false;page=1;renderBookings()});
         section.append(node('div',{class:'list-row'},[node('div',{},[node('strong',{text:b.payee||'Buchung'}),node('small',{text:`${b.date} · ${item.isRefund?'Erstattung':item.status==='variable'?'Flexibel':'Fixkosten'} · ${b.purpose||''}`})]),node('div',{class:'status-line'},[node('b',{class:item.value<0?'positive':'',text:eur(item.value)}),open])]));
       }
       if(entries.length>200)section.append(node('p',{class:'note',text:`200 von ${entries.length} Teilbuchungen angezeigt. Alle findest du im Buchungsbereich.`}));box.append(section);
@@ -892,7 +1056,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   let pendingClassification=[];
   function previewClassification(){
     pendingClassification=suggestUncategorized(state.bookings,state.rules);const box=$('classify-preview');box.replaceChildren();
-    const remaining=state.bookings.filter(b=>(!b.category||b.category==='Sonstiges')&&!b.splits?.length&&!b.refund).length-pendingClassification.length;
+    const remaining=state.bookings.filter(isOther).length-pendingClassification.length;
     box.append(node('div',{class:'import-stats'},[csvStat('Neue Zuordnungen',pendingClassification.length),csvStat('Bleiben Sonstiges',remaining),csvStat('Kategorien',new Set(pendingClassification.map(x=>x.category)).size)]));
     const groups=new Map();for(const item of pendingClassification)groups.set(item.category,(groups.get(item.category)||0)+1);
     const list=node('div',{class:'classify-list'});for(const [label,count] of [...groups].sort((a,b)=>b[1]-a[1]))list.append(node('div',{},[node('span',{text:label}),node('strong',{text:String(count)})]));box.append(list);
@@ -915,7 +1079,23 @@ function compareToTypical(bookings,key,spendingOnly=false){
   $('add-rule-form').addEventListener('submit',e=>{e.preventDefault();const keyword=$('rule-keyword').value.trim().replace(/\s+/g,' '),category=$('rule-category').value,amount=$('rule-amount').value;if(!keyword||!state.categories.includes(category)||amount!==''&&!(Number(amount)>0))return;state.rules.unshift({keyword,category,field:$('rule-field').value,direction:$('rule-direction').value,fixed:$('rule-fixed').value||null,kind:$('rule-kind').value||null,amount:amount===''?null:Number(amount)});$('rule-keyword').value='';$('rule-amount').value='';save();renderCategoryManager();showToast('Regel gespeichert. Sie gilt für künftige CSV-Importe.')});
   $('auto-classify').addEventListener('click',previewClassification);
   $('classify-close').addEventListener('click',()=>$('classify-dialog').close());$('classify-cancel').addEventListener('click',()=>$('classify-dialog').close());
-  $('classify-commit').addEventListener('click',()=>{const updates=suggestUncategorized(state.bookings,state.rules);for(const {index,category} of updates){const b=state.bookings[index];b.category=category;b.categoryAuto=true;if(!b.fixedManual&&b.fixed==='Nein'){const status=suggestFixedStatus(b,state.bookings,state.rules);if(status){b.fixed=status;b.fixedAuto=true}}if(!b.flowManual){const rule=matchingRule(b,state.rules);if(rule?.kind)b.flowType=rule.kind}}normalizeCategories();save();page=1;renderAll();$('classify-dialog').close();showToast(`${updates.length} Buchungen zugeordnet`)});
+  $('classify-commit').onclick=()=>{
+    const updates=pendingClassification.map(({index,category})=>{
+      const b=state.bookings[index];
+      const patch={category,categoryAuto:true};
+      if(!b.fixedManual&&b.fixed==='Nein'){
+        const status=suggestFixedStatus({...b,category},state.bookings,state.rules);
+        if(status)Object.assign(patch,{fixed:status,fixedAuto:true});
+      }
+      const rule=matchingRule(b,state.rules);
+      if(!b.flowManual&&rule?.kind)patch.flowType=rule.kind;
+      return {index,patch};
+    });
+    $('classify-dialog').close();
+    bulkMode=false;
+    page=1;
+    changeBookings(updates,updates.length+' Vorschläge übernommen');
+  };
   setupNavigation(view);
   document.querySelectorAll('[data-money-view]').forEach(b=>b.addEventListener('click',()=>{moneyView=b.dataset.moneyView;expenseCategory='all';renderExplorer()}));
   $('explore-month').addEventListener('change',e=>{selectedMonth=e.target.value;expenseCategory='all';showAllExpenses=false;renderExplorer();renderFixedReconcile()});
@@ -926,7 +1106,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   document.querySelectorAll('[data-expense-scope]').forEach(button=>button.addEventListener('click',()=>{expenseScope=button.dataset.expenseScope;expenseCategory='all';showAllExpenses=false;renderExpenseDetails(analyzeMonth(state.bookings,selectedMonth,{spendingOnly:moneyView==='spending'}))}));
   $('explore-search').addEventListener('input',()=>{showAllExpenses=false;renderExpenseDetails(analyzeMonth(state.bookings,selectedMonth,{spendingOnly:moneyView==='spending'}))});
   $('explore-more').addEventListener('click',()=>{showAllExpenses=true;renderExpenseDetails(analyzeMonth(state.bookings,selectedMonth,{spendingOnly:moneyView==='spending'}))});
-  $('edit-month-bookings').addEventListener('click',()=>{view('bookings');$('booking-month').value=selectedMonth;$('booking-type').value='expense';$('booking-category').value='all';$('booking-search').value='';page=1;renderBookings()});
+  $('edit-month-bookings').addEventListener('click',()=>{view('bookings');resetBookingFilters('all');$('booking-month').value=selectedMonth;$('booking-type').value='expense';$('booking-category').value='all';$('booking-search').value='';page=1;renderBookings()});
   $('split-month').addEventListener('change',e=>{splitMonth=e.target.value;renderIncomeControls();renderSplit(totals())});
   for(const [id,person] of [['income-joern','joern'],['income-bettina','bettina']])$(id).addEventListener('input',e=>{if(!splitMonth)return;state.incomes[splitMonth]??={};state.incomes[splitMonth][person]=e.target.value===''?null:Number(e.target.value);save();renderSplit(totals());renderIncomeHistory();forecastUI?.render()});
   $('cost-basis').addEventListener('change',e=>{state.basis=e.target.value;save();renderAll(false)});
@@ -938,7 +1118,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   $('split-close').addEventListener('click',()=>$('split-dialog').close());$('split-cancel').addEventListener('click',()=>$('split-dialog').close());$('split-add').addEventListener('click',()=>{$('split-editor').append(splitLine({category:state.bookings[splitIndex]?.category||'Sonstiges',amount:'',kind:'expense'}));checkSplit()});
   $('split-reset').addEventListener('click',()=>{const b=state.bookings[splitIndex];if(!b||hasRelations(b))return;delete b.splits;save();$('split-dialog').close();renderAll();showToast('Aufteilung aufgehoben')});
   $('split-save').addEventListener('click',()=>{if(!checkSplit())return;const b=state.bookings[splitIndex];b.splits=[...$('split-editor').children].map(row=>({category:row.children[0].value,amount:Number(row.children[1].value),kind:row.children[2].value,fixed:row.children[3].value}));b.reviewed=true;normalizeCategories();save();$('split-dialog').close();renderAll();showToast('Teilbuchungen gespeichert')});
-  for(const id of ['booking-search','booking-month','booking-type','booking-category','review-only'])$(id).addEventListener(id==='booking-search'?'input':'change',()=>{page=1;renderBookings()});$('page-prev').addEventListener('click',()=>{page--;renderBookings()});$('page-next').addEventListener('click',()=>{page++;renderBookings()});
+  for(const id of ['booking-search','booking-month','booking-type','booking-category','review-only','other-only','booking-order'])$(id).addEventListener(id==='booking-search'?'input':'change',()=>{page=1;renderBookings()});$('page-prev').addEventListener('click',()=>{page--;renderBookings()});$('page-next').addEventListener('click',()=>{page++;renderBookings()});
   $('export-json').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:1,...state},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Haushalt_Sicherung_2026.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Sicherung heruntergeladen')});
   $('import-json').addEventListener('click',()=>$('json-file').click());
   $('json-file').addEventListener('change',async e=>{
@@ -952,19 +1132,33 @@ function compareToTypical(bookings,key,spendingOnly=false){
       $('cost-basis').value=state.basis;save();page=1;renderAll();showToast('Sicherung geladen');
     }catch(err){showToast('Sicherung konnte nicht geladen werden: '+err.message)}finally{e.target.value=''}
   });
-  contractsUI=createContractsUI({getState:()=>state,getAccount:()=>source.account,save,renderAll,openView:view});
-  function openTodayBookings(reviewOnly){
-    view('bookings');
+  contractsUI=createContractsUI({getState:()=>state,getAccount:()=>source.account,save,renderAll});
+  function resetBookingFilters(scope){
     renderBookingFilters();
+    toggleFilters.setAttribute('aria-expanded','false');
     $('booking-search').value='';
     for(const id of ['booking-month','booking-category','booking-type'])$(id).value='all';
-    $('review-only').checked=reviewOnly;
+    $('review-only').checked=scope==='review';
+    $('other-only').checked=scope==='other';
+    $('booking-order').value='recent';
+    bulkMode=false;
     page=1;
+  }
+  function openTodayBookings(scope){
+    view('bookings');
+    resetBookingFilters(scope);
     renderBookings();
   }
   function showToday(report,openBudget){
     renderToday(report,state,{
-      openBudget,view,openTodayBookings,previewClassification,
+      openBudget,view,openTodayBookings,bankNotice,
+      openContract:name=>{
+        view('contracts');
+        $('contract-search').value=name;
+        $('contract-filter').value='attention';
+        contractsUI.render();
+        $('contract-list').scrollIntoView({block:'start'});
+      },
       openBooking:index=>contractsUI.openBooking(index),
       editIncome:()=>{
         $('today-history').open=true;

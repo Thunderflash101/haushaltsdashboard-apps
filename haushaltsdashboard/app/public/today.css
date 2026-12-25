@@ -40,7 +40,6 @@ button.today-row b::after{content:" ›";color:var(--link)}
 .today-row progress{grid-column:1/-1}
 #today-calculation .today-row{color:white;border-color:#ffffff30}
 #today-limits{grid-row:2/4;grid-column:2}
-#contracts-overview-notice{overflow-wrap:anywhere}
 .sidebar{overflow-y:auto}
 @media(min-width:741px) and (max-width:950px){
   .today-grid{grid-template-columns:minmax(0,1fr)}

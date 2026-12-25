@@ -1,3 +1,4 @@
+import {collectNotices,renderNotices} from './notices.mjs';
 import {addDays,isoDate} from './forecast.mjs';
 
 const $=id=>document.getElementById(id);
@@ -10,6 +11,11 @@ const syncTime=new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'sho
 export function setupNavigation(view){
   $('today-history').open=!matchMedia('(max-width:740px)').matches;
   const dialog=$('more-dialog');
+  const mobile=matchMedia('(max-width:740px)');
+  const theme=$('theme-mode').closest('label');
+  const positionTheme=()=>document.querySelector(mobile.matches?'.more-items':'.top-tools').append(theme);
+  positionTheme();
+  mobile.addEventListener('change',positionTheme);
   $('more-open').onclick=()=>dialog.showModal();
   $('more-close').onclick=()=>dialog.close();
   for(const button of document.querySelectorAll('.nav [data-view]')){
@@ -112,7 +118,7 @@ function renderLimits(limits,openBudget,go){
 
 export function renderToday(report,state,actions){
   const {budget:m,today}=report;
-  const {view,openBudget,openTodayBookings,openBooking,previewClassification}=actions;
+  const {view,openBudget,openTodayBookings,openBooking,bankNotice}=actions;
   const go=id=>{
     view('forecast');
     const target=$(id);
@@ -130,23 +136,17 @@ export function renderToday(report,state,actions){
     .filter(r=>r.source==='budget').sort((a,b)=>b.over-a.over||a.remaining/a.target-b.remaining/b.target);
   renderLimits(limits,openBudget,go);
 
-  const alerts=$('today-alerts');
-  alerts.replaceChildren();
-  const over=limits.filter(r=>r.over>0);
-  if(over.length){
-    const first=over[0];
-    alerts.append(row(first.category,over.length>1?over.length+' Budgets über Plan':'Über dem Monatslimit',
-      eur(first.over),()=>openBudget(first.category),true));
-  }
-  const reviews=state.bookings.filter(b=>b.reviewReason&&!b.reviewed).length;
-  const other=state.bookings.filter(b=>(!b.category||b.category==='Sonstiges')&&!b.splits?.length&&!b.refund).length;
-  if(reviews)alerts.append(row('Buchungen prüfen','Alle Monate',String(reviews),()=>openTodayBookings(true)));
-  if(other)alerts.append(row('Sonstiges zuordnen','Alle Monate',String(other),previewClassification));
-  if(m.contributionOpen>0)alerts.append(row('Kostenbeteiligung','Von '+(state.people?.second||'Person 2')+' noch offen',
-    eur(m.contributionOpen),()=>go('month-room-contribution')));
-  if(report.available<0)alerts.append(row('Konto prüfen','Fehlbetrag bis '+date(report.freeUntil),eur(report.available),()=>go('forecast-free'),true));
-  if(!alerts.children.length&&$('contracts-overview-notice').hidden)
-    alerts.append(row('Keine offenen Hinweise','Buchungen und Budgets im Blick','Analyse',()=>view('monthly')));
+  const notices=collectNotices(report,state,limits,bankNotice);
+  renderNotices(notices,({target,key})=>{
+    switch(target){
+      case 'forecast': return go(key);
+      case 'budget': return openBudget(key);
+      case 'bookings': return openTodayBookings(key);
+      case 'bank': return location.assign('./#'+key);
+      case 'contract': return actions.openContract(key);
+      case 'income': view('overview');return actions.editIncome();
+    }
+  },row);
 
   const recent=$('today-bookings');
   recent.replaceChildren();
@@ -163,5 +163,5 @@ export function renderToday(report,state,actions){
     recent.append(row(b.payee||b.purpose||'Buchung',b.date+' · '+(b.splits?.length?'Aufgeteilt':b.category||'Sonstiges'),
       eur(b.amount),()=>openBooking(index)));
   }
-  recent.append(row('Alle Buchungen','',String(state.bookings.length),()=>openTodayBookings(false)));
+  recent.append(row('Alle Buchungen','',String(state.bookings.length),()=>openTodayBookings('all')));
 }
