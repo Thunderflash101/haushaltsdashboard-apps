@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.19.0
+
+- Unter **Heute → Konto & Termine** und **Analyse** gibt es einen Monatsbericht mit Kontoveränderung, Konsum nach Erstattungen und Budgetübersicht.
+- Der Bericht zeigt, in welchen Kategorien sich die Ausgaben gegenüber dem Vormonat am stärksten verändert haben. Beim laufenden Monat vergleicht er den Zeitraum bis zum letzten erfassten Buchungstag.
+- Über **Drucken / PDF** oder **CSV für Excel** kannst du die Zusammenfassung lokal speichern. Die App verschickt keine Berichte und benötigt keine neuen Berechtigungen.
+
 ## 0.18.0
 
 - **Vermögen** zeigt Guthaben, Depots, Immobilien, sonstige Werte und offene Kredite. Die Startseite **Heute** zeigt das Nettovermögen unter **Konto & Termine**.

@@ -6,7 +6,10 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.18.0** zeigt das [Nettovermögen im Verlauf](haushaltsdashboard/DOCS.md#vermögen-ab-0180).
+**Version 0.19.0** bringt [Monatsberichte](haushaltsdashboard/DOCS.md#monatsberichte-ab-0190)
+mit Vormonatsvergleich, Kategoriebudgets, Druckansicht und CSV-Export.
+
+Seit Version 0.18.0 zeigt das Dashboard das [Nettovermögen im Verlauf](haushaltsdashboard/DOCS.md#vermögen-ab-0180).
 Du kannst Guthaben, Depots, Immobilien und Restschulden ergänzen und mit
 dem Haushaltskonto aus der Planung verrechnen.
 

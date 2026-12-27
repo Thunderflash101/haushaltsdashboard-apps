@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="payments.css">
   <link rel="stylesheet" href="prices.css">
   <link rel="stylesheet" href="wealth.css">
+  <link rel="stylesheet" href="report.css">
 </head>
 <body>
 <div class="shell">
@@ -66,7 +67,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.18.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.19.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -124,7 +125,7 @@
           <div class="section-row large-heading"><h2>Größte Ausgaben · 30 Tage</h2><button class="btn small" id="today-simulate">Kauf prüfen</button></div>
           <div id="large-preview"></div>
         </article>
-        <article class="card panel" id="today-account"><h2>Konto &amp; Termine</h2><div id="today-balance"></div><p id="plan-reach" class="note"></p>
+        <article class="card panel" id="today-account"><div class="section-row"><h2>Konto &amp; Termine</h2><button class="btn small" id="report-today" aria-haspopup="dialog">Monatsbericht</button></div><div id="today-balance"></div><p id="plan-reach" class="note"></p>
           <button type="button" class="today-row" id="wealth-open"><span>Nettovermögen</span><b id="wealth-preview"></b></button></article>
         <article class="card panel" id="today-limits"><h2>Kategoriebudgets</h2><div id="today-budgets"></div></article>
         <article class="card panel" id="today-recent"><h2>Letzte Buchungen</h2><div id="today-bookings"></div></article>
@@ -214,7 +215,7 @@
     </section>
 
     <section id="monthly" class="view" aria-label="Monatsübersicht">
-      <div class="view-toggle"><div class="tab-switch" role="group" aria-label="Ausgabenansicht"><button data-money-view="cash" class="active">Kontoabgänge</button><button data-money-view="spending">Konsumausgaben</button></div><span class="quiet" id="money-view-note"></span></div>
+      <div class="view-toggle"><div class="tab-switch" role="group" aria-label="Ausgabenansicht"><button data-money-view="cash" class="active">Kontoabgänge</button><button data-money-view="spending">Konsumausgaben</button></div><button class="btn small" id="report-open" aria-haspopup="dialog">Monatsbericht</button><span class="quiet" id="money-view-note"></span></div>
       <article class="card panel explorer-head">
         <div class="section-row"><div><p class="eyebrow">Monat im Detail</p><h2>Wohin ging das Geld?</h2><p class="sub">Alle Beträge stammen aus den tatsächlichen Kontobuchungen.</p></div><div class="month-controls"><button class="btn small" id="month-prev" aria-label="Vorheriger Monat">‹</button><select id="explore-month" aria-label="Monat auswählen"></select><button class="btn small" id="month-next" aria-label="Nächster Monat">›</button></div></div>
         <div class="month-metrics"><div><span id="expense-label">Kontoabgänge</span><strong id="explore-expense">–</strong></div><div><span>Gebuchte Fixkosten</span><strong id="explore-fixed">–</strong></div><div><span>Flexible Ausgaben</span><strong id="explore-variable">–</strong></div><div><span id="month-income-label">Einnahmen / Kontosaldo</span><strong id="explore-income">–</strong><small id="explore-balance">–</small></div></div>
@@ -298,6 +299,17 @@
   </div>
   <div class="logo-footer"><button id="logo-save" class="btn primary" type="button">Speichern</button></div>
 </dialog>
+<dialog id="report-dialog" class="modal" aria-labelledby="report-title">
+  <div class="modal-head"><h2 id="report-title">Monatsbericht</h2><button class="iconbutton" id="report-close" aria-label="Schließen">×</button></div>
+  <div class="report-tools">
+    <select id="report-month" aria-label="Berichtsmonat"></select>
+    <button class="btn small" id="report-csv">CSV für Excel</button>
+    <button class="btn primary" id="report-print">Drucken / PDF</button>
+  </div>
+  <div id="report-scroll" tabindex="0"><div id="report-content"></div></div>
+  <div class="report-foot"><span>Für ein PDF im Druckdialog „Als PDF speichern“ wählen und Kopf- und Fußzeilen ausschalten.</span><button class="btn small" id="report-analysis">Zur Monatsanalyse →</button></div>
+</dialog>
+<div id="report-paper"></div>
 <dialog id="wealth-dialog" class="modal" aria-labelledby="wealth-title">
   <form id="wealth-form">
     <div class="modal-head"><h2 id="wealth-title">Position hinzufügen</h2><button class="iconbutton" type="button" id="wealth-close" aria-label="Schließen">×</button></div>
@@ -408,6 +420,7 @@ import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
 import {createContractsUI} from "./contracts-ui.mjs";
 import {START_CATEGORIES,matchingRule,suggestCategory,suggestFixedStatus,reviewReason,suggestUncategorized} from "./categorization.mjs";
+import {setupReport} from "./report-ui.mjs";
 import {setupWealth} from "./wealth-ui.mjs";
 import {validateWealth} from "./wealth.mjs";
 import {setupPrices} from "./prices-ui.mjs";
@@ -1295,6 +1308,10 @@ function compareToTypical(bookings,key,spendingOnly=false){
     booking:b=>{const index=state.bookings.indexOf(b);if(index>=0)contractsUI.openBooking(index)},
     contract:c=>contractsUI.open(c),fixed:openFixed,calendar:openCalendar,
     series:name=>{openTodayBookings('all');$('booking-search').value=name;renderBookings();$('series-open').click()}});
+  setupReport({getState:()=>state,selected:()=>selectedMonth,openAnalysis:key=>{
+    selectedMonth=key;moneyView='spending';expenseCategory='all';showAllExpenses=false;
+    renderExplorer();renderFixedReconcile();view('monthly');
+  }});
   const updateWealth=setupWealth({getState:()=>state,save,view});
   function showToday(report,openBudget){
     updateWealth(report);

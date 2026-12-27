@@ -589,6 +589,51 @@ für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
   die vorherige Möglichkeit. Für Importe, Aufteilungen und Verknüpfungen
   gelten weiterhin die jeweiligen eigenen Korrekturwege.
 
+## Monatsberichte ab 0.19.0
+
+Unter **Heute → Konto & Termine → Monatsbericht** öffnet sich der Vormonat,
+sofern dafür Buchungen vorliegen. Andernfalls startet der Bericht mit dem
+neuesten verfügbaren Monat. In **Analyse → Monatsbericht** übernimmt er den
+ausgewählten Monat, sofern es dafür bereits Buchungen gibt. Du kannst im
+Bericht den Monat wechseln. **Zur Monatsanalyse** öffnet die Konsumansicht
+für den gewählten Monat.
+
+### Zahlen im Bericht
+
+- **Kontoveränderung** ist die Differenz zwischen allen Ein- und Ausgängen
+  im Berichtsmonat. Der Kontostand zu Monatsbeginn ist darin nicht enthalten.
+- **Konsum** berücksichtigt Teilbuchungen und zieht zugeordnete Erstattungen
+  im Monat des Geldeingangs ab. Geldanlagen und Umbuchungen stehen separat
+  unter **Kontobewegungen**. Die Fixkosten umfassen auch mögliche Fixkosten.
+- **Vormonatsvergleich** zeigt für vergangene Monate die erfassten Werte
+  beider Kalendermonate. Im laufenden Monat reicht der Vergleich bis zum
+  letzten erfassten Buchungstag, maximal bis heute. Fehlen im passenden
+  Zeitraum des Vormonats Buchungen, entfällt der Vergleich.
+- **Kategoriebudgets** verwenden wie die Monatsanalyse die eingerichteten
+  Limits einschließlich verfügbarer Überträge. Negative Restbeträge zeigen
+  Überschreitungen. Ohne eingerichtete Limits entfällt der Abschnitt.
+
+Maßgeblich sind die im Dashboard vorhandenen Buchungen. Geplante Zahlungen,
+zukünftige Umsätze und noch nicht übernommene Überschneidungen des Bankimports
+fließen nicht ein. Bereits übernommene Buchungen mit Prüfhinweis zählen mit.
+Ein vergangener Monat kann unvollständig sein. Prüfe deshalb das Datum der
+letzten Buchung. Spätere Änderungen, etwa an Kategorien oder Budgetlimits,
+können einen erneut geöffneten Bericht verändern.
+
+### Drucken und exportieren
+
+**Drucken / PDF** öffnet den Druckdialog des Browsers. Für eine lokale Kopie
+„Als PDF speichern“ wählen. Schalte Kopf- und Fußzeilen aus, damit der Browser
+keine interne Home-Assistant-Adresse ergänzt. Falls die Companion App keine
+Druckfunktion anbietet, öffne das Dashboard im Browser.
+
+**CSV für Excel** lädt eine UTF-8-Datei mit Semikolon als Trennzeichen und
+Dezimalkomma herunter. Beide Ausgaben enthalten Beträge und Kategorien,
+einschließlich selbst vergebener Kategorienamen. Einzelne Zahlungspartner,
+Verwendungszwecke und Kontonummern werden nicht als Felder exportiert.
+Bewahre die Dateien geschützt auf. Der Bericht wird im Browser erstellt.
+Es gibt keinen automatischen Versand.
+
 ## Vermögen ab 0.18.0
 
 Öffne **Heute → Konto & Termine → Nettovermögen**. Auf dem Handy findest du

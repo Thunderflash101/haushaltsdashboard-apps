@@ -48,6 +48,7 @@ jobs:
           node tests/prices-browser.mjs
           node tests/notifications-browser.mjs
           node tests/wealth-browser.mjs
+          node tests/report-browser.mjs
       - name: Browser screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
