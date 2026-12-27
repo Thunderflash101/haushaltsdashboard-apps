@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.21.0
+
+- **Budgets** zeigt Monatsbalken für den Gesamtkonsum und jede Kategorie. Die Farben und der Eurobetrag zeigen, wie weit der gewählte Monat über oder unter dem Durchschnitt der sichtbaren Vormonate liegt.
+- Der laufende Monat erhält zusätzlich einen Vergleich bis zum gleichen Buchungstag. Der gewählte Monat und Monate ohne Daten zählen nicht zum Durchschnitt.
+- In den Kategoriedetails öffnet ein Tipp auf einen Balken die Buchungen des Monats. Zur Auswahl stehen 3, 6 und 12 Monate, voreingestellt sind 6 Monate.
+
 ## 0.20.0
 
 - Neuer Menüpunkt **Budgets** direkt neben **Heute** auf dem Handy und in der Seitenleiste. Die Übersicht zeigt alle Kategorien, auch ohne eingetragenes Limit oder ohne Ausgaben im gewählten Monat.

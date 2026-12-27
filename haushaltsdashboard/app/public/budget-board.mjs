@@ -1,5 +1,5 @@
 import {berlinToday,bookingParts,cents,flowKind,inflowKind,monthKey,shiftMonth} from './finance.mjs';
-import {isoDate} from './forecast.mjs';
+import {daysInMonth,isoDate} from './forecast.mjs';
 import {budgetTimeline} from './planning.mjs';
 
 export const types={expense:'Ausgaben',investment:'Geldanlagen',transfer:'Umbuchungen',income:'Einnahmen'};
@@ -12,6 +12,17 @@ export function budgetMonths(bookings,today=berlinToday()){
     if(valid(key)&&isoDate(b)<=today)keys.add(key);
   }
   return [...keys].sort().reverse();
+}
+
+// The selected month never influences its own baseline. A missing statement
+// is different from zero spending in a month with other transactions.
+function comparison(cells,throughDay){
+  const prior=cells.slice(1).filter(c=>c.spent!==null);
+  const mean=field=>prior.length?Math.round(prior.reduce((sum,c)=>sum+c[field],0)/prior.length):null;
+  const average=mean('spent');
+  const sameDayAverage=throughDay?mean('toDate'):null;
+  for(const c of cells)c.delta=c.spent===null||average===null?null:c.spent-average;
+  return {average,sameDayAverage};
 }
 
 // All figures in cents. Keep income, investments and transfers separate from spending,
@@ -31,11 +42,13 @@ export function budgetBoard(state,end,length,today=berlinToday()){
     return rows.get(key);
   }
   const inRange=new Set(months);
+  let throughDay=0;
   for(const b of state.bookings){
     const key=monthKey(b.date);
     if(!valid(key)||isoDate(b)>today)continue;
     const include=inRange.has(key);
     if(include)present.add(key);
+    if(key===current&&end===current)throughDay=Math.max(throughDay,Number(b.date.slice(0,2)));
     function add(kind,name,value){
       const row=ensure(kind,name||'Sonstiges');
       if(!include)return;
@@ -57,19 +70,27 @@ export function budgetBoard(state,end,length,today=berlinToday()){
     ...(state.contracts||[]).map(x=>x.category),...(state.rules||[]).map(x=>x?.category),'Lebensmittel','Mobilität - Tanken','Sonstiges']){
     if(typeof name==='string'&&name.trim()&&!names.has(name))ensure(name==='Gehalt'?'income':flowKind(name),name);
   }
+  if(throughDay===daysInMonth(end))throughDay=0;
+  const consumption=months.map(key=>({key,spent:present.has(key)?0:null,toDate:0}));
   const plans=budgetTimeline(state,months,current);
   const totals={spent:0,limit:0,covered:0,over:0,planned:0};
   for(const row of rows.values()){
     const configured=row.kind==='expense'&&Object.hasOwn(state.budgets||{},row.name)?Number(state.budgets[row.name]):0;
-    row.cells=months.map(key=>{
+    row.cells=months.map((key,i)=>{
       const plan=plans.get(key).get(row.name);
       const carry=cents(plan?.carry||0);
       const limit=configured>0?cents(plan?.base??configured)+carry:null;
       const spent=present.has(key)?row.values.get(key)||0:null;
-      return {key,spent,limit,carry,remaining:limit!==null&&spent!==null?limit-spent:null};
+      const toDate=throughDay?(row.entries.get(key)||[]).reduce((sum,{booking,value})=>
+        Number(booking.date.slice(0,2))<=throughDay?sum+value:sum,0):0;
+      if(row.kind==='expense'&&spent!==null){
+        consumption[i].spent+=spent;
+        consumption[i].toDate+=toDate;
+      }
+      return {key,spent,toDate,limit,carry,remaining:limit!==null&&spent!==null?limit-spent:null};
     });
     row.current=row.cells[0];
-    row.average=present.size?Math.round(row.cells.reduce((sum,c)=>sum+(c.spent??0),0)/present.size):null;
+    Object.assign(row,comparison(row.cells,throughDay));
     const {spent,limit,remaining}=row.current;
     if(row.kind==='expense')totals.spent+=spent??0;
     if(limit!=null){
@@ -82,5 +103,6 @@ export function budgetBoard(state,end,length,today=berlinToday()){
   const sorted=[...rows.values()].sort((a,b)=>Number(b.current.limit!==null)-Number(a.current.limit!==null)||
     Number(b.current.remaining<0)-Number(a.current.remaining<0)||
     Number(b.entries.size>0)-Number(a.entries.size>0)||Math.abs(b.current.spent)-Math.abs(a.current.spent)||a.name.localeCompare(b.name,'de'));
-  return {months,present,rows:sorted,totals};
+  return {months,present,rows:sorted,totals,throughDay,priorCount:present.size-Number(present.has(end)),
+    consumption:{cells:consumption,current:consumption[0],...comparison(consumption,throughDay)}};
 }

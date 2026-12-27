@@ -69,7 +69,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.20.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.21.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -168,15 +168,16 @@
         <div>Monatsbudget<strong id="bb-limit"></strong><small id="bb-limit-note"></small></div>
         <div>Ist mit Limit<strong id="bb-covered"></strong><small>Gebucht</small></div>
         <div>Restbudget<strong id="bb-rest"></strong><small>Nur mit Limit</small></div>
-        <p id="bb-consumption"></p>
+        <div id="bb-consumption"></div>
       </div>
       <article class="card bb-card">
         <div class="bb-tools">
           <input type="search" id="bb-search" placeholder="Kategorie suchen" aria-label="Kategorie suchen">
           <select id="bb-filter" aria-label="Kategorien filtern"><option value="all">Alle Kategorien</option><option value="planned">Mit Budget</option><option value="over">Über Budget</option><option value="unplanned">Ohne Budget</option></select>
-          <select id="bb-period" aria-label="Vergleichszeitraum"><option value="3">3 Monate</option><option value="6">6 Monate</option><option value="12">12 Monate</option></select>
+          <select id="bb-period" aria-label="Vergleichszeitraum"><option value="3">3 Monate</option><option value="6" selected>6 Monate</option><option value="12">12 Monate</option></select>
         </div>
         <p id="bb-status" role="status"></p>
+        <div id="bb-legend"></div>
         <div id="bb-list"></div>
         <p class="bb-note" id="bb-explain"></p>
       </article>
@@ -335,6 +336,7 @@
   <div class="bb-content">
     <select id="bb-detail-month" aria-label="Monat der Buchungen"></select>
     <div id="bb-metrics"></div>
+    <div id="bb-chart"></div>
     <p id="bb-detail-note" class="bb-note"></p>
     <button class="btn small" id="bb-edit">Monatslimit bearbeiten</button>
     <h3 id="bb-transactions-title">Buchungen</h3>

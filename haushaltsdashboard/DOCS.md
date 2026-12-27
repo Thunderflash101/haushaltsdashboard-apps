@@ -623,10 +623,33 @@ Tippe auf einen Betrag oder im Monatsstand auf die Kategorie, um die Buchungen
 anzusehen. In den Details kannst du den Monat wechseln und über die einzelne
 Buchung deren Bearbeitung öffnen.
 
-Der Durchschnitt bezieht sich auf Monate im Zeitraum, für die Buchungen
-vorliegen. Ein Monat ohne Daten erscheint als Strich und bleibt aus dem
-Durchschnitt heraus. Gibt es Buchungen, aber keine in einer bestimmten
-Kategorie, zählt diese Kategorie mit 0 €. Der laufende Monat ist vorläufig.
+### Monatsbalken ab 0.21.0
+
+Unter **Budgets → Monatsstand** siehst du die Balken für den Gesamtkonsum
+und für jede Kategorie. Standardmäßig erscheinen sechs Monate. Links steht
+der älteste Monat, rechts der gewählte Monat. Tippe auf die Kategorie, um das
+Diagramm zu vergrößern. Ein Tipp auf einen Balken zeigt den genauen Betrag
+und die Buchungen des Monats. Die Vergleichslinie bleibt dabei an derselben
+Stelle. Um den gesamten Zeitraum zu verschieben, wechsle den Monat oben
+in der Übersicht.
+
+Die gestrichelte Linie zeigt den Durchschnitt der sichtbaren **Vormonate**.
+Bei sechs Monaten sind das bis zu fünf Vormonate. Monate ohne Buchungsdaten
+erscheinen als Strich und bleiben aus der Rechnung heraus. Gibt es Buchungen,
+aber keine in einer bestimmten Kategorie, zählt diese Kategorie mit 0 €.
+Ohne Vormonatsdaten bleibt der Vergleich offen.
+
+Türkis bedeutet unter dem Durchschnitt, Orange darüber und Blau genau im
+Durchschnitt. Der Betrag neben den Balken zeigt die Differenz in Euro.
+Die Einhaltung des Budgets wird separat ausgewiesen. Du kannst beispielsweise
+über dem Durchschnitt liegen und noch Budget übrig haben.
+
+Der rechte Balken des laufenden Monats zeigt nur die bisherigen Buchungen.
+Für den Gesamtkonsum und in den Kategoriedetails gibt es zusätzlich einen
+Vergleich bis zum letzten erfassten Buchungstag. Ist das etwa der 12., zählen
+dafür in den Vormonaten nur Buchungen vom 1. bis zum 12.
+
+### Budget bearbeiten
 
 Über **Monatslimit festlegen** oder **Monatslimit bearbeiten** erreichst du
 die bestehende Budgetverwaltung. Ein Limit gilt für die gesamte Kategorie.

@@ -53,6 +53,8 @@ try{
       {date:'15.01.2024',amount:-23,category:'Alte Kategorie',payee:'Test',purpose:'Test',fixed:'Ja'}
     ]
   });
+  // Food spending can be below the monthly average but ahead of the same-day average.
+  db.state.bookings.find(b=>b.category==='Lebensmittel'&&b.date==='08.06.2026').date='15.06.2026';
   await request(db);
   await page.goto(origin+'/dashboard.html');
   await $('[data-view=budgets]').click();
@@ -64,6 +66,13 @@ try{
   assert.match(await $('#bb-rest').innerText(),/232,42/);
   assert.match(await $('#bb-covered').innerText(),/777,58/);
   assert.match(await $('#bb-consumption').innerText(),/1\.848,57/);
+  const food=row('Lebensmittel');
+  assert.equal(await food.locator('.bb-column').count(),6);
+  assert.equal(await food.locator('.bb-column.bb-above').count(),2);
+  assert.equal(await food.locator('.bb-column.bb-below').count(),4);
+  assert.match(await food.locator('.bb-diff').innerText(),/28,10.*unter Ø/);
+  assert.match(await row('Essen gehen').locator('.bb-diff').innerText(),/35,80.*über Ø/);
+  assert.match(await $('#bb-consumption').innerText(),/803,57.*über Ø.*Bis zum 8\./s);
   const screenshot=async(name)=>page.screenshot({path:'test-results/board-'+name+'.png'});
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'width '+page.viewportSize().width);
   await page.setViewportSize({width:1440,height:1010});
@@ -73,15 +82,25 @@ try{
   await screenshot('history');
   const foodHistory=$('.bb-scroll tbody tr').filter({hasText:'Lebensmittel'}).first();
   assert.equal(await foodHistory.locator('td button').count(),6);
+  assert.equal(await foodHistory.locator('.bb-column').count(),6);
   await foodHistory.locator('td button').nth(1).click();
   assert.equal(await $('#bb-detail-month').inputValue(),'2026-10');
   assert.match(await $('#bb-transactions').innerText(),/Lidl.*462,00/s);
+  assert.match(await $('#bb-chart .bb-diff').innerText(),/49,40.*über Ø/);
+  await $('#bb-chart .bb-column').last().click();
+  assert.equal(await $('#bb-detail-month').inputValue(),'2026-11');
+  assert.match(await $('#bb-chart').innerText(),/28,10.*unter Ø.*Bis zum 8\..*339,00.*45,50.*mehr/s);
+  assert.match(await $('#bb-transactions').innerText(),/384,50/);
+  assert.ok(await $('#bb-chart .bb-column').last().evaluate(n=>n===document.activeElement));
+  await screenshot('detail-desktop');
   await $('#bb-close').click();
   await $('#bb-period').selectOption('12');
   assert.equal(await foodHistory.locator('td button').count(),12);
   await $('#bb-current').click();
   await $('#bb-month').selectOption('2024-01');
   assert.match(await row('Alte Kategorie').innerText(),/23,00/);
+  assert.match(await row('Alte Kategorie').locator('.bb-diff').innerText(),/Kein Vergleich/);
+  assert.equal(await row('Alte Kategorie').locator('.bb-missing').count(),11);
   await $('#bb-now').click();
   await $('#bb-filter').selectOption('over');
   assert.equal(await $('.bb-item').count(),1);
@@ -89,6 +108,24 @@ try{
   await $('#bb-search').fill('tanken');
   assert.equal(await $('.bb-item').count(),1);
   await $('#bb-search').fill('');
+  await page.setViewportSize({width:320,height:820});
+  await food.click();
+  assert.equal(await $('#bb-chart .bb-column').count(),12);
+  assert.equal(await $('#bb-chart .bb-missing').count(),6);
+  assert.ok(await $('.bb-content').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+  assert.ok(await $('#bb-chart .bb-caption').evaluateAll(nodes=>nodes.every((n,i)=>{
+    const rect=n.getBoundingClientRect();
+    return rect.height-parseFloat(getComputedStyle(n).borderBottomWidth)<=16&&(!i||nodes[i-1].getBoundingClientRect().right<=rect.left);
+  })));
+  await screenshot('detail-12');
+  await $('#bb-close').click();
+  await $('#bb-period').selectOption('6');
+  await page.setViewportSize({width:390,height:900});
+  await screenshot('mobile-six');
+  await food.click();
+  assert.match(await $('#bb-chart .bb-amount').last().innerText(),/384,50/);
+  await screenshot('detail-six');
+  await $('#bb-close').click();
   await $('#bb-period').selectOption('3');
   await page.emulateMedia({colorScheme:'dark'});
   for(const width of [768,390,360,320]){
@@ -103,6 +140,8 @@ try{
   await page.setViewportSize({width:390,height:900});
   await row('Lebensmittel').click();
   await screenshot('detail');
+  assert.equal(await $('#bb-chart .bb-column').count(),3);
+  assert.match(await $('#bb-chart').innerText(),/60,50.*unter Ø/);
   await $('#bb-detail-month').selectOption('2024-01');
   assert.match(await $('#bb-transactions').innerText(),/Keine Buchungen/);
   await $('#bb-detail-month').selectOption('2026-11');

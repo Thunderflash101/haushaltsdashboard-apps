@@ -20,7 +20,8 @@ test('all booked months are reachable regardless of the planning horizon, with c
     assert.equal(view.totals.spent,1200);
     assert.equal(get(view,'Archiv').current.spent,0);
     assert.equal(get(view,'Kino').cells[1].spent,null);
-    assert.equal(get(view,'Kino').average,1200);
+    assert.equal(get(view,'Kino').average,null);
+    assert.equal(get(view,'Kino').current.delta,null);
   }
   assert.equal(get(budgetBoard({bookings},'2021-02',3,today),'Archiv').current.spent,500);
   assert.throws(()=>budgetBoard({bookings},'2027-01',6,today));
@@ -31,7 +32,9 @@ test('a category without activity is zero in a month with data, missing months a
   const model=budgetBoard({bookings},key,3,today);
   const row=get(model,'Freizeit');
   assert.deepEqual(row.cells.map(c=>c.spent),[0,null,1500]);
-  assert.equal(row.average,750);
+  assert.equal(row.average,1500);
+  assert.equal(row.current.delta,-1500);
+  assert.equal(row.cells[1].delta,null);
   const empty=budgetBoard({bookings:[],budgets:{Auto:50}},key,3,today);
   assert.equal(get(empty,'Auto').average,null);
   assert.equal(get(empty,'Auto').current.remaining,null);
@@ -94,5 +97,45 @@ test('refund surplus is shown as a negative expense, not revenue',()=>{
   const row=get(budgetBoard({bookings,budgets:{Kleidung:50}},key,3,today),'Kleidung');
   assert.equal(row.current.spent,-2000);
   assert.equal(row.current.remaining,7000);
-  assert.equal(row.average,0);
+  assert.equal(row.average,2000);
+  assert.equal(row.current.delta,-4000);
+});
+
+test('monthly bars compare against the available prior months, excluding the selected month and future bookings',()=>{
+  const bookings=[b('01.10.2026',-100,'Markt'),b('01.11.2026',-60,'Markt'),
+    b('18.11.2026',-100,'Markt'),b('08.12.2026',-110,'Markt'),b('10.12.2026',-25,'Kino'),
+    b('19.12.2026',-50,'ETFs',{flowType:'investment'}),b('25.12.2026',-20,'Kino')];
+  const view=budgetBoard({bookings,budgets:{Markt:90}},key,3,today);
+  const market=get(view,'Markt');
+  assert.equal(view.priorCount,2);
+  assert.equal(market.average,13000);
+  assert.deepEqual(market.cells.map(c=>c.delta),[-2000,3000,-3000]);
+  assert.equal(market.current.remaining,-2000); // over limit but below average
+  assert.equal(view.consumption.average,13000);
+  assert.equal(view.consumption.current.delta,500);
+  assert.equal(view.consumption.current.spent,view.totals.spent);
+  assert.equal(get(view,'Kino').average,0);
+  assert.equal(get(view,'Kino').current.delta,2500);
+  const past=budgetBoard({bookings},'2026-11',3,today);
+  assert.equal(past.priorCount,1);
+  assert.equal(past.consumption.average,10000);
+  assert.equal(past.consumption.sameDayAverage,null);
+  assert.equal(get(past,'Markt').cells[1].delta,0);
+});
+
+test('same-day comparison uses the latest actual booking day, with refunds and gaps across years',()=>{
+  const bookings=[b('01.11.2025',-80,'Markt'),b('09.11.2025',-100,'Markt'),
+    b('07.11.2025',10,'Retoure',{flowType:'refund',refund:{allocations:[{category:'Markt',kind:'expense',amount:10}]}}),
+    b('03.01.2026',-80,'Markt'),b('08.01.2026',200,'Gehalt'),b('18.01.2026',-900,'Markt')];
+  const view=budgetBoard({bookings},'2026-01',3,'2026-01-15');
+  const row=get(view,'Markt');
+  assert.equal(view.throughDay,8);
+  assert.equal(row.average,17000);
+  assert.equal(row.sameDayAverage,7000);
+  assert.equal(view.consumption.sameDayAverage,7000);
+  assert.equal(view.consumption.current.spent,8000);
+  assert.equal(row.current.delta,-9000);
+  const missing=budgetBoard({bookings},'2026-02',3,'2026-02-15');
+  assert.equal(missing.consumption.current.delta,null);
+  assert.equal(missing.consumption.sameDayAverage,null);
 });
