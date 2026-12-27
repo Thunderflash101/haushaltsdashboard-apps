@@ -1,0 +1,115 @@
+.plan-identity{display:flex;align-items:center;gap:11px;min-width:0;text-align:left;overflow-wrap:anywhere}
+.plan-identity>:not(img){min-width:0}
+.plan-identity .booking-icon{--icon-size:36px}
+#fixed-rows .plan-identity{min-width:150px;max-width:280px;white-space:normal}
+#contract-list .section-row:has(.plan-identity){flex-wrap:wrap;gap:8px}
+#contract-list .plan-identity{flex:1 1 155px}
+#contract-list .plan-identity h3,#contract-list .plan-identity p{margin:0}
+#contract-list .plan-identity p{margin-top:3px}
+#fixed .today-row.with-icon progress,#goal-preview .today-row.with-icon progress{grid-column:2/-1}
+#budgets,#bb-dialog{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bb-controls,.bb-month,.bb-switch,.bb-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bb-controls{justify-content:space-between;margin-bottom:14px}
+#budgets :is(select,input),#bb-detail-month{min-width:0;border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--ink);background:var(--surface);font-size:14px}
+#budgets #bb-month{font-size:16px;font-weight:650}
+.bb-month .btn{height:42px}
+#bb-next,#bb-prev{font-size:22px;padding:0 12px;line-height:1}
+.bb-switch{border-radius:12px;padding:4px;background:var(--track);gap:2px}
+.bb-switch button{font-weight:650;color:var(--muted);background:none;border:0;border-radius:9px;padding:8px 16px;font-size:14px}
+.bb-switch button[aria-pressed=true]{color:var(--ink);background:var(--surface);box-shadow:0 1px 5px #14294318}
+.bb-summary{background:linear-gradient(112deg,#142943,#145558);color:#e1f7f2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:16px;padding:20px;margin-bottom:16px;gap:18px;font-size:14px}
+.bb-summary>div+div{padding-left:22px;border-left:1px solid #ffffff36}
+.bb-summary strong{display:block;color:white;font-size:clamp(20px,2.4vw,30px);letter-spacing:-.03em;line-height:1.35;margin:3px 0}
+#bb-rest{color:#a7f4e3}
+#bb-rest.bb-deficit{color:#ffb6a4}
+#bb-consumption{grid-column:1/-1;margin:0;padding-top:10px;border-top:1px solid #ffffff36;font-size:13px}
+.bb-summary small{font-size:12px;color:#c7e1e9}
+.bb-card{padding:18px 20px}
+.bb-tools input{flex:1}
+.bb-note,#bb-status,.bb-empty{color:var(--muted);font-size:13px;line-height:1.5;margin:12px 0}
+.bb-group{margin:16px 0 24px}
+.bb-group h3{margin:0;font-size:15px}
+.bb-line{width:100%;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:10px;text-align:right}
+.bb-head{color:var(--muted);font-size:12px;font-weight:600;padding:8px 10px 6px}
+.bb-head span:first-child{text-align:left}
+.bb-item{padding:13px 10px;color:var(--ink);background:none;border:0;border-top:1px solid var(--line);font-size:14px}
+.bb-item:hover,.bb-scroll button:hover{background:var(--surface-soft)}
+.bb-item .plan-identity{font-weight:650}
+.bb-line small,.bb-scroll small{display:block;font-size:12px;color:var(--muted);margin-top:3px;font-weight:450}
+.bb-item .bb-mobile-avg{display:none}
+.bb-balance{font-weight:600;color:var(--success-ink)}
+.bb-balance progress{display:block;appearance:none;width:100%;height:6px;border:0;border-radius:10px;overflow:hidden;background:var(--track);margin-top:5px;--fill:var(--mint)}
+.bb-balance progress::-webkit-progress-bar{background:var(--track)}
+.bb-balance progress::-webkit-progress-value{background:var(--fill);border-radius:10px}
+.bb-balance progress::-moz-progress-bar{background:var(--fill)}
+.bb-over .bb-balance progress{--fill:var(--red)}
+.bb-over .bb-balance,#bb-metrics .bb-over,.bb-scroll .bb-over,.bb-scroll .bb-over small{color:var(--red)}
+.bb-scroll{overflow:auto;max-height:66vh;isolation:isolate;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+.bb-scroll table{border-collapse:separate;border-spacing:0;font-size:14px}
+.bb-scroll :is(th,td){min-width:113px;text-align:right;padding:0;background:var(--surface);border-color:var(--line)}
+.bb-scroll th:first-child{position:sticky;left:0;z-index:1;min-width:190px;width:21%;max-width:230px;border-right:1px solid var(--line);white-space:normal}
+.bb-scroll thead th{padding:10px 12px;position:sticky;top:0;z-index:2;background:var(--surface-soft);color:var(--muted);font-size:12px}
+.bb-scroll thead th:first-child{text-align:left;z-index:3}
+.bb-scroll tbody th{border-top:1px solid var(--line)}
+.bb-scroll td:last-child{padding:10px 12px;font-weight:600}
+.bb-scroll button{border:0;background:none;color:var(--ink);padding:11px 12px;width:100%;min-height:54px}
+.bb-scroll td button{text-align:right}
+.bb-scroll td button.bb-over{background:var(--danger-bg);font-weight:650}
+.bb-scroll .booking-icon{--icon-size:30px}
+#bb-dialog[open]{display:flex;flex-direction:column;max-height:90dvh;overflow:hidden;width:min(560px,calc(100vw - 24px))}
+#bb-dialog .modal-head{padding:15px 18px;gap:10px}
+#bb-title{font-size:18px}
+.bb-content{overflow:auto;min-height:0;padding:16px 20px}
+#bb-detail-month{width:100%}
+#bb-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;color:var(--muted);font-size:13px}
+#bb-metrics>div{background:var(--surface-soft);padding:10px 12px;border-radius:12px}
+#bb-metrics strong{color:var(--ink);display:block;font-size:17px}
+#bb-transactions-title{font-size:15px;margin-top:18px}
+#bb-edit[hidden]{display:none}
+@media(min-width:741px) and (max-width:1050px){
+  .nav button{padding-inline:6px;gap:4px}
+  .nav button svg{display:none}
+  .bb-line{grid-template-columns:minmax(0,2fr) 1fr 1fr 1.25fr 1fr}
+}
+@media(max-width:740px){
+  .nav button{letter-spacing:-.015em}
+  .bb-controls{gap:10px;margin-bottom:10px}
+  .bb-month,.bb-switch{width:100%;flex-wrap:nowrap;gap:5px}
+  #bb-month,.bb-switch button{flex:1}
+  #budgets #bb-month{padding-inline:6px;font-size:15px}
+  .bb-summary{padding:14px 12px;gap:6px;margin-bottom:12px;font-size:12px}
+  .bb-summary>div+div{padding-left:8px}
+  .bb-summary strong{font-size:clamp(14px,4vw,20px)}
+  .bb-summary small{font-size:10px}
+  #bb-consumption{font-size:11px;padding-top:7px}
+  .bb-card{padding:13px 12px}
+  .bb-tools{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:7px}
+  .bb-tools input{grid-column:1/-1;width:100%}
+  #budgets .bb-tools select{font-size:13px;padding:10px 6px}
+  .bb-line{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);padding-inline:0;gap:2px 6px}
+  .bb-head,.bb-item .bb-avg{display:none}
+  .bb-group h3{margin-bottom:8px}
+  .bb-item{font-size:14px;padding-block:12px}
+  .bb-item .plan-identity{grid-row:1/4;align-self:start;gap:7px}
+  .bb-item .bb-mobile-avg{display:block}
+  .bb-item .bb-actual::before{content:'Ist  ';font-size:12px;font-weight:500;color:var(--muted)}
+  .bb-item .bb-target,.bb-item .bb-balance{font-size:12px}
+  .bb-target{color:var(--muted)}
+  .bb-target:has(+.bb-balance progress)::before{content:'Limit '}
+  .bb-balance progress{height:5px}
+  .plan-identity .booking-icon{--icon-size:31px;padding:4px}
+  .bb-scroll :is(th,td){min-width:104px}
+  .bb-scroll th:first-child{min-width:116px;max-width:125px}
+  .bb-scroll button{padding:10px 6px;font-size:13px}
+  .bb-scroll th .plan-identity{display:block;font-size:12px}
+  .bb-scroll th img{--icon-size:24px!important;margin-bottom:4px}
+  .bb-scroll small{font-size:11px}
+  .bb-content{padding:14px}
+}
+@media(max-width:360px){
+  .nav button{font-size:9px}
+  .bb-switch button{padding-inline:6px}
+  .bb-summary{padding:12px 8px;gap:4px;font-size:11px}
+  .bb-summary>div+div{padding-left:4px}
+  .bb-summary strong{font-size:13px}
+}

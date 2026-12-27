@@ -30,12 +30,19 @@ export function setBudget(state,category,limit,carry,key){
 }
 
 export function budgetLimits(state,key,current){
-  const limits=new Map();
-  if(!key||!Object.keys(state.rollovers||{}).length)return limits;
+  return budgetTimeline(state,[key],current).get(key);
+}
+
+// Evaluate the booked months once, even when comparing a full year of limits.
+export function budgetTimeline(state,keys,current){
+  const sorted=[...keys].sort();
+  const result=new Map(sorted.map(key=>[key,new Map()]));
+  const last=sorted.at(-1);
+  if(!last||!Object.keys(state.rollovers||{}).length)return result;
   const months=new Map();
   for(const b of state.bookings||[]){
     const k=monthKey(b.date);
-    if(!k||k>=key||k>=current)continue;
+    if(!k||k>=last||k>=current)continue;
     if(!months.has(k))months.set(k,[]);
     months.get(k).push(b);
   }
@@ -43,15 +50,18 @@ export function budgetLimits(state,key,current){
   for(const [category,rates] of Object.entries(state.rollovers)){
     const dates=Object.keys(rates).sort();
     const base=k=>rates[dates.findLast(d=>d<=k)]??state.budgets[category];
-    let carry=0;
-    // Do not assume that a missing bank statement constitutes a full month of savings.
-    if(key<=current)for(const [k,expenses] of history){
-      if(k<dates[0])continue;
-      carry=Math.max(0,carry+cents(base(k))-Math.max(0,cents(expenses.get(category)||0)));
+    let carry=0,index=0;
+    for(const key of sorted){
+      // Missing months never earn carry. Future months do not project unused limits.
+      while(key<=current&&index<history.length&&history[index][0]<key){
+        const [k,expenses]=history[index++];
+        if(k<dates[0])continue;
+        carry=Math.max(0,carry+cents(base(k))-Math.max(0,cents(expenses.get(category)||0)));
+      }
+      result.get(key).set(category,{base:Number(base(key)),carry:key<=current?carry/100:0,since:dates[0]});
     }
-    limits.set(category,{base:Number(base(key)),carry:carry/100,since:dates[0]});
   }
-  return limits;
+  return result;
 }
 
 export function goalPlan(goal,key){

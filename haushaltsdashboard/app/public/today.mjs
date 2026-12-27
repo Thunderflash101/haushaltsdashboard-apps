@@ -101,7 +101,7 @@ function renderAccount(report,go){
     'Bis '+date(freeUntil)+' · Puffer berücksichtigt',eur(available),()=>go('forecast-free'),available<0));
 }
 
-function renderLimits(limits,openBudget,go){
+function renderLimits(limits,openBudget,showAll){
   const box=$('today-budgets');
   box.replaceChildren();
   for(const r of limits.slice(0,4)){
@@ -116,7 +116,7 @@ function renderLimits(limits,openBudget,go){
     line.append(bar);
     box.append(line);
   }
-  box.append(row(limits.length?'Alle Budgets':'Budget anlegen','','Planung',()=>go('flex-plan')));
+  box.append(row('Alle Kategorien','','Budgets',showAll));
 }
 
 export function renderToday(report,state,actions){
@@ -154,7 +154,7 @@ export function renderToday(report,state,actions){
   renderAccount(report,go);
   const limits=report.flexibleMonths.find(x=>x.key===m.key).rows
     .filter(r=>r.source==='budget').sort((a,b)=>b.over-a.over||a.remaining/a.target-b.remaining/b.target);
-  renderLimits(limits,openBudget,go);
+  renderLimits(limits,openBudget,()=>actions.showBudgets(m.key));
 
   const notices=collectNotices(report,state,limits,bankNotice,Date.now(),actions.prices);
   renderNotices(notices,({target,key})=>{

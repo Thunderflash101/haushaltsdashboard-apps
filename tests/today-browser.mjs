@@ -65,7 +65,7 @@ try{
     await page.setViewportSize({width,height:width>1000?960:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'width '+width);
     if(width<=740){
-      assert.deepEqual(await $('.nav button:visible').allTextContents(),['Heute','Buchungen','Analyse','Planung','Mehr']);
+      assert.deepEqual(await $('.nav button:visible').allTextContents(),['Heute','Budgets','Buchungen','Analyse','Planung','Mehr']);
       assert.ok(await $('.nav').evaluate(el=>el.scrollWidth<=el.clientWidth));
       const {y}=await $('#today-rest').boundingBox();
       assert.ok(y>0&&y<260);

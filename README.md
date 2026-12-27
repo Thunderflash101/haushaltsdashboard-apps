@@ -6,7 +6,10 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.19.0** bringt [Monatsberichte](haushaltsdashboard/DOCS.md#monatsberichte-ab-0190)
+**Version 0.20.0** zeigt [alle Kategorien und Monatsbudgets](haushaltsdashboard/DOCS.md#budgets-ab-0200)
+direkt neben **Heute**. Über den Verlauf erreichst du die Buchungen eines Monats.
+
+Seit Version 0.19.0 gibt es [Monatsberichte](haushaltsdashboard/DOCS.md#monatsberichte-ab-0190)
 mit Vormonatsvergleich, Kategoriebudgets, Druckansicht und CSV-Export.
 
 Seit Version 0.18.0 zeigt das Dashboard das [Nettovermögen im Verlauf](haushaltsdashboard/DOCS.md#vermögen-ab-0180).

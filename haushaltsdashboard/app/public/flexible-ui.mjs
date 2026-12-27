@@ -1,3 +1,4 @@
+import {budgetMonths} from './budget-board.mjs';
 import {bookingIcon} from './booking-icons.mjs';
 import {setBudget} from './planning.mjs';
 import {purposePreview} from './booking-text.mjs';
@@ -6,7 +7,7 @@ const eur=n=>n===null?'–':new Intl.NumberFormat('de-DE',{style:'currency',curr
 const monthLabel=key=>new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T12:00:00Z'));
 function el(tag,attrs={},children=[]){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='text')e.textContent=v;else if(k==='class')e.className=v;else e.setAttribute(k,v);}e.append(...children);return e;}
 const sourceLabel=r=>r.source==='budget'?'Dein Budget':r.source==='average'?'Automatischer Ø':'Ohne Planwert';
-export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
+export function createFlexibleUI({showBudgets,getReport,getState,save,refresh,openBooking}){
   let selectedMonth=null,detailCategory=null,transactionMonth=null,mode='cards';
   const period=()=>getReport()?.flexibleMonths.find(m=>m.key===selectedMonth);
   const selectedRow=()=>period()?.rows.find(r=>r.category===detailCategory)||{category:detailCategory,source:'unknown',target:null,average:null,spent:0,scheduled:0,remaining:null,over:0,history:[],transactions:[],configuredBudget:null,model:null};
@@ -21,7 +22,9 @@ export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
   function render(){
     const report=getReport();if(!report)return;
     const keys=report.flexibleMonths.map(m=>m.key);if(!keys.includes(selectedMonth))selectedMonth=keys[0];
-    $('flex-month').replaceChildren(...keys.map(key=>el('option',{value:key,text:monthLabel(key)})));$('flex-month').value=selectedMonth;
+    const past=budgetMonths(getState().bookings,report.today).filter(k=>k<keys[0]);
+    $('flex-month').replaceChildren(...keys.map(key=>el('option',{value:key,text:monthLabel(key)})),
+      ...past.map(key=>el('option',{value:key,text:monthLabel(key)+' · Ist'})));$('flex-month').value=selectedMonth;
     renderCards();
   }
   function renderCards(){
@@ -47,7 +50,10 @@ export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
     $('flex-detail-metrics').replaceChildren(...[[row.source==='budget'?'Monatslimit':'Ø pro Monat',row.target],['Bereits gebucht',row.spent],[row.over>0?'Über Plan / Ø':row.source==='budget'?'Restbudget':'Noch erwartet',row.over>0?-row.over:row.remaining]].map(([label,value])=>el('div',{},[el('span',{text:label}),el('strong',{class:value!==null&&value<0?'negative':'',text:eur(value)})])));
     const model=row.model;
     $('flex-detail-method').textContent=row.source==='budget'?`Dein gespeichertes Monatslimit gilt für jeden Monat und umfasst die gesamte Kategorie. ${eur(row.scheduled)} offene Terminzahlungen sind vom Restbudget bereits abgezogen.${model?' Zum Vergleich: automatischer flexibler Ø '+eur(model.amount)+'.':''}`:model?`Ø aus ${model.months.length} abgeschlossenen Vergleichsmonaten. Erster Importmonat und laufender Monat werden nicht verwendet. Markierte Einmalposten, Verträge und Fixkosten sind im Ø ausgenommen; zugeordnete Erstattungen werden verrechnet.${model.outlierAdjusted?' Große Monatsausreißer wurden begrenzt.':''}`:'Noch keine verlässliche Schätzung: Es fehlen genügend abgeschlossene Vergleichsmonate oder regelmäßig wiederkehrende flexible Ausgaben. Ein eigenes Budget kannst du jederzeit festlegen.';
-    const months=[...row.history.map(h=>h.month),selectedMonth];$('flex-detail-month').replaceChildren(...months.map(key=>el('option',{value:key,text:monthLabel(key)})));$('flex-detail-month').value=transactionMonth;
+    const months=[...row.history.map(h=>h.month),selectedMonth];
+    const other=budgetMonths(state.bookings,getReport().today).filter(k=>!months.includes(k));
+    $('flex-detail-month').replaceChildren(...months.map(key=>el('option',{value:key,text:monthLabel(key)})),
+      ...other.map(key=>new Option(monthLabel(key)+' · alle Ausgaben',key)));$('flex-detail-month').value=transactionMonth;
     const body=$('flex-history-rows');body.replaceChildren();for(const h of row.history)body.append(el('tr',{},[el('td',{text:monthLabel(h.month)}),el('td',{class:'right',text:eur(h.spent)}),el('td',{class:'right',text:eur(h.used)})]));
     drawHistory(row);renderDetailTransactions();
     const categories=[...new Set([...state.categories,...(getReport()?.flexibleMonths.flatMap(m=>m.rows.map(r=>r.category))||[]),category])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'de'));
@@ -73,11 +79,26 @@ export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
       add('text',{x:x+bw/2,y:h-17,'text-anchor':'middle','font-size':11,fill:'var(--muted)'},v.month.slice(5)+'.'+v.month.slice(2,4));
     });box.append(svg);
   }
-  $('flex-month').addEventListener('change',()=>{selectedMonth=$('flex-month').value;renderCards();});$('flex-search').addEventListener('input',renderCards);
+  $('flex-overview').onclick=()=>showBudgets(getReport().today.slice(0,7));
+  $('flex-month').addEventListener('change',()=>{
+    const key=$('flex-month').value;
+    if(key<getReport().today.slice(0,7)){
+      $('flex-month').value=selectedMonth;
+      showBudgets(key);
+      return;
+    }
+    selectedMonth=key;renderCards();
+  });$('flex-search').addEventListener('input',renderCards);
   for(const [id,value] of [['flex-tab-cards','cards'],['flex-tab-transactions','transactions']])$(id).addEventListener('click',()=>{mode=value;renderCards();});
   for(const id of ['flex-dialog-close','flex-dialog-done'])$(id).addEventListener('click',()=>$('flex-dialog').close());
   $('flex-add').addEventListener('click',()=>openDetails(period()?.rows[0]?.category||getState().categories.find(c=>c!=='Gehalt')||'Sonstiges',true));
-  $('flex-detail-month').addEventListener('change',()=>{transactionMonth=$('flex-detail-month').value;renderDetailTransactions();});
+  $('flex-detail-month').addEventListener('change',()=>{
+    transactionMonth=$('flex-detail-month').value;
+    if(transactionMonth!==selectedMonth&&!selectedRow().history.some(h=>h.month===transactionMonth)){
+      $('flex-dialog').close();
+      showBudgets(transactionMonth,detailCategory);
+    }else renderDetailTransactions();
+  });
   $('flex-edit-category').addEventListener('change',()=>openDetails($('flex-edit-category').value,true));
   $('flex-budget-form').addEventListener('submit',event=>{
     event.preventDefault();const category=$('flex-edit-category').value,amount=Number($('flex-edit-amount').value);
@@ -85,10 +106,10 @@ export function createFlexibleUI({getReport,getState,save,refresh,openBooking}){
     const state=getState();setBudget(state,category,amount,$('flex-carry').checked,getReport().today.slice(0,7));state.forecast={...state.forecast,useBudgets:true};save();$('flex-dialog').close();refresh();
   });
   $('flex-budget-delete').addEventListener('click',()=>{const state=getState();setBudget(state,detailCategory,null,false);save();$('flex-dialog').close();refresh();});
-  function openBudget(key,category){
+  function openBudget(key,category,edit=false){
     selectedMonth=key;
     render();
-    openDetails(category);
+    openDetails(category,edit);
   }
   return {render,openBudget};
 }

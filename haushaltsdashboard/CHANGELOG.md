@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.20.0
+
+- Neuer Menüpunkt **Budgets** direkt neben **Heute** auf dem Handy und in der Seitenleiste. Die Übersicht zeigt alle Kategorien, auch ohne eingetragenes Limit oder ohne Ausgaben im gewählten Monat.
+- **Monatsstand** zeigt Ist, Limit, Restbetrag und Durchschnitt. **Verlauf** vergleicht 3, 6 oder 12 Monate. Ein Tipp auf einen Monatsbetrag öffnet die zugehörigen Buchungen.
+- Die Monatsauswahl berücksichtigt die gesamte Buchungshistorie. Auch aus der Planung sind ältere Monate erreichbar.
+- Firmenlogos und Kategoriesymbole ergänzen Fixkosten, Jahresrücklagen, Sparziele, Verträge und Vertragsvorschläge.
+
 ## 0.19.0
 
 - Unter **Heute → Konto & Termine** und **Analyse** gibt es einen Monatsbericht mit Kontoveränderung, Konsum nach Erstattungen und Budgetübersicht.

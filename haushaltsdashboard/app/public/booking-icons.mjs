@@ -216,3 +216,16 @@ export function validateLogoSettings(state){
     !key.trim()||typeof id!=='string'||(id!=='category'&&!Object.hasOwn(brandNames,id))))return 'Ungültige Logo-Zuordnung.';
   return null;
 }
+
+// Plans have no booking payee. Prefer the actual provider, then known names,
+// then the same bundled category art used on the bookings page.
+export function planIcon(item,state={},fallback='receipt'){
+  const contract=item.contractId&&state.contracts?.find(c=>c.id===item.contractId);
+  for(const payee of [contract?.provider,item.provider,item.name,item.matchKeyword]){
+    if(!payee)continue;
+    const brand=merchantKey({payee,category:item.category||'',purpose:''},state);
+    if(brand)return iconImage(brand);
+  }
+  const key=match(categories,normalize(item.category))||match(categories,normalize(item.name));
+  return iconImage(key||fallback);
+}

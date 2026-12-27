@@ -1,4 +1,4 @@
-import {bookingIcon} from './booking-icons.mjs';
+import {bookingIcon,planIcon} from './booking-icons.mjs';
 import {cents} from './finance.mjs';
 import {addDays} from './forecast.mjs';
 import {goalPlan,simulatePurchase,validatePlanning} from './planning.mjs';
@@ -30,8 +30,10 @@ function describe(g){
   return 'Nötig '+eur(g.required)+'/Monat · '+(g.required===g.rate?'':'Mit '+eur(g.rate)+'/Monat ')+
     (g.late?'Ziel verspätet im ':'Voraussichtlich ')+month(g.expected);
 }
-function goalRow(g){
+function goalRow(g,state){
   const box=row(g.name,eur(g.saved)+' von '+eur(g.target),Math.floor(g.progress)+' %');
+  box.classList.add('with-icon');
+  box.prepend(planIcon(g,state,'potted-plant'));
   const bar=el('progress');
   bar.max=100;bar.value=g.progress;bar.setAttribute('aria-label',g.name);
   box.append(bar);
@@ -137,9 +139,9 @@ export function createPlanningUI({getState,save,refresh,view}){
         actions.append(add);
       }
       actions.append(button);
-      card.append(goalRow(g),info,el('p','Ziel '+month(g.due)+' · '+(g.included?'Diesen Monat offen '+eur(g.open):'Vom Budget ausgenommen'),'sub'),actions);
+      card.append(goalRow(g,getState()),info,el('p','Ziel '+month(g.due)+' · '+(g.included?'Diesen Monat offen '+eur(g.open):'Vom Budget ausgenommen'),'sub'),actions);
       cards.append(card);
-      if(i<3)summary.append(goalRow(g));
+      if(i<3)summary.append(goalRow(g,getState()));
     });
     if(goals.length>3)summary.append(el('p','Weitere Sparziele · '+(goals.length-3),'note'));
   }
@@ -208,7 +210,12 @@ export function createPlanningUI({getState,save,refresh,view}){
     const annual=budget.rows.filter(r=>r.annual!=null);
     $('annual-label').textContent='Jahresrücklagen · '+eur(annual.reduce((n,r)=>n+cents(r.amount),0)/100)+' pro Monat';
     $('annual-list').replaceChildren(el('p',annual.length?'Bereits in den Verpflichtungen enthalten. Der volle Rechnungsbetrag zählt im Kontoverlauf zum Zahlungstermin.':'Lege eine jährliche Zahlung unter Fixkosten oder Verträge an.','note'));
-    for(const r of annual)$('annual-list').append(row(r.name,eur(r.annual)+' jährlich · '+(r.anchor?'Fällig im Monat '+r.anchor:'Fälligkeitsmonat fehlt'),eur(r.amount)+'/Monat'));
+    for(const r of annual){
+      const line=row(r.name,eur(r.annual)+' jährlich · '+(r.anchor?'Fällig im Monat '+r.anchor:'Fälligkeitsmonat fehlt'),eur(r.amount)+'/Monat');
+      line.classList.add('with-icon');
+      line.prepend(planIcon(r,getState()));
+      $('annual-list').append(line);
+    }
     const field=$('purchase-date');
     field.min=today;field.max=end;field.defaultValue=today;
     $('purchase-form').querySelector('[type=submit]').disabled=!points.length;

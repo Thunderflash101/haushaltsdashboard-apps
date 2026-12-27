@@ -1,12 +1,13 @@
+import {planIcon} from './booking-icons.mjs';
 import {createFlexibleUI} from './flexible-ui.mjs';
 import {defaults,forecast,validateForecast,incomeSuggestions} from './forecast.mjs';
 import {berlinToday,shiftMonth} from './finance.mjs';
 const $=id=>document.getElementById(id),eur=value=>value===null?'–':new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(value),date=value=>value?value.split('-').reverse().join('.'):'–';
 function el(tag,attrs={},children=[]){const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==='text')node.textContent=value;else if(key==='class')node.className=value;else node.setAttribute(key,value)}node.append(...children);return node;}
 const text=(id,value)=>$(id).textContent=value;
-export function createForecastUI({onReport,getState,getBank,getAccount,save,openView,editFixed,onIncomeChange=()=>{},onBudgetChange=null,openBooking=null}){
+export function createForecastUI({showBudgets,onReport,getState,getBank,getAccount,save,openView,editFixed,onIncomeChange=()=>{},onBudgetChange=null,openBooking=null}){
   let report=null,settingsDirty=false;
-  const flexibleUI=createFlexibleUI({getReport:()=>report,getState,save,refresh:()=>onBudgetChange?onBudgetChange():render(),openBooking});
+  const flexibleUI=createFlexibleUI({showBudgets,getReport:()=>report,getState,save,refresh:()=>onBudgetChange?onBudgetChange():render(),openBooking});
   function update(value,errorId='forecast-form-error'){
     const error=validateForecast(value);text(errorId,error||'');if(error)return false;
     getState().forecast=value;save();render();return true;
@@ -73,7 +74,7 @@ export function createForecastUI({onReport,getState,getBank,getAccount,save,open
       const input=el('input',{type:'number',min:'0',step:'0.01',inputmode:'decimal',value:state.incomes?.[m.key]?.[person]??'',placeholder:p.income===null?'Netto eintragen':String(p.income),'aria-label':names[person]+' Netto im Budgetmonat',class:'edit-input'}),label=el('label',{class:'field'},[el('span',{text:person==='bettina'?'Netto nur für die Kostenaufteilung':'Eigenes Monatsnetto eintragen'}),input]);
       input.addEventListener('change',()=>{if(!input.checkValidity())return;state.incomes||={};state.incomes[m.key]||={};state.incomes[m.key][person]=input.value===''?null:Number(input.value);save();render();onIncomeChange();});card.append(label);people.append(card);
     }
-    const rows=$('month-room-rows');rows.replaceChildren();for(const row of m.rows)rows.append(el('tr',{},[el('td',{text:row.name}),el('td',{text:names[row.owner]}),el('td',{text:row.source}),el('td',{class:'right',text:eur(row.amount)})]));
+    const rows=$('month-room-rows');rows.replaceChildren();for(const row of m.rows)rows.append(el('tr',{},[el('td',{},[el('div',{class:'plan-identity'},[planIcon(row,getState()),el('span',{text:row.name})])]),el('td',{text:names[row.owner]}),el('td',{text:row.source}),el('td',{class:'right',text:eur(row.amount)})]));
     const chart=$('month-room-chart');chart.replaceChildren();const items=[['Verpflichtungen',m.obligations,'var(--chart-fixed)'],['Bereits flexibel ausgegeben',Math.max(0,m.spentFlexible),'#58b5c2'],['Anlagen',Math.max(0,m.spentOther),'#b8a0d9'],['Davon noch übrig',Math.max(0,m.remaining||0),'#1aa889']],total=items.reduce((sum,[,value])=>sum+Math.max(0,value),0),bar=el('div',{class:'month-room-bar',role:'img','aria-label':'Aufteilung des Monatseinkommens in Verpflichtungen, bereits ausgegebene Beträge und verbleibendes Budget'}),legend=el('div',{class:'month-room-legend'});
     for(const [label,value,color] of items){if(value>0&&total)bar.append(el('span',{style:`width:${value/total*100}%;background:${color}`}));legend.append(el('span',{text:`${label}: ${eur(value)}`}));}chart.append(bar,legend);
   }
@@ -150,5 +151,5 @@ export function createForecastUI({onReport,getState,getBank,getAccount,save,open
   $('forecast-income-form').addEventListener('submit',event=>{event.preventDefault();const f=defaults(getState().forecast),p={id:crypto.randomUUID(),name:$('forecast-income-name').value.trim(),source:$('forecast-income-source').value,amount:Number($('forecast-income-amount').value),day:Number($('forecast-income-day').value),startMonth:$('forecast-income-start').value,matchKeyword:$('forecast-income-match').value.trim(),category:'Gehalt'};if(update({...f,incomePlans:[...f.incomePlans,p]},'forecast-income-error')){event.target.reset();$('forecast-income-start').value=berlinToday().slice(0,7);}});
   $('forecast-once-amount').addEventListener('input',()=>{const amount=Number($('forecast-once-amount').value),kind=$('forecast-once-kind');if(amount>0&&kind.value==='expense')kind.value='income';else if(amount<0&&kind.value==='income')kind.value='expense';});
   $('forecast-once-form').addEventListener('submit',event=>{event.preventDefault();const f=defaults(getState().forecast),p={id:crypto.randomUUID(),name:$('forecast-once-name').value.trim(),date:$('forecast-once-date').value,amount:Number($('forecast-once-amount').value),kind:$('forecast-once-kind').value,category:$('forecast-once-category').value,matchKeyword:$('forecast-once-match').value.trim()};if(update({...f,oneOffs:[...f.oneOffs,p]},'forecast-once-error')){event.target.reset();$('forecast-once-date').value=berlinToday();}});
-  return {render};
+  return {render,editBudget:category=>flexibleUI.openBudget(report.budget.key,category,true)};
 }

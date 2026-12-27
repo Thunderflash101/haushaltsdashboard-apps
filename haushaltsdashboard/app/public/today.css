@@ -48,7 +48,7 @@ button.today-row b::after{content:" ›";color:var(--link)}
   .main{padding:14px 14px calc(92px + env(safe-area-inset-bottom))}
   .sidebar{position:fixed;inset:auto 0 0;padding:5px 4px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #14294322;z-index:8}
   .sidebar .brand,.nav [data-view=fixed],.nav [data-view=contracts]{display:none}
-  .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;overflow:visible}
+  .nav{display:grid;grid-template-columns:.8fr 1fr 1.26fr 1fr 1fr .78fr;gap:1px;overflow:visible}
   .nav button{min-width:0;gap:4px;flex-direction:column;text-align:center;padding:7px 0;font-size:clamp(10px,2.8vw,12px);min-height:52px}
   .nav button svg{display:block;width:18px;height:18px}
   .nav button.active,#more-open.secondary-active{background:#284765;color:white;box-shadow:inset 0 3px 0 #73dbc5}

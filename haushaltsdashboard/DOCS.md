@@ -589,6 +589,62 @@ für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
   die vorherige Möglichkeit. Für Importe, Aufteilungen und Verknüpfungen
   gelten weiterhin die jeweiligen eigenen Korrekturwege.
 
+## Budgets ab 0.20.0
+
+Öffne **Budgets** direkt neben **Heute**. Auf dem Handy steht der Menüpunkt
+in der unteren Leiste. Die Ansicht zeigt zuerst den aktuellen Monat. Du kannst
+die letzten zwölf Monate sowie jeden älteren Monat mit vorhandenen Buchungen
+auswählen. Die Schaltfläche **Heute** springt zurück zum aktuellen Monat.
+
+### Monatsstand
+
+Die Übersicht zeigt alle Kategorien, auch eigene Kategorien, Fixkosten und
+Positionen ohne Budget. Suche etwa nach „Lebensmittel“ oder „Tanken“.
+Die Filter **Mit Budget**, **Ohne Budget** und **Über Budget** grenzen die
+Liste ein. Die Summen oben beziehen sich immer auf den gesamten Monat.
+
+- **Ist mit Limit** zählt nur die tatsächlichen Konsumausgaben der Kategorien
+  mit Budget. Teilbuchungen zählen anteilig. Zugeordnete Erstattungen reduzieren
+  den Verbrauch im Monat des Geldeingangs.
+- **Restbudget** ist die Summe der Monatslimits inklusive verfügbarer Überträge
+  abzüglich dieser Ausgaben. Eine einzelne Kategorie kann trotz positivem
+  Gesamtbetrag über ihrem Limit liegen. Der Betrag ist dann rot markiert.
+- Der **Gesamtkonsum** enthält zusätzlich Ausgaben ohne Limit. Geldanlagen,
+  Umbuchungen und Einnahmen stehen in eigenen Gruppen. Bei Geldanlagen und
+  Umbuchungen werden Eingänge von Abgängen abgezogen.
+- Ausstehende Zahlungen verändern den Ist-Wert erst nach der Buchung.
+  Unter **Planung** werden sie bei der Vorschau bereits berücksichtigt.
+
+### Verlauf und Buchungen
+
+Wähle **Verlauf** und den Zeitraum von **3, 6 oder 12 Monaten**. Der gewählte
+Monat steht zuerst. Auf dem Handy kannst du die Tabelle seitlich verschieben.
+Tippe auf einen Betrag oder im Monatsstand auf die Kategorie, um die Buchungen
+anzusehen. In den Details kannst du den Monat wechseln und über die einzelne
+Buchung deren Bearbeitung öffnen.
+
+Der Durchschnitt bezieht sich auf Monate im Zeitraum, für die Buchungen
+vorliegen. Ein Monat ohne Daten erscheint als Strich und bleibt aus dem
+Durchschnitt heraus. Gibt es Buchungen, aber keine in einer bestimmten
+Kategorie, zählt diese Kategorie mit 0 €. Der laufende Monat ist vorläufig.
+
+Über **Monatslimit festlegen** oder **Monatslimit bearbeiten** erreichst du
+die bestehende Budgetverwaltung. Ein Limit gilt für die gesamte Kategorie.
+Die historischen Vergleiche nutzen die hinterlegten Budgetwerte und bei
+aktiviertem Übertrag die gespeicherten Änderungen. Ohne gespeicherte Historie
+wird das aktuelle Limit auch für frühere Monate zum Vergleich verwendet.
+
+Unter **Planung → Flexible Ausgaben im Blick** öffnet **Alle Kategorien**
+die Übersicht. Frühere Monate mit dem Zusatz **Ist** wechseln ebenfalls
+dorthin. Die Zukunftsmonate bleiben in der Prognose.
+
+### Symbole
+
+Bei Fixkosten, Verträgen und Vorschlägen nutzt die App vorhandene Logos
+anhand von Anbieter oder Bezeichnung. Für andere Einträge, Rücklagen und
+Sparziele verwendet sie passende lokale Symbole. Die App fragt dafür keine
+externen Bilddienste ab.
+
 ## Monatsberichte ab 0.19.0
 
 Unter **Heute → Konto & Termine → Monatsbericht** öffnet sich der Vormonat,
