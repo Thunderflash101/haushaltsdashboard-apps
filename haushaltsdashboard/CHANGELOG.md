@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.21.1
+
+- Geöffnete Buchungskarten bleiben nach einem Wechsel von Kategorie, Art oder Fixkostenstatus offen. Auch bei einem aktiven Kategoriefilter ist **Geprüft** weiter erreichbar.
+- Die Auswahl in Buchungen passt sich dem hellen und dunklen Design an. Kategorien haben eine Suche, Symbole und ein Häkchen für die aktuelle Auswahl.
+
 ## 0.21.0
 
 - **Budgets** zeigt Monatsbalken für den Gesamtkonsum und jede Kategorie. Die Farben und der Eurobetrag zeigen, wie weit der gewählte Monat über oder unter dem Durchschnitt der sichtbaren Vormonate liegt.

@@ -573,6 +573,18 @@ auch wenn eine Kategorie nur einem Teilbetrag zugewiesen ist.
 Sortierung. „Details“ öffnet weitere Aktionen der Buchung. Die Darstellung
 für das Dashboard ist auf dem Smartphone unter „Mehr“ erreichbar.
 
+Seit Version 0.21.1 öffnet ein Tipp auf **Kategorie**, **Art** oder
+**Fixkosten** in einer Buchung eine Auswahl im Dashboard. Die aktuelle
+Auswahl trägt ein Häkchen. Bei Kategorien kannst du einen Teil des Namens
+eingeben und die Treffer anhand der Symbole erkennen. Mit dem × schließt du
+die Liste ohne Änderung.
+
+Die Auswahl wird sofort gespeichert. Die Karte bleibt offen, sodass du
+weitere Felder ändern und bei einem Prüffall **Geprüft** antippen kannst.
+Passt die geänderte Buchung nicht mehr zum Filter, bleibt sie bis zum
+Schließen oder Bestätigen mit einem Hinweis sichtbar. Anzahl und Saldo
+beziehen sich weiterhin nur auf die passenden Treffer.
+
 - Bei passenden Einträgen unter „Sonstiges“ übernimmt ein Tipp auf den
   Vorschlag die Kategorie. „Vorschläge prüfen“ zeigt die bereits bekannte
   Sammelvorschau über alle Monate, unabhängig von den aktuellen Filtern.
