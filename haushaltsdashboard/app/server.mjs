@@ -1,4 +1,4 @@
-import {ownIbans,choices,summary,collect,eligible,invalidSession} from './lib/linked.mjs';
+import {ownIbans,choices,summary,collect,eligible,invalidSession,applyTradeCash} from './lib/linked.mjs';
 import {checkConsent} from './lib/bank-diagnostics.mjs';
 import {validSymbol,quote} from './lib/quotes.mjs';
 import {notifications} from './lib/notifications.mjs';
@@ -20,6 +20,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
   let vault=readJson(vaultFile,{bridgeSecret:randomBytes(32).toString('hex'),owner:null,allowedUsers:[],settings:{autoSync:true,intervalHours:12,historyDays:90},session:null,migrationConfirmed:false});
   vault.bankManagers??=[];
   vault.additional??=[];vault.quotes??=[];
+  for(const link of vault.additional)applyTradeCash(link.name,link,now());
   writeJson(vaultFile,vault);
   if(vault.connection)vault.connection=normalizeConnection(vault.connection);
   const seed=JSON.parse(fs.readFileSync(seedPath,'utf8'));
@@ -290,7 +291,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
           const accounts=(vault.session?.accounts||[]).filter(a=>who.owner||
             who.canBank&&accountKey(a)===config.expectedAccount);
           return reply(res,200,{
-            version:'0.24.1',owner:who.owner,canBank:who.canBank,currentUser:who.id,
+            version:'0.24.2',owner:who.owner,canBank:who.canBank,currentUser:who.id,
             allowedUsers:who.owner?vault.allowedUsers:undefined,bankManagers:who.owner?vault.bankManagers:undefined,
             portfolio:who.canBank?portfolio(true):undefined,staged:who.canBank&&ownsStage(who)?choices(vault):undefined,
             pending:who.canBank&&vault.pending?.expires>now(),push:who.owner?push.status():undefined,

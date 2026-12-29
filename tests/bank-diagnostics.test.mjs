@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {example,tr,cb,account,tx} from './portfolio-fixture.mjs';
-import {summary,collect} from '../haushaltsdashboard/app/lib/linked.mjs';
+import {applyTradeCash,summary,collect} from '../haushaltsdashboard/app/lib/linked.mjs';
 import {BankError} from '../haushaltsdashboard/app/lib/banking.mjs';
 
 const now=Date.parse('2026-12-29T18:00:00Z');
@@ -153,4 +153,48 @@ test('EXPIRED_SESSION overrides the future date, pauses reads, and clears on ren
   const [b]=(await f.get('status')).portfolio.accounts;
   assert.equal(b.expired,false);assert.equal(b.count,1);assert.equal(b.failed,false);
   assert.equal(b.report.balance,undefined);
+});
+
+test('Trade Republic cash fallback is restricted to this bank and valid current EUR amounts',async()=>{
+  const entry=(balance_type,value,date='2026-12-29',currency='EUR')=>({
+    balance_type,balance_amount:{amount:value,currency},reference_date:date
+  });
+  const trade={...link,name:tr};
+  const only=await read([entry('ITAV','150'),entry('OTHR','111.33')],[],trade);
+  assert.equal(only.balance.type,'OTHR');assert.equal(only.balance.amount,111.33);
+  assert.equal(only.result.balanceUpdated,true);assert.equal(only.oldBalance,false);
+  assert.equal(only.report.balance,undefined);
+  assert.deepEqual(only.report.values.map(b=>b.type),['ITAV']);
+  for(const name of [cb,'Other Trade Republic','Trade Republic Card','']){
+    const result=await read([entry('OTHR','100')],[],{...link,name});
+    assert.equal(result.balance,null);
+    assert.equal(result.report.values[0].amount,100);
+  }
+  for(const row of [entry('OTHR','14.001'),entry('OTHR','9','2026-12-30'),
+    entry('OTHR','12','2026-12-29','USD'),entry('INFO','12'),entry('XPCD','12')]){
+    assert.equal((await read([row],[],trade)).balance,null);
+  }
+  const both=await read([entry('OTHR','22'),entry('ITBD','110')],[],trade);
+  assert.equal(both.balance.type,'ITBD');assert.equal(both.balance.amount,110);
+  const old=await read([entry('OTHR','15','2026-12-26')],[],{...trade,...only});
+  assert.equal(old.balance.amount,111.33);assert.equal(old.oldBalance,true);
+  const zero=await read([entry('OTHR','0')],[],{...trade,...only});
+  assert.equal(zero.balance.amount,0);assert.equal(zero.oldBalance,false);
+  const outage=await read([],[],{...trade,...only});
+  assert.equal(outage.oldBalance,true);assert.equal(outage.balance.amount,111.33);
+});
+
+test('0.24.1 stored OTHR can be used after an update without changing inclusion, transactions or retrieval time',async()=>{
+  const previous=await read([{balance_type:'OTHR',balance_amount:amount('39.50')}],[tx('three',1)]);
+  const record={...link,name:tr,included:false,...previous};
+  const before=structuredClone(record);
+  applyTradeCash(record.name,record,now+86400000);
+  assert.equal(record.balance.amount,39.50);assert.equal(record.balance.fetchedAt,before.report.at);
+  assert.equal(record.balance.inferredDate,true);
+  assert.equal(record.included,false);assert.equal(record.oldBalance,false);
+  assert.equal(record.result.balanceUpdated,true);
+  assert.deepEqual(record.report.values,[]);assert.deepEqual(record.rows,before.rows);
+  const after=structuredClone(record);
+  applyTradeCash(record.name,record,now+86400000);
+  assert.deepEqual(record,after);
 });

@@ -7,7 +7,7 @@ export const mask=a=>a.account_id?.iban?'•••• '+accountKey(a).slice(-4):
 export const eligible=a=>a.uid&&(a.currency||'EUR')==='EUR'&&!!accountKey(a);
 export const ownIbans=v=>new Set([v.connection.expectedAccount,...v.additional.filter(x=>x.account.account_id?.iban).map(x=>accountKey(x.account))]);
 // These types describe different things (holds, value dates, opening balances,
-// projections). Never promote one to a booked balance or sum them together.
+// projections). Keep the original type, and never sum them together.
 const labels=new Map([
   ['ITAV','Verfügbar'],['CLAV','Verfügbar zum Tagesabschluss'],
   ['XPCD','Erwarteter Saldo'],['VALU','Wertstellungssaldo'],
@@ -34,6 +34,25 @@ function additionalBalances(rows,at,today){
   const values=[...latest.values()].sort((a,b)=>b.date.localeCompare(a.date)||
     priority.indexOf(a.type)-priority.indexOf(b.type));
   return {values,types:[...types].filter(type=>!latest.has(type))};
+}
+// Trade Republic reports the clearing account as OTHR. This is a cash
+// fallback for that provider only, never a generic interpretation of OTHR.
+// Also runs on existing 0.24.1 reports, which already hold EUR-only values.
+export function applyTradeCash(name,link,now){
+  const report=link.report;
+  if(!/^trade republic(?: bank(?: gmbh)?)?$/i.test(name?.trim()||'')||
+    !link.oldBalance||!Array.isArray(report?.values)||!Number.isFinite(Date.parse(report.at)))return;
+  const cash=report.values.find(b=>b.type==='OTHR');
+  if(!cash||!Number.isFinite(cash.amount)||!cash.date)return;
+  const row={balance_type:'OTHR',reference_date:cash.date,balance_amount:{amount:cash.amount,currency:'EUR'}};
+  const snapshot=balanceSnapshot([row],report.at,['OTHR']);
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date(now));
+  if(!snapshot||snapshot.date>today||link.balance?.date>snapshot.date)return;
+  link.balance={...snapshot,inferredDate:!!cash.inferredDate};
+  link.oldBalance=false;
+  report.values=report.values.filter(b=>b.type!=='OTHR');
+  delete report.balance;
+  if(link.result)link.result.balanceUpdated=true;
 }
 function displayBalances(report){
   if(report?.values)return report.values;
@@ -119,11 +138,13 @@ export async function collect(client,link,v,now){
   const stats=updated?ledger.value.stats:{added:0,pending:0,foreign:0};
   if(updated)report.stats=stats;
   else report.transactions=diagnostic(ledger.reason);
-  return {
+  const update={
     report,
     ...(updated?{rows:ledger.value.rows,lastSync:at}:{}),
     error:updated?null:'Umsätze konnten nicht aktualisiert werden.',
     balance:current?snapshot:link.balance||null,oldBalance:!current,
     result:{...stats,balanceUpdated:!!current,transactionsUpdated:updated}
   };
+  applyTradeCash(link.name,update,now);
+  return update;
 }

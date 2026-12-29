@@ -110,6 +110,24 @@ try{
       await page.setViewportSize({width,height:800});
       assert.ok(await $('#ledger').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     }
+    fresh.mock.balanceType='OTHR';fresh.mock.clock+=61000;
+    await page.setViewportSize({width:390,height:900});
+    await page.goto(fresh.origin+'/#additional');
+    await bank.getByRole('button',{name:'Abrufen',exact:true}).click();
+    await bank.getByText(/Cash · Verrechnungskonto/).waitFor();
+    assert.match(await bank.innerText(),/OTHR.*Im Vermögen enthalten/);
+    assert.doesNotMatch(await bank.innerText(),/kein gebuchter Saldo|Nur zur Information/i);
+    assert.match(await $('#message').innerText(),/Saldo aktualisiert/);
+    assert.doesNotMatch(await $('#message').getAttribute('class')||'',/error/);
+    await bank.screenshot({path:'test-results/trade-cash.png'});
+    await page.goto(fresh.origin+'/dashboard.html');await $('#wealth-open').click();
+    await entry.waitFor();
+    assert.match(await entry.innerText(),/Cash/);
+    assert.doesNotMatch(await entry.innerText(),/Nicht eingerechnet/);
+    assert.match(await $('#wealth-net').innerText(),/850,25/);
+    await entry.click();
+    assert.match(await $('#ledger-balance').innerText(),/Cash.*850,25/);
+    assert.match(await $('#ledger-balance').innerText(),/Verrechnungskonto.*OTHR/);
   }finally{fresh.close();}
   assert.deepEqual(errors,[]);
   console.log('Additional accounts, mobile ledger and ETF quotes passed.');

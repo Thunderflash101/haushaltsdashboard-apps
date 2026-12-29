@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.24.2
+
+- Bei Trade Republic zählt der sonstige Euro-Saldo (OTHR) als Cash des Verrechnungskontos, wenn kein aktueller Buchsaldo vorliegt. Pro Konto zählt genau ein Betrag. Der Schalter für die Aufnahme ins Vermögen bleibt wirksam.
+- Das Update übernimmt den letzten passenden Stand aus Version 0.24.1 ohne erneute Bankfreigabe. Unter **Bankverbindung** und **Vermögen** ist der Cash-Bestand gekennzeichnet.
+
 ## 0.24.1
 
 - Liefert ein Zusatzkonto keinen aktuellen Buchsaldo, zeigen **Vermögen** und **Bankverbindung** weitere gemeldete Eurobeträge mit Saldoart und Datum. Diese Angaben verändern die Vermögenssumme nicht.

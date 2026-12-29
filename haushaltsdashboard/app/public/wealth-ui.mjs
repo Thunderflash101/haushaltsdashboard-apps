@@ -112,7 +112,9 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
   async function openLedger(a){
     const token=++opening,box=$('ledger-rows'),period=$('ledger-month'),summary=$('ledger-summary');
     $('ledger-title').textContent=a.name+' · '+a.mask;
-    $('ledger-balance').textContent=a.balance?euro(Math.round(a.balance.amount*100))+' · Stand '+date(a.balance.date):'Kein gebuchter Saldo';
+    const cash=a.balance?.type==='OTHR';
+    $('ledger-balance').textContent=a.balance?(cash?'Cash · ':'')+euro(Math.round(a.balance.amount*100))+' · Stand '+date(a.balance.date):'Kein gebuchter Saldo';
+    if(cash)$('ledger-balance').append(el('small','Verrechnungskonto · Sonstiger Saldo (OTHR)'));
     if(a.indications?.length){
       for(const b of a.indications){
         $('ledger-balance').append(el('small',b.label+' · '+euro(Math.round(b.amount*100))+' · '+
@@ -264,7 +266,8 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
       autoSync?'Bankabruf alle '+intervalHours+' Stunden':'Automatischer Bankabruf aus';
     for(const a of accounts){
       const icon=merchantKey({payee:a.name})||'bank';
-      const info=[a.mask,a.balance&&date(a.balance.date),a.count+' Umsätze'].filter(Boolean).join(' · ');
+      const cash=a.balance?.type==='OTHR';
+      const info=[a.mask,cash&&'Cash',a.balance&&date(a.balance.date),a.count+' Umsätze'].filter(Boolean).join(' · ');
       const {amount,desc,button}=row(icon,a.name,Math.round((a.balance?.amount||0)*100),info,()=>openLedger(a));
       button.setAttribute('aria-haspopup','dialog');
       if(!a.balance)amount.textContent='–';
@@ -280,7 +283,7 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
       if(!a.included)desc.append(el('small','Vom Vermögen ausgeschlossen'));
       if(a.expired)desc.append(el('small','Freigabe abgelaufen','wealth-stale'));
       else{
-        if(a.oldBalance&&(!other||a.balance))desc.append(el('small','Buchsaldo nicht aktualisiert','wealth-stale'));
+        if(a.oldBalance&&(!other||a.balance))desc.append(el('small',cash?'Cash nicht aktualisiert':'Buchsaldo nicht aktualisiert','wealth-stale'));
         if(a.failed)desc.append(el('small','Umsätze nicht aktualisiert','wealth-stale'));
       }
     }

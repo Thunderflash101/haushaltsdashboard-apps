@@ -48,11 +48,17 @@ Der private Schlüssel, Bank-PINs und TANs gehören niemals in Git oder in einen
 
 ## Zusatzkonten und Depots ab 0.23.0
 
+### Trade-Republic-Cash ab 0.24.2
+
+Wenn Trade Republic den Betrag des Verrechnungskontos als **Sonstiger Saldo (OTHR)** meldet und kein aktueller Buchsaldo vorliegt, verwendet die App den gültigen Eurobetrag als **Cash**. Ein aktueller Buchsaldo hat Vorrang. Ein älterer Stand ersetzt keinen neueren. Bei anderen Banken bleibt OTHR eine Zusatzinformation.
+
+Beim Update übernimmt die App einen passenden Wert aus dem letzten Abruf von 0.24.1. Die Einstellung **Zum Vermögen zählen** bleibt erhalten. Unter **Vermögen → Trade Republic** siehst du den Betrag und das Datum. Prüfe bei einer manuell angelegten Position, ob sie dieses Guthaben bereits enthält. Erfasse beim Depot nur die Wertpapiere. Die App verändert keine manuell angelegten Positionen und keine gespeicherten historischen Vermögensstände.
+
 ### Weitere Kontostände ab 0.24.1
 
 Öffne **Bankverbindung → Zusatzkonten** und wähle nach dem Update einmal **Abrufen**. Wenn kein aktueller gebuchter Saldo vorliegt, siehst du unter **Weitere Kontostände der Bank** die jüngsten auswertbaren Eurobeträge je Saldoart. Ein Beispiel ist der erwartete Saldo (XPCD). Der angezeigte Wert kann vom Cash-Bestand in der Banking-App abweichen. Fehlt der Stichtag, kennzeichnet die App das Abrufdatum. Die Diagnose nennt auch Saldoarten, für die kein gültiger Eurobetrag mit passendem Datum vorliegt.
 
-Unter **Vermögen** öffnest du das Konto, um die einzelnen Angaben zu sehen. Für die Summe verwendet die App weiterhin ausschließlich den letzten gültigen Buchsaldo. Sie addiert die weiteren Angaben weder untereinander noch zum gebuchten Saldo. Aus einzelnen Umsätzen lässt sich ohne Anfangsbestand kein verlässliches Guthaben bestimmen.
+Unter **Vermögen** öffnest du das Konto, um die einzelnen Angaben zu sehen. Für die Summe verwendet die App den letzten gültigen Buchsaldo oder bei Trade Republic den oben beschriebenen Cash-Bestand. Sie addiert die weiteren Angaben weder untereinander noch zum gebuchten Saldo. Aus einzelnen Umsätzen lässt sich ohne Anfangsbestand kein verlässliches Guthaben bestimmen.
 
 Bei **EXPIRED_SESSION** ist die Sitzung abgelaufen, auch wenn die ursprünglich zugesagte Freigabe noch länger laufen sollte. Wähle **Erneuern** und bestätige anschließend das bisherige Konto. Die lokal gespeicherten Umsätze bleiben erhalten. Bis dahin pausieren die automatischen Abrufe dieses Kontos.
 
@@ -60,13 +66,13 @@ Bei **EXPIRED_SESSION** ist die Sitzung abgelaufen, auch wenn die ursprünglich 
 
 Öffne **Bankverbindung → Zusatzkonten** und wähle beim betroffenen Konto einmal **Abrufen**. Unter **Letzter Abruf** sehen Besitzer und Bankverwalter getrennte Hinweise zu Saldo und Umsätzen. Die App zeigt den abgefragten Zeitraum, bekannte Fehlercodes und, soweit vorhanden, den HTTP-Status. Ältere Fehlversuche lassen sich nach dem Update nicht rückwirkend auswerten. Bei einem Abruflimit warte bis zum nächsten regulären Abruf.
 
-**Noch kein erfolgreicher Umsatzabruf** bedeutet, dass die App bisher keine vollständige Umsatzliste übernehmen konnte. Bei einem erfolgreichen Abruf ohne Buchungen zeigt sie den Zeitpunkt und die Zahl der gespeicherten Umsätze an. Ist nur ein verfügbarer Betrag vorhanden, steht er separat auf der Bankseite. Er kann einen Kreditrahmen oder Vormerkungen berücksichtigen. Für die Vermögensberechnung zählt weiterhin nur der letzte gültige gebuchte Saldo.
+**Noch kein erfolgreicher Umsatzabruf** bedeutet, dass die App bisher keine vollständige Umsatzliste übernehmen konnte. Bei einem erfolgreichen Abruf ohne Buchungen zeigt sie den Zeitpunkt und die Zahl der gespeicherten Umsätze an. Ist nur ein verfügbarer Betrag vorhanden, steht er separat auf der Bankseite. Er kann einen Kreditrahmen oder Vormerkungen berücksichtigen. Die App rechnet solche verfügbaren Beträge (ITAV und CLAV) nicht ins Vermögen ein.
 
 Bei neuen oder erneuerten Zusatzkonten bittet die App ausdrücklich um Lesezugriff auf Salden und Umsätze. Meldet Enable Banking beim manuellen Abruf eine Zugriffsverweigerung, kann die App zusätzlich die bestehende Sitzung prüfen. Sie wiederholt dabei keine Umsatz- oder Saldoabfrage. Wenn die Sitzung abgelaufen ist oder die Freigabe den benötigten Zugriff ausdrücklich ausschließt, wähle **Erneuern**. Ein fehlender Zeitstempel allein ist kein Grund, das Konto zu trennen.
 
 ### Automatische Kontostände ab 0.23.1
 
-Wenn Trade Republic und Consorsbank unter **Bankverbindung → Zusatzkonten** mit gültiger Freigabe stehen, bleiben diese Verbindungen nach dem Update erhalten. In Schritt 6 wählst du den automatischen Abruf alle 12 oder 24 Stunden. Mit **Alle Konten aktualisieren** kannst du das Haushaltskonto und die Zusatzkonten sofort gemeinsam abrufen. Für jedes Konto gilt eine Minute Abstand zwischen zwei Abrufen. Unter **Vermögen** siehst du die letzten gebuchten Salden. Dafür brauchst du keine manuelle Position und keine Kursquelle.
+Wenn Trade Republic und Consorsbank unter **Bankverbindung → Zusatzkonten** mit gültiger Freigabe stehen, bleiben diese Verbindungen nach dem Update erhalten. In Schritt 6 wählst du den automatischen Abruf alle 12 oder 24 Stunden. Mit **Alle Konten aktualisieren** kannst du das Haushaltskonto und die Zusatzkonten sofort gemeinsam abrufen. Für jedes Konto gilt eine Minute Abstand zwischen zwei Abrufen. Unter **Vermögen** siehst du die letzten berücksichtigten Kontostände. Dafür brauchst du keine manuelle Position und keine Kursquelle.
 
 Bei Zusatzkonten fragt die App Saldo und Umsätze unabhängig voneinander ab. Wenn die Umsatzliste ausfällt, kann trotzdem ein aktueller Kontostand erscheinen. Bei fehlendem oder älterem Saldo bleibt der letzte gültige Stand mit Hinweis erhalten. Die Bankseite zeigt getrennt, wann der Saldo und wann die Umsätze abgerufen wurden.
 
@@ -82,7 +88,7 @@ Falls eine Bank nur im Enable-Banking-Portal verknüpft ist, braucht das Dashboa
 
 Die automatische Abfrage folgt dem Intervall aus Schritt 6 der Bankeinrichtung. Jede Freigabe lässt sich einzeln erneuern. Der Besitzer kann sie auch entfernen. **Erneuern** prüft die Kontokennung und erhält die bisherigen Umsätze. **Entfernen** löscht die lokale Umsatzliste dieses Zusatzkontos und fordert den Widerruf an. Bei einer Fehlermeldung widerrufe die Freigabe auch bei der Bank. Bereits gesicherte Vermögenssummen bleiben erhalten.
 
-Das Vermögen verwendet gebuchte EUR-Salden (ITBD oder CLBD). Ein negativer Saldo zählt als Schuld. Bei fehlendem Saldo zeigt die App den letzten verfügbaren Stand mit einem Hinweis an. Ohne bisherigen Stand bleibt das Konto aus der Summe heraus. Die Verlaufsgrafik beginnt bei einer geänderten Kontoauswahl einen neuen Vergleich.
+Das Vermögen verwendet gebuchte EUR-Salden (ITBD oder CLBD) und bei Trade Republic ersatzweise den Cash-Bestand (OTHR). Ein negativer Saldo zählt als Schuld. Bei fehlendem Saldo zeigt die App den letzten verfügbaren Stand mit einem Hinweis an. Ohne bisherigen Stand bleibt das Konto aus der Summe heraus. Die Verlaufsgrafik beginnt bei einer geänderten Kontoauswahl einen neuen Vergleich.
 
 Die Haushaltsplanung und die Budgets beziehen sich weiterhin auf das Haushaltskonto. Die App erkennt eine Umbuchung beim Abruf, wenn die Gegen-IBAN zu einem verbundenen eigenen Konto gehört. Bereits geprüfte und manuell zugeordnete Buchungen behalten ihre Buchungsart. Bei fehlender IBAN kannst du die Art im Haushaltskonto selbst auf **Umbuchung** setzen. Gleiche Beträge allein führen zu keiner Zuordnung.
 

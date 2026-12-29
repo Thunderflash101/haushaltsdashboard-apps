@@ -207,9 +207,12 @@ const displayDay=day=>day.split('-').reverse().join('.');
 function renderReadStatus(card,a){
   const report=a.report;
   if(a.balance){
-    const label=a.oldBalance?'Letzter gespeicherter Saldo':'Gebuchter Saldo';
+    const cash=a.balance.type==='OTHR';
+    const label=cash?(a.oldBalance?'Letzter Cash-Stand':'Cash · Verrechnungskonto'):
+      a.oldBalance?'Letzter gespeicherter Saldo':'Gebuchter Saldo';
     card.append(el('p',label+' · '+money(a.balance.amount)+' · '+displayDay(a.balance.date)),
       el('small','Saldo abgerufen am '+dateTime(a.balance.fetchedAt)));
+    if(cash)card.append(el('small','Sonstiger Saldo (OTHR) · '+(a.included?'Im Vermögen enthalten':'Vom Vermögen ausgeschlossen')));
   }else card.append(el('p','Noch kein gebuchter Saldo'));
   if(a.indications?.length){
     const info=el('div',null,'read-info');

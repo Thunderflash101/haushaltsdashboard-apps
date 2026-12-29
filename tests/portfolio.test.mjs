@@ -177,3 +177,28 @@ test('after restart both saved bank sessions refresh automatically without anoth
     assert.ok(mock.requests.every(r=>r.opts.method==='GET'));
   }finally{restarted.stop();}
 });
+
+test('Trade Republic OTHR goes into wealth once, separately from ETF, transfers and Consors cash',async t=>{
+  const {mock,link,get,req}=await setup(t);
+  mock.balanceType='OTHR';
+  const id=await link(tr);await link(cb);
+  const data={...emptyWealth(),includeAccount:false,positions:[
+    {id:'etf',kind:'depot',name:'ETF',broker:tr,valueCents:10000,date:'2026-11-18'}
+  ]};
+  const total=async()=>net(wealthReport(data,{today:'2026-11-18'},(await get('dashboard')).portfolio).point);
+  assert.equal(await total(),95025);
+  const [trade,consors]=(await get('status')).portfolio.accounts;
+  assert.equal(trade.balance.type,'OTHR');assert.equal(trade.indications.length,0);
+  assert.equal(consors.balance,null);assert.equal(consors.indications[0].type,'OTHR');
+  await req('additional',{action:'include',id,include:false});
+  assert.equal(await total(),10000);
+  await req('additional',{action:'include',id,include:true});
+  mock.clock+=61000;mock.fail='tr';mock.amount={tr:'125.50'};
+  const r=await (await req('additional',{action:'sync',id})).json();
+  assert.equal(r.balanceUpdated,true);assert.equal(r.transactionsUpdated,false);
+  assert.equal(await total(),22550);
+  mock.clock+=61000;mock.amount.tr='-25.00';
+  await req('additional',{action:'sync',id});
+  assert.equal(await total(),7500);
+  assert.equal((await get('dashboard')).state.bookings.length,0);
+});
