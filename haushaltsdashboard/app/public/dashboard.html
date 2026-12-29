@@ -70,7 +70,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.23.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.23.1 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -204,8 +204,9 @@
       <div class="wealth-grid">
         <article class="card panel">
           <div class="section-row"><h2>Bestände &amp; Kredite</h2><button class="btn primary" id="wealth-add" aria-haspopup="dialog">+ Hinzufügen</button></div>
+          <p class="note" id="wealth-bank-status" hidden></p>
           <div id="wealth-list"></div>
-          <a class="btn small" href="./#additional" id="wealth-manage" hidden>Banken &amp; Kurse verwalten</a>
+          <a class="btn small" href="./#additional" id="wealth-manage" hidden>Bankkonten verwalten</a>
           <label class="wealth-toggle"><input type="checkbox" id="wealth-include">Haushaltskonto einrechnen</label>
           <p class="note">Sparziele, ETF-Sparraten und Kreditraten werden nicht zusätzlich gezählt. Erfasse jeden Saldo und jedes Wertpapier nur einmal.</p>
         </article>

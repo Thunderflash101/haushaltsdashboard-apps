@@ -6,7 +6,10 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.23.0** ergänzt [Zusatzkonten und Depots](haushaltsdashboard/DOCS.md#zusatzkonten-und-depots-ab-0230).
+**Version 0.23.1** ergänzt den [gemeinsamen Kontoabruf](haushaltsdashboard/DOCS.md#automatische-kontostände-ab-0231).
+Bei Zusatzkonten kann die App den Saldo auch dann aktualisieren, wenn die Umsatzliste ausfällt.
+
+Version 0.23.0 ergänzt [Zusatzkonten und Depots](haushaltsdashboard/DOCS.md#zusatzkonten-und-depots-ab-0230).
 Weitere EUR-Konten lassen sich je nach Verfügbarkeit bei Enable Banking einzeln verbinden.
 Für selbst erfasste Depotpositionen kannst du automatische EUR-Kurse von Yahoo Finance aktivieren.
 

@@ -112,6 +112,8 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
     const token=++opening,box=$('ledger-rows'),period=$('ledger-month'),summary=$('ledger-summary');
     $('ledger-title').textContent=a.name+' · '+a.mask;
     $('ledger-balance').textContent=a.balance?euro(Math.round(a.balance.amount*100))+' · Stand '+date(a.balance.date):'Saldo fehlt';
+    if(a.balance?.fetchedAt)$('ledger-balance').append(el('small','Saldo abgerufen am '+new Date(a.balance.fetchedAt).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})));
+    if(a.failed)$('ledger-balance').append(el('small','Umsatzliste konnte nicht aktualisiert werden.'));
     box.textContent='Umsätze werden geladen …';summary.replaceChildren();
     period.replaceChildren(new Option('Alle Monate',''));period.disabled=true;
     ledger.showModal();
@@ -247,7 +249,11 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
       });
       if(!w.point.accountIncluded)amount.textContent='Einrichten';
     }
-    const accounts=getPortfolio().accounts||[];
+    const {accounts=[],autoSync,intervalHours}=getPortfolio();
+    const status=$('wealth-bank-status');
+    status.hidden=!accounts.length&&!owner;
+    status.textContent=!accounts.length?'Über „Bankkonten verwalten“ kannst du weitere Konten automatisch abrufen.':
+      autoSync?'Bankabruf alle '+intervalHours+' Stunden':'Automatischer Bankabruf aus';
     for(const a of accounts){
       const icon=merchantKey({payee:a.name})||'bank';
       const info=[a.mask,a.balance&&date(a.balance.date),a.count+' Umsätze'].filter(Boolean).join(' · ');
@@ -255,7 +261,11 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
       button.setAttribute('aria-haspopup','dialog');
       if(!a.balance)amount.textContent='–';
       if(!a.included)desc.append(el('small','Vom Vermögen ausgeschlossen'));
-      if(a.expired||a.failed||a.oldBalance)desc.append(el('small',a.expired?'Freigabe abgelaufen':a.failed?'Abruf fehlgeschlagen':'Saldo prüfen','wealth-stale'));
+      if(a.expired)desc.append(el('small','Freigabe abgelaufen','wealth-stale'));
+      else{
+        if(a.oldBalance)desc.append(el('small','Saldo nicht aktualisiert','wealth-stale'));
+        if(a.failed)desc.append(el('small','Umsätze nicht aktualisiert','wealth-stale'));
+      }
     }
     const items=[...w.holdings].sort((a,b)=>Number(a.kind==='loan')-Number(b.kind==='loan')||b.valueCents-a.valueCents);
     for(const p of items){

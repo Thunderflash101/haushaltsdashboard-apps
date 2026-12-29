@@ -36,6 +36,8 @@ test('two independent ledgers, stable renewal, duplicates, failure isolation and
   assert.equal((await req('additional',{id:a,action:'sync'})).status,429);
   await link(tr,a);
   assert.deepEqual(mock.deleted,['/sessions/private-3','/sessions/private-1']);
+  assert.equal((await req('additional',{id:a,action:'sync'})).status,429);
+  mock.clock+=61000;
   assert.equal((await (await req('additional',{id:a,action:'sync'})).json()).added,0);
   mock.clock+=13*3600000;mock.fail='tr';mock.missing=true;
   await app.tick();
@@ -105,4 +107,73 @@ test('additional sync remains available after household disconnect, and expired 
   assert.equal(after.expired,true);assert.deepEqual(before.balance,after.balance);
   assert.equal((await req('additional',{id,action:'include',include:false})).status,200);
   assert.equal((await get('dashboard')).portfolio.accounts[0].included,false);
+});
+test('first read and scheduled read use the approved accounts even without transaction data',async t=>{
+  const {link,get,mock,app}=await setup(t);
+  mock.fail='tr';
+  await link(tr);await link(cb);
+  const initial=(await get('dashboard')).portfolio;
+  assert.equal(initial.accounts[0].balance.amount,850.25);
+  assert.equal(initial.accounts[0].lastSync,null);
+  assert.equal(initial.accounts[0].failed,true);
+  assert.equal(initial.accounts[0].oldBalance,false);
+  assert.equal(initial.accounts[1].balance.amount,120);
+  const authCount=mock.requests.filter(r=>r.url.endsWith('/auth')).length;
+  mock.amount={tr:'0.00',cb:'250.99'};mock.fail='home';
+  mock.clock+=12*3600000;
+  await app.tick();
+  const next=await get('dashboard');
+  assert.deepEqual(next.portfolio.accounts.map(a=>a.balance.amount),[0,250.99]);
+  assert.equal(next.portfolio.accounts[0].count,4);
+  assert.equal(next.portfolio.accounts[0].failed,false);
+  assert.equal(mock.requests.filter(r=>r.url.endsWith('/auth')).length,authCount);
+  assert.ok(mock.requests.every(r=>new URL(r.url).hostname==='api.enablebanking.com'));
+});
+test('manual update reads every connected account with auto sync off, keeps balances independent from ledger errors',async t=>{
+  const {link,get,req,mock,app}=await setup(t);
+  await req('settings',{autoSync:false,intervalHours:24,historyDays:90});
+  await link(tr);await link(cb);await app.tick();
+  assert.ok((await get('dashboard')).portfolio.accounts.every(a=>a.balance===null));
+  assert.equal((await req('sync',{all:true},'member')).status,403);
+  const initial=await (await req('sync',{all:true})).json();
+  assert.equal(initial.results.length,3);assert.ok(initial.results.every(r=>r.balanceUpdated));
+  const before=await get('dashboard');
+  mock.clock+=61000;mock.fail='tr';mock.amount={tr:'900.55',cb:'225.00'};
+  const refresh=await (await req('sync',{all:true})).json();
+  assert.equal(refresh.results[1].transactionsUpdated,false);
+  const next=await get('dashboard');
+  assert.deepEqual(next.portfolio.accounts.map(a=>a.balance.amount),[900.55,225]);
+  assert.equal(next.portfolio.accounts[0].lastSync,before.portfolio.accounts[0].lastSync);
+  assert.equal(next.portfolio.accounts[0].count,4);
+  assert.ok(!wealthReport(emptyWealth(),{today:'2026-11-18'},next.portfolio).warnings.some(x=>x.includes(tr)));
+});
+test('an available or outdated balance does not replace a more recent booked balance',async t=>{
+  const {link,req,mock,get}=await setup(t);
+  const id=await link(tr);
+  const before=(await get('dashboard')).portfolio.accounts[0].balance;
+  mock.amount={tr:'7000.00'};
+  for(const [type,day] of [['ITAV','2026-11-18'],['CLBD','2026-10-28'],['ITBD','2027-02-01']]){
+    mock.balanceType=type;mock.balanceDate=day;mock.clock+=61000;
+    const r=await (await req('additional',{action:'sync',id})).json();
+    assert.equal(r.balanceUpdated,false);assert.equal(r.transactionsUpdated,true);
+    const [a]=(await get('dashboard')).portfolio.accounts;
+    assert.equal(a.oldBalance,true);assert.deepEqual(a.balance,before);
+  }
+});
+test('after restart both saved bank sessions refresh automatically without another authorization',async t=>{
+  const {link,app,start,mock}=await setup(t);
+  await link(tr);await link(cb);
+  await app.tick();
+  app.stop();
+  mock.requests.length=0;
+  const restarted=start();
+  try{
+    await restarted.tick();
+    assert.equal(mock.requests.length,0);
+    mock.clock+=12*3600000;
+    await restarted.tick();
+    assert.deepEqual(mock.requests.map(r=>new URL(r.url).pathname).sort(),
+      ['cb','home','tr'].flatMap(id=>['balances','transactions'].map(path=>'/accounts/'+id+'/'+path)));
+    assert.ok(mock.requests.every(r=>r.opts.method==='GET'));
+  }finally{restarted.stop();}
 });

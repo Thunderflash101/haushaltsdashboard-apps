@@ -22,8 +22,14 @@ try{
   await $('#extra-share').check();
   await $('#extra-save').click();
   await $('#linked-list article').waitFor();
+  assert.match(await $('#linked-list').innerText(),/850,25/);
+  assert.match(await $('#account-schedule').innerText(),/12 Stunden/);
   await f.link(cb);
   await f.app.tick();
+  f.mock.clock+=61000;
+  await $('#sync').click();
+  await $('#sync-overview').waitFor();
+  assert.equal(await $('#sync-overview').innerText().then(t=>t.match(/Saldo aktualisiert/g)?.length),3);
   await $('#quote-symbol').fill('eunl.de');
   await $('#quote-add').click();
   await $('#quote-list article').waitFor();

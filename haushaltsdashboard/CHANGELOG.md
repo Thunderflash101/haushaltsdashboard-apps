@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.23.1
+
+- **Alle Konten aktualisieren** ruft das Haushaltskonto und die verbundenen Zusatzkonten gemeinsam ab. Bei aktiver Automatik beginnt der Abruf direkt nach der Freigabe eines Zusatzkontos.
+- Der Kontostand eines Zusatzkontos kann sich auch dann aktualisieren, wenn die Umsatzliste fehlt. Die Bankseite zeigt beide Abrufzeiten getrennt an.
+- Vorhandene Freigaben bleiben erhalten. Unter **Vermögen** siehst du, ob die Automatik aktiv ist und wie oft sie die Konten abfragt.
+
 ## 0.23.0
 
 - Unter **Bankverbindung → Zusatzkonten** kannst du weitere EUR-Konten über Enable Banking freigeben, abrufen und einzeln trennen. Die bisherige Haushaltsverbindung bleibt bestehen.

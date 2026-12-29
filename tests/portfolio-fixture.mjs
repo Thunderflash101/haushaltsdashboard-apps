@@ -44,11 +44,12 @@ export async function example(){
         [tx('one',50,'',primary),tx('two',50),tx('three',4.2,'Zinsgutschrift'),tx('four',7.23,'Dividende')]:[tx('one',-25,'Sparplan')]});
     }
     if(p.endsWith('/balances'))return reply({balances:mock.missing?[]:[
-      {balance_type:'CLBD',balance_amount:{currency:'EUR',amount:id==='tr'?'850.25':id==='cb'?'120.00':'1500.00'}}
+      {balance_type:mock.balanceType||'CLBD',reference_date:mock.balanceDate,balance_amount:{currency:'EUR',amount:mock.amount?.[id]??(id==='tr'?'850.25':id==='cb'?'120.00':'1500.00')}}
     ]});
     throw Error('Unexpected request');
   };
-  const app=createApp({dataDir,fetcher,allowedIngress:['127.0.0.1'],now:()=>mock.clock});
+  const start=()=>createApp({dataDir,fetcher,allowedIngress:['127.0.0.1'],now:()=>mock.clock});
+  const app=start();
   await new Promise(resolve=>app.ingress.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+app.ingress.address().port;
   const req=(route,data,user='owner')=>fetch(origin+'/api/'+route,{headers:{'X-Remote-User-Id':user,'Content-Type':'application/json','X-Haushalt-Request':'1'},...(data?{method:'POST',body:JSON.stringify(data)}:{})});
@@ -63,5 +64,5 @@ export async function example(){
     if(!res.ok)throw Error(await res.text());
     return renew||id;
   };
-  return {app,origin,mock,req,get,callback,link,stage,close:()=>{app.stop();rmSync(dataDir,{recursive:true,force:true});}};
+  return {app,start,origin,mock,req,get,callback,link,stage,close:()=>{app.stop();rmSync(dataDir,{recursive:true,force:true});}};
 }

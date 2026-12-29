@@ -26,13 +26,21 @@ Der private Schlüssel, Bank-PINs und TANs gehören niemals in Git oder in einen
 
 ## Zusatzkonten und Depots ab 0.23.0
 
+### Automatische Kontostände ab 0.23.1
+
+Wenn Trade Republic und Consorsbank unter **Bankverbindung → Zusatzkonten** mit gültiger Freigabe stehen, bleiben diese Verbindungen nach dem Update erhalten. In Schritt 6 wählst du den automatischen Abruf alle 12 oder 24 Stunden. Mit **Alle Konten aktualisieren** kannst du das Haushaltskonto und die Zusatzkonten sofort gemeinsam abrufen. Für jedes Konto gilt eine Minute Abstand zwischen zwei Abrufen. Unter **Vermögen** siehst du die letzten gebuchten Salden. Dafür brauchst du keine manuelle Position und keine Kursquelle.
+
+Bei Zusatzkonten fragt die App Saldo und Umsätze unabhängig voneinander ab. Wenn die Umsatzliste ausfällt, kann trotzdem ein aktueller Kontostand erscheinen. Bei fehlendem oder älterem Saldo bleibt der letzte gültige Stand mit Hinweis erhalten. Die Bankseite zeigt getrennt, wann der Saldo und wann die Umsätze abgerufen wurden.
+
+Falls eine Bank nur im Enable-Banking-Portal verknüpft ist, braucht das Dashboard eine eigene Freigabe für diese Bank. Die [Enable-Banking-Schnittstelle](https://enablebanking.com/docs/api/reference/) setzt für den Abruf eine bereits autorisierte Sitzung und eine Kontokennung voraus. Eine Liste aller im Portal verknüpften Konten kann die App über den Anwendungsschlüssel allein nicht abrufen.
+
 ### Ein weiteres Konto verbinden
 
-1. Öffne **Mehr → Vermögen → Banken & Kurse verwalten** als Besitzer. Dein bisheriges Haushaltskonto bleibt eingerichtet.
+1. Öffne **Mehr → Vermögen → Bankkonten verwalten** als Besitzer. Dein bisheriges Haushaltskonto bleibt eingerichtet.
 2. Lade unter **Zusatzkonten** die Bankenliste. Suche zum Beispiel nach **Trade Republic** oder **Consorsbank**. Die Bank muss bei Enable Banking für deine Anwendung und dein Konto verfügbar sein. Prüfe bei Bedarf die Verknüpfungen im Control Panel.
 3. Wähle **Zusatzkonto verbinden → Bankfreigabe öffnen**. Gib Bankzugang und TAN nur im Freigabeablauf ein. Kehre danach zur App zurück und wähle **Freigabe prüfen**.
 4. Wähle ein freigegebenes EUR-Konto. Die App benötigt eine IBAN oder eine stabile Kontokennung. Bestätige, dass alle freigegebenen Dashboard-Nutzer Saldo und Umsätze sehen dürfen. Wenn du das Guthaben bereits von Hand erfasst hast, deaktiviere **Saldo zum Vermögen zählen** oder entferne die doppelte manuelle Position.
-5. Wähle **Konto übernehmen → Abrufen**. Für ein weiteres Konto wiederholst du die Freigabe. Unter **Vermögen** öffnet ein Tipp auf das Konto dessen Umsätze mit Monatsfilter.
+5. Wähle **Konto übernehmen**. Bei aktiver Automatik beginnt der erste Abruf sofort. Bei ausgeschalteter Automatik wähle **Abrufen**. Für ein weiteres Konto wiederholst du die Freigabe. Unter **Vermögen** öffnet ein Tipp auf das Konto dessen Umsätze mit Monatsfilter.
 
 Die automatische Abfrage folgt dem Intervall aus Schritt 6 der Bankeinrichtung. Jede Freigabe lässt sich einzeln erneuern oder entfernen. **Erneuern** prüft die Kontokennung und erhält die bisherigen Umsätze. **Entfernen** löscht die lokale Umsatzliste dieses Zusatzkontos und fordert den Widerruf an. Bei einer Fehlermeldung widerrufe die Freigabe auch bei der Bank. Bereits gesicherte Vermögenssummen bleiben erhalten.
 
@@ -47,7 +55,7 @@ Die Banken liefern unterschiedlich viele Angaben. Bei Trade Republic können Emp
 Die Bankfreigabe liefert keine Wertpapierbestände. Die Depotfunktion lässt sich auch ohne Bankfreigabe nutzen.
 
 - Unter **Vermögen → Hinzufügen → ETF & Depot** kannst du ein ganzes Depot von Hand pflegen oder jedes Wertpapier einzeln anlegen. Erfasse jede Anlage nur einmal. Das Verrechnungskonto zählt separat.
-- Für automatische Bewertungen aktiviere als Besitzer unter **Banken & Kurse verwalten → Kurse in Euro** das Börsenkürzel mit Handelsplatz, beispielsweise `EUNL.DE`. Vergleiche das Symbol mit deiner Abrechnung. Die App akzeptiert nur EUR-Kurse.
+- Für automatische Bewertungen aktiviere als Besitzer unter **Bankkonten verwalten → Kurse in Euro** das Börsenkürzel mit Handelsplatz, beispielsweise `EUNL.DE`. Vergleiche das Symbol mit deiner Abrechnung. Die App akzeptiert nur EUR-Kurse.
 - Wähle bei der Position Depotbank, Kursquelle und Stückzahl. Nach Käufen, Verkäufen oder Aktiensplits musst du die Stückzahl und bei Bedarf den Einstandswert anpassen. Die Monatsänderung vergleicht den Kurs mit dem letzten verfügbaren Schlusskurs vor Monatsbeginn. Sie berücksichtigt weder deine Kaufzeitpunkte noch Ausschüttungen.
 - Wenn du den Ersatzwert leer lässt, übernimmt die App beim Anlegen den errechneten Wert. Bei einem Ausfall verwendet sie den letzten Kurs bis zu zehn Tage lang. Danach oder nach einer Deaktivierung gilt der gespeicherte Ersatzwert. Prüfe diesen Wert regelmäßig.
 - Für jedes aktivierte Kürzel fragt der Server Yahoo Finance alle zwölf Stunden separat vom Bankimport ab. Yahoo sieht das Börsenkürzel und die öffentliche IP-Adresse. Die Abfrage enthält keine Stückzahl, Zugangsdaten oder Kontodaten. Die Kurse können verspätet sein und die Schnittstelle kann sich ändern. Unter **Kurse in Euro → Deaktivieren** beendest du die Abfrage auch nach dem Löschen einer Position.

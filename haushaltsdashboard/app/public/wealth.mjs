@@ -69,7 +69,7 @@ export function wealthReport(data,report,{accounts=[],quotes=[]}={}){
     const amount=cents(a.balance.amount);
     groups.cash+=Math.max(0,amount);debtCents+=Math.max(0,-amount);
     linked.push(a.id);
-    if(a.failed||a.expired||a.oldBalance||a.balance.date<addDays(today,-3))warnings.push(a.name+' verwendet einen älteren Saldo.');
+    if(a.expired||a.oldBalance||a.balance.date<addDays(today,-3))warnings.push(a.name+' verwendet einen älteren Saldo.');
   }
   const holdings=data.positions.map(p=>valued(p,quotes,today));
   const positions=holdings.filter(p=>p.date<=today);

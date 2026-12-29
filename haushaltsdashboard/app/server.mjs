@@ -44,7 +44,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
     return bankCache;
   }
   let exchanging=false,managing=false,quoting=false;
-  const portfolio=()=>({accounts:summary(vault,now()),quotes:vault.quotes});
+  const portfolio=()=>({autoSync:vault.settings.autoSync,intervalHours:vault.settings.intervalHours,accounts:summary(vault,now()),quotes:vault.quotes});
   const busy=()=>{if(exchanging||managing)throw fail('Bitte den laufenden Freigabevorgang abwarten.',409);};
   async function revoke(id){
     if(!id)return;
@@ -70,7 +70,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
     busy();
     if(syncing)throw fail('Ein Bankabruf läuft. Bitte kurz warten.',409);
     const stage=vault.staged,link=vault.additional.find(x=>x.id===input.id);
-    let old;
+    let old,selected;
     if(input.action==='select'||input.action==='cancel'){
       if(!stage||stage.id!==input.id)throw fail('Bitte die neue Kontowahl prüfen.',409);
       if(input.action==='select'){
@@ -80,8 +80,11 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
         const next={session_id:stage.session_id,validUntil:stage.validUntil,account,name:stage.name};
         if(stage.renew){
           const current=vault.additional.find(x=>x.id===stage.renew);
-          old=current.session_id;Object.assign(current,next,{error:null,lastAttempt:0});
-        }else vault.additional.push({...next,id:stage.id,rows:[],included:input.include===true});
+          old=current.session_id;selected=Object.assign(current,next,{error:null,lastAttempt:0});
+        }else{
+          selected={...next,id:stage.id,rows:[],included:input.include===true};
+          vault.additional.push(selected);
+        }
       }else old=stage.session_id;
       delete vault.staged;
     }else{
@@ -95,7 +98,13 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
     }
     persistVault();
     managing=true;
-    try{return {ok:true,revoked:await revoke(old)};}finally{managing=false;}
+    let revoked;
+    try{revoked=await revoke(old);}finally{managing=false;}
+    // A failed first read never rolls back the consent or asks for a second one.
+    let firstRead;
+    if(selected&&vault.settings.autoSync&&vault.migrationConfirmed)
+      firstRead=await syncExtra(selected).catch(()=>({balanceUpdated:false,transactionsUpdated:false}));
+    return {ok:true,revoked,firstRead};
   }
   async function editQuote({symbol,action}){
     if(quoting)throw fail('Bitte den Kursabruf abwarten.',409);
@@ -145,6 +154,29 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
       persistVault();return result;
     } catch(error) {vault.lastError=safeError(error);persistVault();throw error;}
     finally {syncing=false;}
+  }
+  async function syncAll(){
+    busy();
+    if(syncing)throw fail('Ein Bankabruf läuft bereits.',409);
+    if(!vault.migrationConfirmed)throw fail('Bitte die Datenübernahme bestätigen.');
+    const results=[];
+    async function read(name,run){
+      try{
+        const result=await run();
+        results.push({name,...result});
+      }catch(error){
+        results.push({name,error:safeError(error)});
+      }
+    }
+    if(vault.session&&vault.selectedAccounts?.length)await read('Haushaltskonto',async()=>{
+      const result=await sync({force:true});
+      return {...result,transactionsUpdated:true,balanceUpdated:!!bankSnapshot(vault)};
+    });
+    for(const link of [...vault.additional]){
+      if(vault.additional.includes(link))await read(link.name,()=>syncExtra(link));
+    }
+    if(!results.length)throw fail('Bitte zuerst ein Bankkonto verbinden und auswählen.');
+    return {results};
   }
   async function callback(input) {
     busy();
@@ -219,7 +251,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
           return reply(res,200,link.rows.map(({id,...row})=>row));
         }
         if(route==='/api/revision')return reply(res,200,{revision:db.revision});
-        if(route==='/api/status')return reply(res,200,{version:'0.23.0',portfolio:who.owner?portfolio():undefined,staged:who.owner?choices(vault):undefined,pending:who.owner&&vault.pending?.expires>now(),push:who.owner?push.status():undefined,people:db.state.people||{first:'Person 1',second:'Person 2'},connection:publicConnection(vault.connection),applicationId:vault.connection?.applicationId||'',redirect:vault.connection?.redirectUrl||'',keyStored:!!vault.pem,keyVerified:!!vault.keyVerified,owner:who.owner,currentUser:who.id,allowedUsers:who.owner?vault.allowedUsers:undefined,bridgeSecret:who.owner?vault.bridgeSecret:undefined,bridgeConfirmed:vault.bridgeConfirmed||null,migrationConfirmed:vault.migrationConfirmed,settings:vault.settings,syncing,lastSync:vault.lastSync||null,lastError:vault.lastError||null,lastResult:vault.lastResult||null,accounts:(vault.session?.accounts||[]).map(a=>({uid:a.uid,iban:a.account_id?.iban||'',name:a.name||a.details||'',currency:a.currency||'EUR',selected:vault.selectedAccounts?.includes(a.uid)||false})),validUntil:vault.session?.validUntil||null,connected:!!vault.session,balances:vault.balances||[],reviews:db.state.bankReview||[]});
+        if(route==='/api/status')return reply(res,200,{version:'0.23.1',portfolio:who.owner?portfolio():undefined,staged:who.owner?choices(vault):undefined,pending:who.owner&&vault.pending?.expires>now(),push:who.owner?push.status():undefined,people:db.state.people||{first:'Person 1',second:'Person 2'},connection:publicConnection(vault.connection),applicationId:vault.connection?.applicationId||'',redirect:vault.connection?.redirectUrl||'',keyStored:!!vault.pem,keyVerified:!!vault.keyVerified,owner:who.owner,currentUser:who.id,allowedUsers:who.owner?vault.allowedUsers:undefined,bridgeSecret:who.owner?vault.bridgeSecret:undefined,bridgeConfirmed:vault.bridgeConfirmed||null,migrationConfirmed:vault.migrationConfirmed,settings:vault.settings,syncing,lastSync:vault.lastSync||null,lastError:vault.lastError||null,lastResult:vault.lastResult||null,accounts:(vault.session?.accounts||[]).map(a=>({uid:a.uid,iban:a.account_id?.iban||'',name:a.name||a.details||'',currency:a.currency||'EUR',selected:vault.selectedAccounts?.includes(a.uid)||false})),validUntil:vault.session?.validUntil||null,connected:!!vault.session,balances:vault.balances||[],reviews:db.state.bankReview||[]});
         if(route==='/api/banks') {if(!who.owner)throw fail('Nur der Besitzer darf Bankverbindungen verwalten.',403);return reply(res,200,(await banks()).map(b=>({name:b.name,country:b.country,maximum_consent_validity:b.maximum_consent_validity,beta:b.beta})));}
         if(route==='/categorization.mjs')return reply(res,200,fs.readFileSync(path.join(APP,'lib','categorization.mjs')),'text/javascript; charset=utf-8');
         const files={'/picker.css':'picker.css','/booking-picker.mjs':'booking-picker.mjs','/budget-board.mjs':'budget-board.mjs','/budget-board-ui.mjs':'budget-board-ui.mjs','/budget-board.css':'budget-board.css','/report.mjs':'report.mjs','/report-ui.mjs':'report-ui.mjs','/report.css':'report.css','/wealth.mjs':'wealth.mjs','/wealth-ui.mjs':'wealth-ui.mjs','/wealth.css':'wealth.css','/prices.mjs':'prices.mjs','/prices-ui.mjs':'prices-ui.mjs','/prices.css':'prices.css','/payments.css':'payments.css','/payments.mjs':'payments.mjs','/payments-ui.mjs':'payments-ui.mjs','/series.mjs':'series.mjs','/series-ui.mjs':'series-ui.mjs','/logo-manager.mjs':'logo-manager.mjs','/booking-icons.mjs':'booking-icons.mjs','/booking-art.mjs':'booking-art.mjs','/planning.mjs':'planning.mjs','/planning-ui.mjs':'planning-ui.mjs','/planning.css':'planning.css','/notices.mjs':'notices.mjs','/booking-tools.mjs':'booking-tools.mjs','/management.css':'management.css','/today.mjs':'today.mjs','/today.css':'today.css','/theme.js':'theme.js','/theme.css':'theme.css','/':'index.html','/dashboard.html':'dashboard.html','/settings.js':'settings.js','/finance.mjs':'finance.mjs','/forecast.mjs':'forecast.mjs','/learning.mjs':'learning.mjs','/flexible.mjs':'flexible.mjs','/flexible-ui.mjs':'flexible-ui.mjs','/forecast-ui.mjs':'forecast-ui.mjs','/contracts.mjs':'contracts.mjs','/booking-text.mjs':'booking-text.mjs','/contracts-ui.mjs':'contracts-ui.mjs'};
@@ -300,6 +332,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
         if(String(chosen.account_id?.iban||'').replace(/\s/g,'').toUpperCase()!==connection().expectedAccount)throw fail('Das Konto passt nicht zur IBAN deiner vorhandenen Haushaltsauswertung.');
         vault.selectedAccounts=input.uids;persistVault();return reply(res,200,{ok:true});
       }
+      if(route==='/api/sync'&&input.all===true)return reply(res,200,await syncAll());
       if(route==='/api/sync')return reply(res,200,await sync({force:true,from:input.from||undefined}));
       if(route==='/api/review') {
         const state=clone(db.state),index=(state.bankReview||[]).findIndex(r=>r.id===input.id);if(index<0)throw fail('Bitte die aktuelle Prüfliste neu laden.',409);
@@ -334,7 +367,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
   });
   const syncIfDue=async()=>{
     if(stopped||syncing||exchanging||managing||!vault.settings.autoSync||!vault.migrationConfirmed)return;
-    const due=last=>now()-(last||0)>vault.settings.intervalHours*3600000;
+    const due=last=>now()-(last||0)>=vault.settings.intervalHours*3600000;
     if(vault.session&&vault.selectedAccounts?.length&&due(Math.max(vault.lastAttempt||0,lastAttempt)))
       await sync().catch(()=>{});
     for(const x of [...vault.additional]){

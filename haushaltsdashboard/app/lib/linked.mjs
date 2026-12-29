@@ -31,7 +31,7 @@ function label(b){
   }
   return 'Umsatz';
 }
-export async function collect(client,link,v,now){
+async function transactions(client,link,v,now){
   const {account,lastSync}=link;
   const from=new Date(lastSync?Date.parse(lastSync)-14*86400000:now-v.settings.historyDays*86400000).toISOString().slice(0,10);
   const until=new Date(now).toISOString().slice(0,10);
@@ -43,12 +43,28 @@ export async function collect(client,link,v,now){
     unique.set(id,{id,date:isoDate(b),amount:b.amount,payee:b.payee,purpose:b.purpose,kind:label(b)});
   }
   const rows=[...unique.values()].sort((a,b)=>b.date.localeCompare(a.date));
-  const fetchedAt=new Date(now).toISOString();
-  let snapshot;
-  try {
-    const {balances}=await client.request('/accounts/'+encodeURIComponent(account.uid)+'/balances');
-    snapshot=bankSnapshot({session:true,selectedAccounts:[account.uid],balances:[{uid:account.uid,balances}],lastSync:fetchedAt});
-  }catch{/* Keep the last booked balance and explicitly mark it as outdated. */}
-  return {lastSync:fetchedAt,rows,balance:snapshot||link.balance||null,oldBalance:!snapshot,error:null,
-    result:{...stats,added:rows.length-link.rows.length}};
+  return {rows,stats:{...stats,added:rows.length-link.rows.length}};
+}
+
+// A payment account may expose its booked balance even if transactions are
+// unavailable. Only a complete transaction import advances its date cursor.
+export async function collect(client,link,v,now){
+  const at=new Date(now).toISOString();
+  const uid=link.account.uid;
+  const [balance,ledger]=await Promise.allSettled([
+    client.request('/accounts/'+encodeURIComponent(uid)+'/balances').then(({balances})=>
+      bankSnapshot({session:true,selectedAccounts:[uid],balances:[{uid,balances}],lastSync:at})),
+    transactions(client,link,v,now)
+  ]);
+  const snapshot=balance.status==='fulfilled'?balance.value:null;
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date(now));
+  const current=snapshot&&snapshot.date<=today&&(!link.balance||snapshot.date>=link.balance.date);
+  const updated=ledger.status==='fulfilled';
+  const stats=updated?ledger.value.stats:{added:0,pending:0,foreign:0};
+  return {
+    ...(updated?{rows:ledger.value.rows,lastSync:at}:{}),
+    error:updated?null:'Umsätze konnten nicht aktualisiert werden.',
+    balance:current?snapshot:link.balance||null,oldBalance:!current,
+    result:{...stats,balanceUpdated:!!current,transactionsUpdated:updated}
+  };
 }
