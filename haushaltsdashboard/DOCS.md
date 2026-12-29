@@ -4,6 +4,12 @@ Die App startet ohne persönliche Daten. Zugriff ausschließlich über die
 Home-Assistant-Weboberfläche (Ingress). Der erste bestätigte HA-Benutzer wird
 Besitzer. Weitere Benutzer müssen von ihm ausdrücklich freigegeben werden.
 
+## Zugriff auf die Bankverwaltung
+
+Unter **Mehr → Bankverbindung** zeigt die App ab 0.23.1 oben deine Dashboard-Rolle an. Die Rolle hängt von der Home-Assistant-Benutzerkennung ab, die Home Assistant beim Öffnen der App übermittelt. Nur der beim ersten Aufruf gespeicherte Dashboard-Besitzer kann Bankverbindungen verwalten. Die Eigentümerrolle in Home Assistant ist davon unabhängig.
+
+Falls du die Bankverwaltung auf einem Gerät siehst und auf einem anderen vermisst, öffne auf beiden Geräten **Benutzer auf zwei Geräten vergleichen**. Verschiedene Endungen bedeuten unterschiedliche Benutzerkennungen. Öffne das Dashboard in derselben Home-Assistant-Installation mit dem Konto, das als Dashboard-Besitzer erscheint. Die vorhandene Bankverbindung bleibt bestehen. Teile keine Schlüssel oder vollständigen Benutzerkennungen.
+
 ## Schrittfolge
 
 1. Vorhandene JSON-Sicherung im Dashboard über **Mehr → Sicherung laden** importieren und Datenübernahme bestätigen.

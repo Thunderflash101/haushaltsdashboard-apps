@@ -2,6 +2,8 @@
 
 ## 0.23.1
 
+- Die Bankseite zeigt deine Rolle im Dashboard. Der Besitzer kann direkt zu den Zusatzkonten springen. Unter „Benutzer auf zwei Geräten vergleichen“ siehst du die letzten sechs Zeichen deiner eigenen Benutzerkennung.
+
 - **Alle Konten aktualisieren** ruft das Haushaltskonto und die verbundenen Zusatzkonten gemeinsam ab. Bei aktiver Automatik beginnt der Abruf direkt nach der Freigabe eines Zusatzkontos.
 - Der Kontostand eines Zusatzkontos kann sich auch dann aktualisieren, wenn die Umsatzliste fehlt. Die Bankseite zeigt beide Abrufzeiten getrennt an.
 - Vorhandene Freigaben bleiben erhalten. Unter **Vermögen** siehst du, ob die Automatik aktiv ist und wie oft sie die Konten abfragt.

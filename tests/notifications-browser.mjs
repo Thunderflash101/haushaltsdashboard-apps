@@ -29,6 +29,11 @@ try{
   await $('#more-open').click();
   await $('#push-link').click();
   await $('#push').waitFor();
+  assert.equal(await $('#access-role').innerText(),'Dashboard-Besitzer');
+  assert.equal(await $('#access-info').isVisible(),false);
+  await $('#access-accounts').click();
+  assert.equal(new URL(page.url()).hash,'#additional');
+  assert.equal(await $('#additional').isVisible(),true);
   assert.equal(await $('#push-state').textContent(),'Aus');
   await $('#push-load').click();
   await $('#push-feedback').filter({hasText:'Kein Gerät'}).waitFor();
@@ -68,6 +73,22 @@ try{
   await page.goto(origin+'/#push');
   await page.waitForFunction(()=>document.querySelector('#connection').textContent!=='Wird geladen …');
   assert.equal(await $('#push').isVisible(),false);
+  assert.equal(await $('#access-role').innerText(),'Freigegebenes Mitglied');
+  assert.equal(await $('#access-info').isVisible(),true);
+  assert.equal(await $('#access-accounts').isVisible(),false);
+  assert.equal(await $('.owner-only:visible').count(),0);
+  await $('#bank-access summary').click();
+  assert.equal(await $('#access-code').innerText(),'•••aaaaaa');
+  assert.ok(!(await $('#bank-access').innerText()).includes(member));
+  await page.goto(origin+'/#additional');
+  await $('#bank-access').waitFor();
+  assert.equal(await $('#additional').isVisible(),false);
+  for(const [width,colorScheme] of [[320,'dark'],[390,'dark'],[1200,'light']]){
+    await page.emulateMedia({colorScheme});
+    await page.setViewportSize({width,height:900});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if(width===390)await $('#bank-access').screenshot({path:'test-results/member-access.png'});
+  }
   assert.deepEqual(errors,[]);
   console.log('Push UI OK');
 }finally{await browser?.close();app.stop();rmSync(dir,{recursive:true,force:true});}
