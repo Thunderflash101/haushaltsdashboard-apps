@@ -14,15 +14,17 @@ export function jwt(pem,appId,now=Date.now()) {
   const payload=b64({typ:'JWT',alg:'RS256',kid:appId})+'.'+b64({iss:'enablebanking.com',aud:'api.enablebanking.com',iat,exp:iat+3600});
   return payload+'.'+sign('RSA-SHA256',Buffer.from(payload),parseKey(pem)).toString('base64url');
 }
+// Only use static, non-sensitive messages for import validation.
+export class ImportError extends Error {}
 export class BankError extends Error {constructor(status,code){super(`Enable Banking: ${code} (HTTP ${status}).`);this.status=status;this.code=code;}}
 export class EnableBanking {
   constructor(pem,appId,fetcher=fetch) {this.pem=pem;this.appId=appId;this.fetcher=fetcher;}
-  async request(route,{method='GET',body}={}) {
+  async request(route,{method='GET',body,timeoutMs=90000}={}) {
     if(!/^\/(application|aspsps|auth|sessions(?:\/[a-zA-Z0-9-]+)?|accounts\/[a-zA-Z0-9-]+\/(?:details|transactions|balances))(?:\?.*)?$/.test(route))throw new Error('API-Pfad nicht erlaubt.');
-    const r=await this.fetcher('https://api.enablebanking.com'+route,{method,redirect:'error',signal:AbortSignal.timeout(90000),headers:{Authorization:'Bearer '+jwt(this.pem,this.appId),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const r=await this.fetcher('https://api.enablebanking.com'+route,{method,redirect:'error',signal:AbortSignal.timeout(timeoutMs),headers:{Authorization:'Bearer '+jwt(this.pem,this.appId),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
     if(method==='DELETE'&&r.status===204)return {};
     let data;try {data=await r.json();}catch {throw new BankError(r.status,'UNREADABLE_RESPONSE');}
-    if(!r.ok)throw new BankError(r.status,String(data.error||'API_ERROR').replace(/[^A-Z0-9_]/g,'').slice(0,80));
+    if(!r.ok)throw new BankError(r.status,String(data?.error||'API_ERROR').replace(/[^A-Z0-9_]/g,'').slice(0,80));
     return data;
   }
   async transactions(uid,from,to) {
@@ -31,13 +33,13 @@ export class EnableBanking {
       const query=new URLSearchParams({date_from:from,date_to:to,transaction_status:'BOOK'});
       if(continuation)query.set('continuation_key',continuation);
       const result=await this.request(`/accounts/${encodeURIComponent(uid)}/transactions?${query}`);
-      if(!Array.isArray(result.transactions))throw new Error('Unerwartetes Umsatzformat. Es wurde nichts aus diesem Abruf übernommen.');
+      if(!Array.isArray(result?.transactions))throw new ImportError('Unerwartetes Umsatzformat. Es wurde nichts aus diesem Abruf übernommen.');
       rows.push(...result.transactions);
       if(!result.continuation_key)return rows;
-      if(seen.has(result.continuation_key))throw new Error('Wiederholter Seitenschlüssel. Abruf abgebrochen.');
+      if(seen.has(result.continuation_key))throw new ImportError('Wiederholter Seitenschlüssel. Abruf abgebrochen.');
       seen.add(result.continuation_key);continuation=result.continuation_key;
     }
-    throw new Error('Zu viele Umsatzseiten. Abruf abgebrochen.');
+    throw new ImportError('Zu viele Umsatzseiten. Abruf abgebrochen.');
   }
 }
 export function pendingAuthorization(aspsp,now=Date.now()) {
@@ -59,16 +61,18 @@ const norm=v=>String(v??'').normalize('NFC').toLowerCase().replace(/\s+/g,' ').t
 const purpose=v=>norm(v).split(/\s+(?:eref|mref|cred|iban|bic):/)[0].trim();
 const hash=v=>createHash('sha256').update(v).digest('hex');
 export function accountKey(account) {return String(account.account_id?.iban||account.identification_hash||'').replace(/\s/g,'').toUpperCase();}
-function day(iso) {if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))throw new Error('Buchungsdatum fehlt oder ist ungültig.');const d=new Date(iso+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==iso)throw new Error('Buchungsdatum ist ungültig.');return iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4);}
+function day(iso) {if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))throw new ImportError('Buchungsdatum fehlt oder ist ungültig.');const d=new Date(iso+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==iso)throw new ImportError('Buchungsdatum ist ungültig.');return iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4);}
 export function convertTransactions(transactions,account,ownIbans=new Set()) {
   const converted=[],counts=new Map(),stats={pending:0,foreign:0};const key=accountKey(account);
-  if(!key)throw new Error('Konto ohne stabile Kennung. Kein sicherer Import möglich.');
+  if(!key)throw new ImportError('Konto ohne stabile Kennung. Kein sicherer Import möglich.');
   for(const tx of transactions) {
+    if(!tx?.status)throw new ImportError('Der Buchungsstatus fehlt. Kein Teilimport dieses Kontos.');
     if(tx.status!=='BOOK'){stats.pending++;continue;}
-    if(tx.transaction_amount?.currency!=='EUR'){stats.foreign++;continue;}
+    if(!tx.transaction_amount?.currency)throw new ImportError('Die Währung einer Buchung fehlt. Kein Teilimport dieses Kontos.');
+    if(tx.transaction_amount.currency!=='EUR'){stats.foreign++;continue;}
     const raw=String(tx.transaction_amount.amount);
-    if(!/^\d+(\.\d{1,2})?$/.test(raw))throw new Error('Umsatzbetrag ungültig. Kein Teilimport dieses Kontos.');
-    if(!['DBIT','CRDT'].includes(tx.credit_debit_indicator))throw new Error('Umsatzrichtung fehlt.');
+    if(!/^\d+(\.\d{1,2}0*)?$/.test(raw)||!Number.isSafeInteger(Math.round(Number(raw)*100)))throw new ImportError('Umsatzbetrag ungültig. Kein Teilimport dieses Kontos.');
+    if(!['DBIT','CRDT'].includes(tx.credit_debit_indicator))throw new ImportError('Umsatzrichtung fehlt.');
     const amount=Number(raw)*(tx.credit_debit_indicator==='DBIT'?-1:1);
     const date=day(tx.booking_date||tx.value_date||tx.transaction_date);
     const counterparty=tx.credit_debit_indicator==='DBIT'?tx.creditor:tx.debtor;

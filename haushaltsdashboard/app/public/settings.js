@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);let first=true,accountsSignature='',reviewsSignature='',status;
-const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n;};
 function message(text,error=false){$('message').textContent=text;$('message').hidden=false;$('message').className=error?'error':'';}
 async function api(route,data){const r=await fetch('api/'+route,{cache:'no-store',credentials:'same-origin',...(data!==undefined?{method:'POST',headers:{'Content-Type':'application/json','X-Haushalt-Request':'1'},body:JSON.stringify(data)}:{})});const result=await r.json();if(!r.ok)throw Error(result.error||'Vorgang fehlgeschlagen');return result;}
 const dateTime=value=>value?new Date(value).toLocaleString('de-DE'):'–';
@@ -203,6 +203,47 @@ async function extraAuth(name,renew){
   link.href=result.url;link.hidden=false;link.scrollIntoView({block:'center'});
   message('Öffne die Bankfreigabe. Danach kannst du hier das Zusatzkonto auswählen.');
 }
+const displayDay=day=>day.split('-').reverse().join('.');
+function renderReadStatus(card,a){
+  const report=a.report;
+  if(a.balance){
+    const label=a.oldBalance?'Letzter gespeicherter Saldo':'Gebuchter Saldo';
+    card.append(el('p',label+' · '+money(a.balance.amount)+' · '+displayDay(a.balance.date)),
+      el('small','Saldo abgerufen am '+dateTime(a.balance.fetchedAt)));
+  }else card.append(el('p','Noch kein gebuchter Saldo'));
+  if(report?.available){
+    const {amount,date}=report.available;
+    card.append(el('p','Verfügbar · '+money(amount)+' · '+displayDay(date)),
+      el('small','Nur zur Information. Dieser Betrag fließt nicht ins Vermögen ein.'));
+  }
+  if(a.lastSync)card.append(el('p',a.count===1?'1 gespeicherter Umsatz':a.count+' gespeicherte Umsätze'),
+    el('small','Umsätze abgerufen am '+dateTime(a.lastSync)));
+  else card.append(el('p','Noch kein erfolgreicher Umsatzabruf'));
+  card.append(el('small','Freigabe bis '+dateTime(a.validUntil)));
+  if(a.expired){card.append(el('p','Freigabe abgelaufen. Bitte erneuern.'));return;}
+  if(!report){
+    if(a.oldBalance||a.failed)card.append(el('p','Der letzte Abruf war unvollständig. Beim nächsten Abruf siehst du hier die Details.','read-warning'));
+    return;
+  }
+  const problem=report.balance||report.transactions;
+  const box=el(problem?'div':'details',null,problem?'read-warning':'read-info');
+  box.append(el(problem?'strong':'summary','Letzter Abruf · '+dateTime(report.at)));
+  for(const [label,issue] of [['Saldo',report.balance],['Umsätze',report.transactions]]){
+    if(!issue)continue;
+    const line=el('p');
+    line.append(el('b',label+' · '),issue.reason);
+    const code=[issue.code,issue.status&&'HTTP '+issue.status].filter(Boolean).join(' · ');
+    if(code)line.append(el('code',code));
+    box.append(line);
+  }
+  if(report.consent)box.append(el('p',report.consent));
+  box.append(el('small','Umsatzzeitraum '+displayDay(report.from)+' – '+displayDay(report.until)));
+  if(report.stats){
+    const {added,pending,foreign}=report.stats;
+    box.append(el('p',added+' neu gespeichert'+(pending?' · '+pending+' nicht gebucht':'')+(foreign?' · '+foreign+' in Fremdwährung':'')+'.'));
+  }
+  card.append(box);
+}
 function renderPortfolio(s){
   if(first&&(location.hash==='#additional'||s.owner&&location.hash==='#quotes'))requestAnimationFrame(()=>$(location.hash.slice(1)).scrollIntoView());
   const stage=s.staged;
@@ -234,16 +275,8 @@ function renderPortfolio(s){
   for(const a of s.portfolio.accounts){
     const card=el('article'),buttons=el('div',null,'row');
     const update=(action,data={})=>api('additional',{id:a.id,action,...data});
-    card.append(el('strong',a.name+' · '+a.mask),
-      el('p',a.balance?money(a.balance.amount)+' · '+a.balance.date:'Noch kein gebuchter Saldo'),
-      el('small','Saldo abgerufen '+dateTime(a.balance?.fetchedAt)),
-      el('p',a.count+' Umsätze · Abgerufen '+dateTime(a.lastSync)),
-      el('small','Freigabe bis '+dateTime(a.validUntil)));
-    if(a.expired)card.append(el('p','Freigabe abgelaufen. Bitte erneuern.'));
-    else{
-      if(a.oldBalance)card.append(el('p','Kein aktueller gebuchter Saldo verfügbar.'));
-      if(a.failed)card.append(el('p','Umsätze konnten nicht aktualisiert werden.'));
-    }
+    card.append(el('strong',a.name+' · '+a.mask));
+    renderReadStatus(card,a);
     action(buttons,'Abrufen',async()=>{
       const r=await update('sync');
       message(syncSummary(r),!r.balanceUpdated||!r.transactionsUpdated);

@@ -38,7 +38,9 @@ export async function example(){
     if(p==='/sessions')return reply({session_id:'private-'+ ++mock.next,accounts:links[mock.auth.aspsp.name]});
     if(opts.method==='DELETE'){mock.deleted.push(p);return new Response(null,{status:204});}
     const id=p.split('/')[2];
+    if(p.startsWith('/sessions/')&&mock.access)return reply({status:'AUTHORIZED',access:mock.access});
     if(p.endsWith('/transactions')){
+      if(mock.denied===id)return reply({error:'ACCESS_DENIED'},{status:403});
       if(mock.fail===id)return reply({error:'ASPSP_TIMEOUT'},{status:503});
       return reply({transactions:id==='home'?[tx('one',-50,'','TEST-TR-8812')]:id==='tr'?
         [tx('one',50,'',primary),tx('two',50),tx('three',4.2,'Zinsgutschrift'),tx('four',7.23,'Dividende')]:[tx('one',-25,'Sparplan')]});

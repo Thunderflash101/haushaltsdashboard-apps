@@ -2,6 +2,10 @@
 
 ## 0.24.0
 
+- Zusatzkonten zeigen Fehler beim Abruf von Salden und Umsätzen getrennt an. Bei einem fehlgeschlagenen ersten Abruf steht künftig „Noch kein erfolgreicher Umsatzabruf“. Das überflüssige „null“ vor den Schaltflächen entfällt.
+- Bei neuen und erneuerten Zusatzkonten fordert die App ausdrücklich Lesezugriff auf Salden und Umsätze an. Bestehende Verbindungen bleiben erhalten.
+- Wenn ein aktueller gebuchter Saldo fehlt, erscheint ein von der Bank gemeldeter verfügbarer Betrag separat auf der Bankseite. Er verändert das Vermögen nicht.
+- Eurobeträge mit zusätzlichen Nullen nach der Centstelle können eingelesen werden. Die App rundet keine Bruchteile eines Cents.
 - Unter **Mehr → Bankverbindung → Benutzer & Rollen** kann der Besitzer einem freigegebenen Benutzer die Rolle **Bankverwalter** geben und sie wieder entziehen.
 - Bankverwalter können Konten verbinden, Bankfreigaben erneuern und Salden und Umsätze abrufen. Benutzerverwaltung, Schlüssel, Trennen von Konten und Einstellungen bleiben beim Besitzer.
 - Bestehende Mitglieder behalten beim Update ihre bisherigen Rechte. Ein Rollenwechsel lässt bestehende Konten und Buchungen unverändert.

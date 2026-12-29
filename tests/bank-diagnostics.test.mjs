@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {example,tr,account,tx} from './portfolio-fixture.mjs';
+import {collect} from '../haushaltsdashboard/app/lib/linked.mjs';
+import {BankError} from '../haushaltsdashboard/app/lib/banking.mjs';
+
+const now=Date.parse('2026-12-29T18:00:00Z');
+const vault={settings:{historyDays:90},connection:{},additional:[]};
+const link={account:account('fake','PRIVATE'),rows:[]};
+const amount=value=>({amount:value,currency:'EUR'});
+const read=(balances,rows,existing=link)=>collect({
+  request:async()=>({balances}),transactions:async()=>rows
+},existing,vault,now);
+
+test('both requests fail independently without leaking provider text or advancing cursors',async()=>{
+  const result=await collect({
+    request:async()=>{throw new BankError(429,'PRIVATE_TOKEN');},
+    transactions:async()=>{throw new BankError(400,'WRONG_TRANSACTIONS_PERIOD');}
+  },link,vault,now);
+  assert.equal(result.lastSync,undefined);
+  assert.equal(result.rows,undefined);
+  assert.equal(result.balance,null);
+  assert.equal(result.report.balance.status,429);
+  assert.match(result.report.balance.reason,/Abruflimit/);
+  assert.equal(result.report.transactions.code,'WRONG_TRANSACTIONS_PERIOD');
+  assert.equal(result.report.until,'2026-12-29');
+  assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
+  const unknown=await collect({request:async()=>null,transactions:async()=>{throw Error('Umsatz PRIVATE');}},link,vault,now);
+  assert.match(unknown.report.balance.reason,/Format/);
+  assert.doesNotMatch(JSON.stringify(unknown),/PRIVATE/);
+});
+
+test('successful empty list has a timestamp and available funds stay outside booked balances',async()=>{
+  const result=await read([{balance_type:'CLAV',balance_amount:amount('81.0000')}],[]);
+  assert.equal(result.report.available.amount,81);
+  assert.equal(result.balance,null);
+  assert.equal(result.result.transactionsUpdated,true);
+  assert.equal(result.lastSync,new Date(now).toISOString());
+  assert.equal(result.report.stats.added,0);
+  assert.deepEqual(result.rows,[]);
+});
+
+test('extra decimal zeros and minimal booked entries are safe, invalid rows never cause partial imports',async()=>{
+  const row={transaction_amount:amount('25.1000'),status:'BOOK',credit_debit_indicator:'DBIT',booking_date:'2026-12-28'};
+  const result=await read([{balance_type:'CLBD',balance_amount:amount('-3.2700')}],[row]);
+  assert.equal(result.balance.amount,-3.27);
+  assert.equal(result.rows[0].amount,-25.1);
+  const existing={...link,...result};
+  for(const [change,reason] of [[{transaction_amount:amount('25.101')},/Umsatzbetrag/],
+    [{booking_date:''},/Buchungsdatum/],[{credit_debit_indicator:null},/Umsatzrichtung/],
+    [{status:null},/Buchungsstatus/],[{transaction_amount:null},/Währung/]]){
+    const failed=await read([{balance_type:'ITBD',balance_amount:amount('3.001')}],[tx('other',10),{...row,...change}],existing);
+    assert.deepEqual(failed.balance,result.balance);
+    assert.equal(failed.rows,undefined);
+    assert.equal(failed.lastSync,undefined);
+    assert.match(failed.report.transactions.reason,reason);
+  }
+});
+
+test('only banking roles get the latest diagnostic in settings, success clears stale errors',async t=>{
+  const f=await example();t.after(f.close);
+  const manager='d'.repeat(32),member='e'.repeat(32);
+  await f.req('users',{ids:[manager,member]});await f.req('role',{id:manager,role:'bankManager'});
+  f.mock.fail='tr';f.mock.missing=true;
+  const id=await f.link(tr);
+  const status=async user=>(await (await f.req('status',undefined,user)).json()).portfolio;
+  for(const who of ['owner',manager]){
+    const [a]=(await status(who)).accounts;
+    assert.equal(a.lastSync,null);
+    assert.equal(a.report.transactions.code,'ASPSP_TIMEOUT');
+    assert.match(a.report.balance.reason,/keine Salden/);
+  }
+  assert.equal(await status(member),undefined);
+  assert.equal((await f.get('dashboard')).portfolio.accounts[0].report,undefined);
+  f.mock.fail=null;f.mock.missing=false;f.mock.clock+=61000;
+  await f.req('additional',{action:'sync',id},manager);
+  const [a]=(await status(manager)).accounts;
+  assert.equal(a.report.transactions,undefined);
+  assert.equal(a.report.balance,undefined);
+  assert.equal(a.report.stats.added,4);
+});
+
+test('extra consent requests both reads. Only manual access denials check an existing session, without retrying',async t=>{
+  const f=await example();t.after(f.close);
+  f.mock.denied='tr';f.mock.access={balances:true,transactions:false,accounts:['PRIVATE']};
+  const id=await f.link(tr);
+  assert.equal(f.mock.auth.access.balances,true);
+  assert.equal(f.mock.auth.access.transactions,true);
+  const sessions=()=>f.mock.requests.filter(x=>new URL(x.url).pathname.startsWith('/sessions/'));
+  assert.equal(sessions().length,0);
+  const sync=async()=>{
+    f.mock.clock+=61000;
+    assert.equal((await f.req('additional',{action:'sync',id})).status,200);
+    return (await f.get('status')).portfolio.accounts[0].report;
+  };
+  const report=await sync();
+  assert.equal(sessions().length,1);
+  assert.equal(sessions()[0].opts.method,'GET');
+  assert.match(report.consent,/keine Umsätze/);
+  assert.doesNotMatch(JSON.stringify(report),/PRIVATE|private-|session_id/);
+  assert.equal(f.mock.requests.filter(x=>x.url.includes('/transactions?')).length,2);
+  f.mock.access={};
+  assert.equal((await sync()).consent,undefined);
+  f.mock.denied=null;
+  assert.equal((await sync()).consent,undefined);
+  assert.equal(sessions().length,2);
+});

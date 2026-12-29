@@ -24,6 +24,12 @@
 #additional select{max-width:100%}
 #linked-list article,#quote-list article{margin:12px 0;padding:16px;border:1px solid var(--border,#9baeba);border-radius:14px}
 #linked-list p,#quote-list p{margin:4px 0}
+#linked-list .read-warning,#linked-list .read-info{margin:12px 0;padding:12px;border-radius:10px;font-size:14px;background:var(--surface-soft)}
+#linked-list .read-warning{background:var(--warning-bg);color:var(--warning-ink);border:1px solid var(--warning-border)}
+#linked-list .read-warning small{color:inherit}
+#linked-list .read-warning p{margin:8px 0}
+#linked-list article>small{display:block}
+#linked-list code{display:block;font-size:13px;margin-top:3px;user-select:all}
 </style><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="picker.css">
 <script type="module">import {setupPickers} from './booking-picker.mjs';setupPickers();</script></head><body class="bank-page"><header><div class="wrap"><div><span class="eyebrow">Haushaltsdashboard · NUC</span><h1>Bankverbindung & Import</h1><p style="margin:8px 0;color:#bbd7dc">Ein gemeinsamer Datenstand für deinen Haushalt.</p></div><div class="bank-header-actions"><label class="theme-control" for="theme-mode"><span>Darstellung</span><select id="theme-mode" data-theme-select aria-label="Darstellung"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label><a class="button" href="dashboard.html">Zum Haushaltsdashboard →</a></div></div></header>
 <main><div id="message" role="status" hidden></div><section id="bank-access" class="stat" aria-labelledby="access-role" hidden>

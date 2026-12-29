@@ -48,6 +48,14 @@ Der private Schlüssel, Bank-PINs und TANs gehören niemals in Git oder in einen
 
 ## Zusatzkonten und Depots ab 0.23.0
 
+### Abruf prüfen ab 0.24.0
+
+Öffne **Bankverbindung → Zusatzkonten** und wähle beim betroffenen Konto einmal **Abrufen**. Unter **Letzter Abruf** sehen Besitzer und Bankverwalter getrennte Hinweise zu Saldo und Umsätzen. Die App zeigt den abgefragten Zeitraum, bekannte Fehlercodes und, soweit vorhanden, den HTTP-Status. Ältere Fehlversuche lassen sich nach dem Update nicht rückwirkend auswerten. Bei einem Abruflimit warte bis zum nächsten regulären Abruf.
+
+**Noch kein erfolgreicher Umsatzabruf** bedeutet, dass die App bisher keine vollständige Umsatzliste übernehmen konnte. Bei einem erfolgreichen Abruf ohne Buchungen zeigt sie den Zeitpunkt und die Zahl der gespeicherten Umsätze an. Ist nur ein verfügbarer Betrag vorhanden, steht er separat auf der Bankseite. Er kann einen Kreditrahmen oder Vormerkungen berücksichtigen. Für die Vermögensberechnung zählt weiterhin nur der letzte gültige gebuchte Saldo.
+
+Bei neuen oder erneuerten Zusatzkonten bittet die App ausdrücklich um Lesezugriff auf Salden und Umsätze. Meldet Enable Banking beim manuellen Abruf eine Zugriffsverweigerung, kann die App zusätzlich die bestehende Sitzung prüfen. Sie wiederholt dabei keine Umsatz- oder Saldoabfrage. Wenn die Sitzung abgelaufen ist oder die Freigabe den benötigten Zugriff ausdrücklich ausschließt, wähle **Erneuern**. Ein fehlender Zeitstempel allein ist kein Grund, das Konto zu trennen.
+
 ### Automatische Kontostände ab 0.23.1
 
 Wenn Trade Republic und Consorsbank unter **Bankverbindung → Zusatzkonten** mit gültiger Freigabe stehen, bleiben diese Verbindungen nach dem Update erhalten. In Schritt 6 wählst du den automatischen Abruf alle 12 oder 24 Stunden. Mit **Alle Konten aktualisieren** kannst du das Haushaltskonto und die Zusatzkonten sofort gemeinsam abrufen. Für jedes Konto gilt eine Minute Abstand zwischen zwei Abrufen. Unter **Vermögen** siehst du die letzten gebuchten Salden. Dafür brauchst du keine manuelle Position und keine Kursquelle.

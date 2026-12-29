@@ -67,6 +67,21 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   }
   await $('#ledger-close').click();
+  f.mock.fail='tr';f.mock.balanceType='ITAV';f.mock.amount={tr:'940.0000'};
+  f.mock.clock+=61000;
+  await page.setViewportSize({width:390,height:900});
+  await page.goto(f.origin+'/#additional');
+  const card=$('#linked-list article').first();
+  await card.getByRole('button',{name:'Abrufen',exact:true}).click();
+  await card.locator('.read-warning').waitFor();
+  const text=await card.innerText();
+  assert.match(text,/Letzter gespeicherter Saldo.*850,25/);
+  assert.match(text,/Verfügbar.*940,00/);
+  assert.match(text,/ASPSP_TIMEOUT · HTTP 503/);
+  assert.doesNotMatch(text,/null|undefined/);
+  await card.screenshot({path:'test-results/bank-diagnostics.png'});
+  await page.setViewportSize({width:320,height:800});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);
   console.log('Additional accounts, mobile ledger and ETF quotes passed.');
 }finally{await browser.close();f.close();}

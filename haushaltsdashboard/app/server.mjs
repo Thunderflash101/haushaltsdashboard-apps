@@ -1,4 +1,5 @@
 import {ownIbans,choices,summary,collect,eligible} from './lib/linked.mjs';
+import {checkConsent} from './lib/bank-diagnostics.mjs';
 import {validSymbol,quote} from './lib/quotes.mjs';
 import {notifications} from './lib/notifications.mjs';
 import http from 'node:http';
@@ -74,7 +75,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
     if(!next.staged)delete vault.staged;
     return {ok:true,revoked:await revoke(discarded)};
   }
-  const portfolio=()=>({autoSync:vault.settings.autoSync,intervalHours:vault.settings.intervalHours,accounts:summary(vault,now()),quotes:vault.quotes});
+  const portfolio=(withDiagnostics=false)=>({autoSync:vault.settings.autoSync,intervalHours:vault.settings.intervalHours,accounts:summary(vault,now(),withDiagnostics),quotes:vault.quotes});
   const busy=()=>{if(exchanging||managing)throw fail('Bitte den laufenden Freigabevorgang abwarten.',409);};
   async function revoke(id){
     if(!id)return;
@@ -83,7 +84,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
     catch{return false;}
     return true;
   }
-  async function syncExtra(link){
+  async function syncExtra(link,manual=false){
     if(syncing||managing)throw fail('Ein Bankabruf läuft bereits.',409);
     if(!vault.migrationConfirmed)throw fail('Bitte die Datenübernahme bestätigen.');
     if(Date.parse(link.validUntil)<=now())throw fail('Die Bankfreigabe ist abgelaufen. Bitte erneut verbinden.');
@@ -91,9 +92,11 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
     syncing=true;
     try{
       link.lastAttempt=now();persistVault();
-      const update=await collect(bank(),link,vault,now());
+      const client=bank();
+      const update=await collect(client,link,vault,now());
+      if(manual)await checkConsent(client,link,update.report);
       Object.assign(link,update);persistVault();return update.result;
-    }catch(error){link.error=safeError(error);persistVault();throw error;}
+    }catch(error){delete link.report;link.error=safeError(error);persistVault();throw error;}
     finally{syncing=false;}
   }
   async function editExtra(input){
@@ -110,7 +113,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
         const next={session_id:stage.session_id,validUntil:stage.validUntil,account,name:stage.name};
         if(stage.renew){
           const current=vault.additional.find(x=>x.id===stage.renew);
-          old=current.session_id;selected=Object.assign(current,next,{error:null,lastAttempt:0});
+          old=current.session_id;selected=Object.assign(current,next,{error:null,lastAttempt:0,report:null});
         }else{
           selected={...next,id:stage.id,rows:[],included:input.include===true};
           vault.additional.push(selected);
@@ -119,7 +122,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
       delete vault.staged;
     }else{
       if(!link)throw fail('Bitte die Kontoliste aktualisieren.',409);
-      if(input.action==='sync')return syncExtra(link);
+      if(input.action==='sync')return syncExtra(link,true);
       if(input.action==='include'&&typeof input.include==='boolean')link.included=input.include;
       else if(input.action==='remove'){
         if(vault.staged?.renew===link.id||vault.pending?.renew===link.id&&vault.pending.expires>now())throw fail('Bitte die Erneuerung zuerst abschließen.',409);
@@ -203,7 +206,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
       return {...result,transactionsUpdated:true,balanceUpdated:!!bankSnapshot(vault)};
     });
     for(const link of [...vault.additional]){
-      if(vault.additional.includes(link))await read(link.name,()=>syncExtra(link));
+      if(vault.additional.includes(link))await read(link.name,()=>syncExtra(link,true));
     }
     if(!results.length)throw fail('Bitte zuerst ein Bankkonto verbinden und auswählen.');
     return {results};
@@ -289,7 +292,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
           return reply(res,200,{
             version:'0.24.0',owner:who.owner,canBank:who.canBank,currentUser:who.id,
             allowedUsers:who.owner?vault.allowedUsers:undefined,bankManagers:who.owner?vault.bankManagers:undefined,
-            portfolio:who.canBank?portfolio():undefined,staged:who.canBank&&ownsStage(who)?choices(vault):undefined,
+            portfolio:who.canBank?portfolio(true):undefined,staged:who.canBank&&ownsStage(who)?choices(vault):undefined,
             pending:who.canBank&&vault.pending?.expires>now(),push:who.owner?push.status():undefined,
             people:db.state.people||{first:'Person 1',second:'Person 2'},
             connection:config,applicationId:config.applicationId,redirect:config.redirectUrl,
@@ -380,7 +383,9 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
         }
         vault.pending=pending;persistVault();
         try {
-          const r=await bank().request('/auth',{method:'POST',body:{access:{valid_until:pending.validUntil},aspsp:pending.aspsp,state:pending.state,redirect_url:connection().redirectUrl,psu_type:'personal',language:'de'}});
+          const access={valid_until:pending.validUntil};
+          if(pending.extra)Object.assign(access,{balances:true,transactions:true});
+          const r=await bank().request('/auth',{method:'POST',body:{access,aspsp:pending.aspsp,state:pending.state,redirect_url:connection().redirectUrl,psu_type:'personal',language:'de'}});
           if(vault.pending!==pending||!canBank(who.id))throw fail('Keine aktive Bankfreigabe.',403);
           const link=new URL(r.url);if(link.protocol!=='https:'||!(link.hostname==='enablebanking.com'||link.hostname.endsWith('.enablebanking.com')))throw fail('Unerwartete Bank-Rückleitung.');
           return reply(res,200,{url:link.href});

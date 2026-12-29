@@ -32,12 +32,20 @@ export function validateForecast(value){
 export function bankSnapshot(vault){
   if(!vault.session||vault.selectedAccounts?.length!==1)return null;
   const account=vault.selectedAccounts[0],rows=vault.balances?.find(b=>b.uid===account)?.balances||[];
-  const booked=rows.filter(b=>['ITBD','CLBD'].includes(b.balance_type)&&b.balance_amount?.currency==='EUR'&&/^-?\d+(\.\d{1,2})?$/.test(String(b.balance_amount.amount)));
-  booked.sort((a,b)=>String(b.reference_date||b.last_change_date_time||'').localeCompare(String(a.reference_date||a.last_change_date_time||''))||Number(b.balance_type==='ITBD')-Number(a.balance_type==='ITBD'));
-  const b=booked[0];if(!b||!vault.lastSync)return null;
-  const date=b.reference_date||b.last_change_date_time?.slice(0,10)||berlinDay(vault.lastSync);
+  return balanceSnapshot(rows,vault.lastSync,['ITBD','CLBD'],vault.connection?.expectedAccount);
+}
+// Available funds can include credit or holds. Show them on the bank page only.
+export function availableSnapshot(rows,at){
+  return balanceSnapshot(rows,at,['ITAV','CLAV']);
+}
+function balanceSnapshot(rows,at,types,account=''){
+  if(!at||!Array.isArray(rows))return null;
+  const matches=rows.filter(b=>types.includes(b?.balance_type)&&b.balance_amount?.currency==='EUR'&&/^-?\d+(\.\d{1,2}0*)?$/.test(String(b.balance_amount.amount)));
+  matches.sort((a,b)=>String(b.reference_date||b.last_change_date_time||'').localeCompare(String(a.reference_date||a.last_change_date_time||''))||types.indexOf(a.balance_type)-types.indexOf(b.balance_type));
+  const b=matches[0];if(!b)return null;
+  const date=b.reference_date||b.last_change_date_time?.slice?.(0,10)||berlinDay(at);
   if(!isDate(date)||!money(Number(b.balance_amount.amount),true))return null;
-  return {amount:Number(b.balance_amount.amount),date,type:b.balance_type,fetchedAt:vault.lastSync,inferredDate:!b.reference_date&&!b.last_change_date_time,account:vault.connection?.expectedAccount||''};
+  return {amount:Number(b.balance_amount.amount),date,type:b.balance_type,fetchedAt:at,inferredDate:!b.reference_date&&!b.last_change_date_time,account};
 }
 function berlinDay(date){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(date));}
 export function incomeSuggestions(bookings){
