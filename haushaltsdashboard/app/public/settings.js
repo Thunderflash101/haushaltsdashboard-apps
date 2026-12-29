@@ -16,23 +16,78 @@ function bankOptions(banks,select=$('bank')){
 function renderAccounts(s){const signature=JSON.stringify(s.accounts);if(signature===accountsSignature)return;accountsSignature=signature;const box=$('accounts');box.replaceChildren();if(!s.accounts.length){box.textContent='Noch keine freigegebenen Konten.';return;}for(const a of s.accounts){const label=el('label'),input=document.createElement('input');input.type='radio';input.name='account';input.value=a.uid;input.checked=a.selected;input.disabled=a.currency!=='EUR';label.append(input,document.createTextNode((a.iban||'Konto ohne IBAN')+' · '+a.currency));box.append(label);}}
 function bookingBox(title,b){const box=el('div');box.append(el('strong',title),el('p',b.date+' · '+money(b.amount)),el('p',b.payee||'Kein Zahlungspartner'),el('p',b.purpose||'Kein Verwendungszweck'));return box;}
 function renderReviews(s){const signature=JSON.stringify(s.reviews);$('review-count').textContent=s.reviews.length?'('+s.reviews.length+')':'';if(signature===reviewsSignature)return;reviewsSignature=signature;const box=$('reviews');box.replaceChildren();if(!s.reviews.length){box.textContent='Keine offenen Überschneidungen.';return;}for(const review of s.reviews.slice(0,50)){const card=el('article',undefined,'review'),compare=el('div',undefined,'compare');compare.append(bookingBox('Neu vom Import',review.booking));const prior=el('div');prior.append(el('strong','Bereits vorhandene Buchung(en)'));for(const c of review.candidates)prior.append(bookingBox('',c));compare.append(prior);card.append(compare);if(s.owner){const row=el('div',undefined,'row');for(const [action,label]of[['duplicate','Ist bereits vorhanden'],['add','Als zusätzliche Buchung übernehmen']]){const btn=el('button',label,action==='duplicate'?'secondary':'');btn.addEventListener('click',async()=>{btn.disabled=true;try{await api('review',{id:review.id,action});await refresh();}catch(error){message(error.message,true);btn.disabled=false;}});row.append(btn);}card.append(row);}box.append(card);}if(s.reviews.length>50)box.append(el('p','Es werden zunächst 50 Prüffälle angezeigt. Nach Bearbeitung folgen die weiteren.'));}
+let roleSignature='';
+$('access-users').onclick=()=>{
+  $('user-details').open=true;
+  requestAnimationFrame(()=>$('user-access').scrollIntoView());
+};
+function renderRoles(s){
+  const ids=s.allowedUsers||[],managers=s.bankManagers||[];
+  const signature=JSON.stringify([ids,managers]);
+  if(roleSignature===signature)return;
+  roleSignature=signature;
+  const list=$('role-list');
+  list.replaceChildren();
+  if(!ids.length)list.textContent='Noch keine weiteren Benutzer freigegeben.';
+  for(const id of ids){
+    const row=el('article'),identity=el('div'),suffix=id.slice(-6);
+    const ambiguous=ids.some(other=>other!==id&&other.endsWith(suffix));
+    identity.append(el('strong','Benutzer •••'+suffix));
+    if(ambiguous)identity.append(el('small',id));
+    const current=managers.includes(id)?'bankManager':'member';
+    const label=el('label','Rolle'),select=el('select');
+    select.setAttribute('aria-label','Rolle für Benutzer mit Endung '+suffix);
+    select.add(new Option('Mitglied','member'));
+    select.add(new Option('Bankverwalter','bankManager'));
+    select.value=current;
+    label.append(select);
+    const save=el('button','Rolle speichern');
+    save.disabled=true;
+    select.onchange=()=>{save.disabled=select.value===current;$('role-feedback').textContent='';};
+    save.onclick=async()=>{
+      const role=select.value;
+      save.disabled=true;select.disabled=true;
+      try{
+        const result=await api('role',{id,role});
+        $('role-feedback').textContent='Benutzer •••'+suffix+' ist jetzt '+(role==='bankManager'?'Bankverwalter':'Mitglied')+'.'+
+          (result.revoked===false?' Bitte eine noch offene Freigabe bei der Bank widerrufen.':'');
+        await refresh();
+      }catch(error){$('role-feedback').textContent=error.message;}
+      finally{select.disabled=false;save.disabled=select.value===current;}
+    };
+    row.append(identity,label,save);list.append(row);
+  }
+}
 function renderAccess(s){
-  const owner=s.owner===true;
+  const owner=s.owner===true,bank=owner||s.canBank===true;
   for(const n of document.querySelectorAll('.owner-only'))n.hidden=!owner;
-  $('access-role').textContent=owner?'Dashboard-Besitzer':'Freigegebenes Mitglied';
-  $('access-info').hidden=owner;
-  $('access-accounts').hidden=!owner;
+  for(const n of document.querySelectorAll('.bank-only'))n.hidden=!bank;
+  $('access-role').textContent=owner?'Dashboard-Besitzer':bank?'Bankverwalter':'Freigegebenes Mitglied';
+  $('access-info').hidden=bank;
+  $('manager-info').hidden=owner||!bank;
+  $('access-accounts').hidden=!bank;
+  if(owner){
+    renderRoles(s);
+    if(first&&location.hash==='#user-access')$('access-users').onclick();
+  }
   $('access-code').textContent=s.currentUser?.length>6?'•••'+s.currentUser.slice(-6):'–';
   $('access-code').closest('details').hidden=!(s.currentUser?.length>6);
   $('bank-access').hidden=false;
-  if(first&&!owner&&['#additional','#quotes','#push'].includes(location.hash))
+  if(first&&!owner&&(['#quotes','#push','#user-access'].includes(location.hash)||(!bank&&location.hash==='#additional')))
     requestAnimationFrame(()=>$('bank-access').scrollIntoView());
 }
 async function refresh(){
   const s=await api('status');
   status=s;
   renderAccess(s);
-  if(s.owner){renderPush(s.push,first);renderPortfolio(s);}$('connection').textContent=s.connected?'Verbunden':s.keyVerified?'Schlüssel geprüft':'Noch nicht verbunden';$('last-sync').textContent=dateTime(s.lastSync);$('valid-until').textContent=dateTime(s.validUntil);$('migration-note').textContent=s.migrationConfirmed?'Datenübernahme bestätigt.':'Bitte den aktuellen Datenstand übernehmen oder den importierten Stand prüfen.';$('migration').disabled=s.migrationConfirmed;$('key-state').textContent=s.keyVerified?'Schlüssel gespeichert und bei Enable Banking geprüft.':'Noch kein geprüfter Schlüssel hinterlegt.';$('bridge').value=s.bridgeSecret||'';$('redirect').textContent=s.redirect;$('bridge-state').textContent=s.bridgeConfirmed?'Rückleitungs-Integration verbunden seit '+dateTime(s.bridgeConfirmed):'Rückleitung noch nicht verbunden.';$('user-id').textContent=s.currentUser;$('sync').disabled=s.syncing;$('sync').textContent=s.syncing?'Abruf läuft …':'Alle Konten aktualisieren';if(s.lastResult){const r=s.lastResult;$('sync-result').textContent=`Haushaltskonto · ${r.added} neu · ${r.matched} mit vorhandenen Buchungen abgeglichen · ${r.duplicates} bereits importiert · ${r.review} Überschneidungen zur Prüfung · ${r.foreign} Fremdwährungsumsätze nicht übernommen.`;}if(s.lastError)$('sync-result').textContent='Letzter Abruf fehlgeschlagen: '+s.lastError;renderAccounts(s);renderReviews(s);const balances=$('balances');balances.replaceChildren();for(const a of s.balances){if(a.error){balances.append(el('p',a.error));continue;}for(const b of a.balances){const amount=b.balance_amount;if(amount?.currency==='EUR')balances.append(el('p',`${b.name||b.balance_type}: ${money(Number(amount.amount))}${b.reference_date?' · Stand '+b.reference_date:''}`));}}if(first){$('application-id').value=s.connection.applicationId;$('redirect-input').value=s.connection.redirectUrl;$('household-iban').value=s.connection.expectedAccount;$('person-first').value=s.people?.first||'Person 1';$('person-second').value=s.people?.second||'Person 2';$('auto-sync').checked=s.settings.autoSync;$('interval').value=s.settings.intervalHours;$('history').value=s.settings.historyDays;$('users').value=(s.allowedUsers||[]).join('\n');first=false;}return s;}
+  if(s.owner)renderPush(s.push,first);
+  if(s.canBank||s.owner)renderPortfolio(s);
+  else{
+    $('linked-list').replaceChildren();$('extra-accounts').replaceChildren();
+    for(const id of ['extra-link','auth-link']){$(id).hidden=true;$(id).removeAttribute('href');}
+    lastPortfolio='';stageId=null;
+  }
+  $('connection').textContent=s.connected?'Verbunden':s.keyVerified?'Schlüssel geprüft':'Noch nicht verbunden';$('last-sync').textContent=dateTime(s.lastSync);$('valid-until').textContent=dateTime(s.validUntil);$('migration-note').textContent=s.migrationConfirmed?'Datenübernahme bestätigt.':'Bitte den aktuellen Datenstand übernehmen oder den importierten Stand prüfen.';$('migration').disabled=s.migrationConfirmed;$('key-state').textContent=s.keyVerified?'Schlüssel gespeichert und bei Enable Banking geprüft.':'Noch kein geprüfter Schlüssel hinterlegt.';$('bridge').value=s.bridgeSecret||'';$('redirect').textContent=s.redirect||'';$('bridge-state').textContent=s.bridgeConfirmed?'Rückleitungs-Integration verbunden seit '+dateTime(s.bridgeConfirmed):'Rückleitung noch nicht verbunden.';$('user-id').textContent=s.currentUser;$('sync').disabled=s.syncing;$('sync').textContent=s.syncing?'Abruf läuft …':'Alle Konten aktualisieren';if(s.lastResult){const r=s.lastResult;$('sync-result').textContent=`Haushaltskonto · ${r.added} neu · ${r.matched} mit vorhandenen Buchungen abgeglichen · ${r.duplicates} bereits importiert · ${r.review} Überschneidungen zur Prüfung · ${r.foreign} Fremdwährungsumsätze nicht übernommen.`;}if(s.lastError)$('sync-result').textContent='Letzter Abruf fehlgeschlagen: '+s.lastError;renderAccounts(s);renderReviews(s);const balances=$('balances');balances.replaceChildren();for(const a of s.balances){if(a.error){balances.append(el('p',a.error));continue;}for(const b of a.balances){const amount=b.balance_amount;if(amount?.currency==='EUR')balances.append(el('p',`${b.name||b.balance_type}: ${money(Number(amount.amount))}${b.reference_date?' · Stand '+b.reference_date:''}`));}}if(first){$('application-id').value=s.connection.applicationId||'';$('redirect-input').value=s.connection.redirectUrl||'';$('household-iban').value=s.connection.expectedAccount;$('person-first').value=s.people?.first||'Person 1';$('person-second').value=s.people?.second||'Person 2';$('auto-sync').checked=s.settings.autoSync;$('interval').value=s.settings.intervalHours;$('history').value=s.settings.historyDays;$('users').value=(s.allowedUsers||[]).join('\n');first=false;}return s;}
 bind('migration',async()=>{await api('migration',{confirmed:true});message('Datenübernahme bestätigt.');});
 bind('upload-key',async()=>{const file=$('key').files[0];if(!file)throw Error('Bitte die heruntergeladene PEM-Datei auswählen.');if(file.size>65536)throw Error('Die Schlüsseldatei ist zu groß.');const pem=await file.text();try{await api('key',{pem});message('Schlüssel gespeichert und geprüft.');}finally{$('key').value='';}});
 bind('copy-bridge',async()=>{try{await navigator.clipboard.writeText($('bridge').value);message('Verbindungsschlüssel kopiert.');}catch{throw Error('Kopieren nicht verfügbar. Schlüssel anzeigen und manuell kopieren.');}});
@@ -58,9 +113,15 @@ bind('sync',async()=>{
   results.textContent=accounts.map(r=>r.name+' · '+syncSummary(r)).join('\n');
   results.hidden=false;
   const updated=accounts.filter(r=>r.balanceUpdated).length;
-  message('Kontostände aktualisiert bei '+updated+' von '+accounts.length+' Konten. Details unter „Automatisch aktuell bleiben“.',updated!==accounts.length);
+  message('Kontostände aktualisiert bei '+updated+' von '+accounts.length+' Konten. Details unter „Konten aktualisieren“.',updated!==accounts.length);
 });
-bind('save-users',async()=>{await api('users',{ids:$('users').value.split(/\s+/).filter(Boolean)});message('Benutzerzugriff gespeichert.');});
+bind('save-users',async()=>{
+  const ids=$('users').value.toLowerCase().split(/\s+/).filter(Boolean);
+  if(status.allowedUsers.some(id=>!ids.includes(id))&&!confirm('Zugriff für die entfernten Benutzer einschließlich ihrer Bankrechte beenden?'))return;
+  const result=await api('users',{ids});
+  $('role-feedback').textContent='';
+  message(result.revoked===false?'Gespeichert. Bitte offene Freigabe bei der Bank widerrufen.':'Benutzerzugriff gespeichert.');
+});
 bind('disconnect',async()=>{if(!confirm('Zugriff auf das Haushaltskonto beenden? Zusatzkonten bleiben verbunden. Bereits importierte Buchungen bleiben erhalten.'))return;await api('disconnect',{});$('auth-link').hidden=true;message('Bankverbindung beendet.');});
 const topicControls=[...document.querySelectorAll('.push-topics input')];
 const deviceSelect=$('push-device');
@@ -143,7 +204,7 @@ async function extraAuth(name,renew){
   message('Öffne die Bankfreigabe. Danach kannst du hier das Zusatzkonto auswählen.');
 }
 function renderPortfolio(s){
-  if(first&&['#additional','#quotes'].includes(location.hash))requestAnimationFrame(()=>$(location.hash.slice(1)).scrollIntoView());
+  if(first&&(location.hash==='#additional'||s.owner&&location.hash==='#quotes'))requestAnimationFrame(()=>$(location.hash.slice(1)).scrollIntoView());
   const stage=s.staged;
   if(!s.pending){$('extra-link').hidden=true;$('auth-link').hidden=true;}
   $('extra-choice').hidden=!stage;$('extra-setup').hidden=!!stage;
@@ -167,7 +228,7 @@ function renderPortfolio(s){
   if(!s.portfolio||signature===lastPortfolio)return;
   lastPortfolio=signature;
   const list=$('linked-list');list.replaceChildren();
-  $('account-schedule').textContent=!s.migrationConfirmed?'Datenübernahme unter Schritt 1 bestätigen, um den Abruf zu starten.':
+  $('account-schedule').textContent=!s.migrationConfirmed?'Der Besitzer muss die Datenübernahme in Schritt 1 bestätigen.':
     s.settings.autoSync?'Automatischer Bankabruf alle '+s.settings.intervalHours+' Stunden.':'Automatischer Abruf aus. Du kannst ihn in Schritt 6 aktivieren.';
   $('extra-help').hidden=!!stage;
   for(const a of s.portfolio.accounts){
@@ -187,13 +248,14 @@ function renderPortfolio(s){
       const r=await update('sync');
       message(syncSummary(r),!r.balanceUpdated||!r.transactionsUpdated);
     });
-    action(buttons,a.included?'Vom Vermögen ausschließen':'Zum Vermögen zählen',()=>update('include',{include:!a.included}));
+    if(s.owner)action(buttons,a.included?'Vom Vermögen ausschließen':'Zum Vermögen zählen',()=>update('include',{include:!a.included}));
     action(buttons,'Erneuern',()=>extraAuth(a.name,a.id));
-    action(buttons,'Entfernen',async()=>{
+    if(s.owner)action(buttons,'Entfernen',async()=>{
       if(confirm(a.name+' '+a.mask+' trennen und die lokal abgerufenen Umsätze dieses Zusatzkontos löschen? Gesicherte Vermögensstände bleiben erhalten.'))completed(await update('remove'));
     });
     card.append(buttons);list.append(card);
   }
+  if(!s.owner)return;
   $('quote-list').replaceChildren();
   for(const q of s.portfolio.quotes){
     const card=el('article'),buttons=el('div',null,'row');

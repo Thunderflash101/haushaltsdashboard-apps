@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.24.0
+
+- Unter **Mehr → Bankverbindung → Benutzer & Rollen** kann der Besitzer einem freigegebenen Benutzer die Rolle **Bankverwalter** geben und sie wieder entziehen.
+- Bankverwalter können Konten verbinden, Bankfreigaben erneuern und Salden und Umsätze abrufen. Benutzerverwaltung, Schlüssel, Trennen von Konten und Einstellungen bleiben beim Besitzer.
+- Bestehende Mitglieder behalten beim Update ihre bisherigen Rechte. Ein Rollenwechsel lässt bestehende Konten und Buchungen unverändert.
+
 ## 0.23.1
 
 - Die Bankseite zeigt deine Rolle im Dashboard. Der Besitzer kann direkt zu den Zusatzkonten springen. Unter „Benutzer auf zwei Geräten vergleichen“ siehst du die letzten sechs Zeichen deiner eigenen Benutzerkennung.

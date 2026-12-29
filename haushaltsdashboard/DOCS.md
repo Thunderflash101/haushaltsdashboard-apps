@@ -6,9 +6,25 @@ Besitzer. Weitere Benutzer müssen von ihm ausdrücklich freigegeben werden.
 
 ## Zugriff auf die Bankverwaltung
 
-Unter **Mehr → Bankverbindung** zeigt die App ab 0.23.1 oben deine Dashboard-Rolle an. Die Rolle hängt von der Home-Assistant-Benutzerkennung ab, die Home Assistant beim Öffnen der App übermittelt. Nur der beim ersten Aufruf gespeicherte Dashboard-Besitzer kann Bankverbindungen verwalten. Die Eigentümerrolle in Home Assistant ist davon unabhängig.
+Unter **Mehr → Bankverbindung** siehst du deine Rolle. Die App erkennt dich an der Benutzerkennung, die Home Assistant beim Öffnen übermittelt. Alle Geräte mit derselben Kennung haben dieselbe Rolle. Die Eigentümerrolle in Home Assistant ist davon unabhängig.
 
-Falls du die Bankverwaltung auf einem Gerät siehst und auf einem anderen vermisst, öffne auf beiden Geräten **Benutzer auf zwei Geräten vergleichen**. Verschiedene Endungen bedeuten unterschiedliche Benutzerkennungen. Öffne das Dashboard in derselben Home-Assistant-Installation mit dem Konto, das als Dashboard-Besitzer erscheint. Die vorhandene Bankverbindung bleibt bestehen. Teile keine Schlüssel oder vollständigen Benutzerkennungen.
+### Bankverwalter ab 0.24.0
+
+1. Öffne am Smartphone **Mehr → Bankverbindung → Benutzer auf zwei Geräten vergleichen**. Merke dir die letzten sechs Zeichen deiner Kennung.
+2. Öffne als Dashboard-Besitzer am Desktop **Mehr → Bankverbindung → Benutzer & Rollen**. Bereits freigegebene Benutzer stehen in der Liste. Für neue Benutzer öffne zuerst **Benutzer hinzufügen oder entfernen** und speichere den Zugriff.
+3. Wähle beim passenden Benutzer **Bankverwalter** und tippe auf **Rolle speichern**. Bei gleicher Endung mehrerer Benutzer zeigt die App auch die vollständigen Kennungen an. Prüfe in diesem Fall vor der Vergabe, welche Kennung zum gewünschten Benutzer gehört.
+4. Öffne die Bankseite am Smartphone erneut. Unter der Rolle **Bankverwalter** führt **Zu den Zusatzkonten** zur Kontowahl. Vorhandene Konten bleiben verbunden.
+
+| Funktion | Mitglied | Bankverwalter | Besitzer |
+| --- | --- | --- | --- |
+| Gemeinsame Finanzen einsehen und bearbeiten | Ja | Ja | Ja |
+| Konten verbinden, Freigaben erneuern, Salden und Umsätze abrufen | Nein | Ja | Ja |
+| Konten trennen, Abrufintervall und Kurse verwalten | Nein | Nein | Ja |
+| Benutzer, Rollen, Verbindungsschlüssel und Push-Einstellungen verwalten | Nein | Nein | Ja |
+
+Der Besitzer kann die Rolle jederzeit wieder auf **Mitglied** setzen. Neue Bankabrufe durch diesen Benutzer sind dann sofort gesperrt. Bereits eingerichtete Konten bleiben für den Haushalt verbunden und der automatische Abruf läuft nach den bisherigen Einstellungen weiter. Noch nicht abgeschlossene Freigaben dieses Benutzers werden verworfen. Entfernst du eine Benutzerkennung aus der Zugriffsliste, endet auch die Bankberechtigung. Bei erneuter Aufnahme startet der Benutzer wieder als Mitglied.
+
+Das Update übernimmt alle bestehenden Freigaben. Es erteilt keine zusätzlichen Bankrechte. Die Rollen liegen im privaten App-Speicher und sind von der gemeinsamen JSON-Sicherung getrennt.
 
 ## Schrittfolge
 
@@ -42,13 +58,13 @@ Falls eine Bank nur im Enable-Banking-Portal verknüpft ist, braucht das Dashboa
 
 ### Ein weiteres Konto verbinden
 
-1. Öffne **Mehr → Vermögen → Bankkonten verwalten** als Besitzer. Dein bisheriges Haushaltskonto bleibt eingerichtet.
+1. Öffne **Mehr → Vermögen → Bankkonten verwalten** als Besitzer oder Bankverwalter. Dein bisheriges Haushaltskonto bleibt eingerichtet.
 2. Lade unter **Zusatzkonten** die Bankenliste. Suche zum Beispiel nach **Trade Republic** oder **Consorsbank**. Die Bank muss bei Enable Banking für deine Anwendung und dein Konto verfügbar sein. Prüfe bei Bedarf die Verknüpfungen im Control Panel.
 3. Wähle **Zusatzkonto verbinden → Bankfreigabe öffnen**. Gib Bankzugang und TAN nur im Freigabeablauf ein. Kehre danach zur App zurück und wähle **Freigabe prüfen**.
 4. Wähle ein freigegebenes EUR-Konto. Die App benötigt eine IBAN oder eine stabile Kontokennung. Bestätige, dass alle freigegebenen Dashboard-Nutzer Saldo und Umsätze sehen dürfen. Wenn du das Guthaben bereits von Hand erfasst hast, deaktiviere **Saldo zum Vermögen zählen** oder entferne die doppelte manuelle Position.
 5. Wähle **Konto übernehmen**. Bei aktiver Automatik beginnt der erste Abruf sofort. Bei ausgeschalteter Automatik wähle **Abrufen**. Für ein weiteres Konto wiederholst du die Freigabe. Unter **Vermögen** öffnet ein Tipp auf das Konto dessen Umsätze mit Monatsfilter.
 
-Die automatische Abfrage folgt dem Intervall aus Schritt 6 der Bankeinrichtung. Jede Freigabe lässt sich einzeln erneuern oder entfernen. **Erneuern** prüft die Kontokennung und erhält die bisherigen Umsätze. **Entfernen** löscht die lokale Umsatzliste dieses Zusatzkontos und fordert den Widerruf an. Bei einer Fehlermeldung widerrufe die Freigabe auch bei der Bank. Bereits gesicherte Vermögenssummen bleiben erhalten.
+Die automatische Abfrage folgt dem Intervall aus Schritt 6 der Bankeinrichtung. Jede Freigabe lässt sich einzeln erneuern. Der Besitzer kann sie auch entfernen. **Erneuern** prüft die Kontokennung und erhält die bisherigen Umsätze. **Entfernen** löscht die lokale Umsatzliste dieses Zusatzkontos und fordert den Widerruf an. Bei einer Fehlermeldung widerrufe die Freigabe auch bei der Bank. Bereits gesicherte Vermögenssummen bleiben erhalten.
 
 Das Vermögen verwendet gebuchte EUR-Salden (ITBD oder CLBD). Ein negativer Saldo zählt als Schuld. Bei fehlendem Saldo zeigt die App den letzten verfügbaren Stand mit einem Hinweis an. Ohne bisherigen Stand bleibt das Konto aus der Summe heraus. Die Verlaufsgrafik beginnt bei einer geänderten Kontoauswahl einen neuen Vergleich.
 

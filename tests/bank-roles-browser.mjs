@@ -1,0 +1,70 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+import {example,tr} from './portfolio-fixture.mjs';
+
+const f=await example(),browser=await chromium.launch();
+const phoneId='ab12'.repeat(8),errors=[];
+try{
+  mkdirSync('test-results',{recursive:true});
+  await f.req('users',{ids:[phoneId]});
+  async function visit(id,width){
+    const page=await browser.newPage({extraHTTPHeaders:{'X-Remote-User-Id':id},locale:'de-DE',
+      viewport:{width,height:880},colorScheme:'dark',hasTouch:width<600});
+    page.setDefaultTimeout(7500);
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(f.origin+'/');
+    await page.locator('#bank-access').waitFor();
+    return page;
+  }
+  const owner=await visit('owner',1200),phone=await visit(phoneId,390);
+  const admin=s=>owner.locator(s),mobile=s=>phone.locator(s);
+  assert.equal(await mobile('#access-role').innerText(),'Freigegebenes Mitglied');
+  assert.equal(await mobile('#additional').isVisible(),false);
+  await admin('#access-users').click();
+  await admin('#role-list select').waitFor();
+  assert.equal(await admin('#role-list select').inputValue(),'member');
+  assert.equal(await admin('#role-list button').isDisabled(),true);
+  await admin('#role-list select').selectOption('bankManager');
+  await admin('#role-list button').click();
+  await admin('#role-feedback').filter({hasText:'Bankverwalter'}).waitFor();
+  await admin('#role-list button:disabled').waitFor();
+  await admin('#user-access').screenshot({path:'test-results/roles-desktop.png'});
+  await owner.setViewportSize({width:320,height:900});
+  assert.ok(await admin('#user-access').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+  await phone.reload();
+  await mobile('#access-accounts').waitFor();
+  assert.equal(await mobile('#access-role').innerText(),'Bankverwalter');
+  assert.equal(await mobile('.owner-only:visible').count(),0);
+  assert.equal(await mobile('#sync').isVisible(),true);
+  assert.equal(await mobile('#disconnect').isVisible(),false);
+  assert.equal(await mobile('#save-settings').isVisible(),false);
+  await phone.screenshot({path:'test-results/roles-phone.png'});
+  await mobile('#access-accounts').tap();
+  await mobile('#extra-load').tap();
+  await mobile('#extra-bank').selectOption(tr);
+  await mobile('#extra-start').tap();
+  await mobile('#extra-link').waitFor();
+  await f.callback();
+  await mobile('#extra-check').tap();
+  await mobile('#extra-share').check();
+  await mobile('#extra-save').tap();
+  await mobile('#linked-list article').waitFor();
+  assert.equal(await mobile('#linked-list button').count(),2);
+  assert.match(await mobile('#linked-list').innerText(),/850,25/);
+  assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await phone.goto(f.origin+'/dashboard.html');
+  await mobile('#wealth-open').tap();
+  await mobile('#wealth-manage').waitFor();
+  await mobile('#wealth-manage').tap();
+  await mobile('#additional').waitFor();
+  await admin('#role-list select').selectOption('member');
+  await admin('#role-list button').click();
+  await admin('#role-feedback').filter({hasText:'Mitglied'}).waitFor();
+  await phone.reload();
+  await mobile('#access-info').waitFor();
+  assert.equal(await mobile('#additional').isVisible(),false);
+  assert.equal(await mobile('#sync').isVisible(),false);
+  assert.deepEqual(errors,[]);
+  console.log('Desktop role assignment, mobile bank access and withdrawal passed.');
+}finally{await browser.close();f.close();}

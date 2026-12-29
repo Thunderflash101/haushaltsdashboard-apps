@@ -69,7 +69,7 @@ function chart({history,trend:points,hasValues,scopeChanged}){
   box.append(graph,labels);
 }
 
-export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=false}){
+export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=false,canBank=owner}){
   const dialog=$('wealth-dialog'),kind=$('wealth-kind');
   let report,editing=null,shown=20,priorPortfolio,priorData;
   const data=()=>getState().wealth??emptyWealth();
@@ -84,7 +84,8 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
     render(report);
     return true;
   }
-  $('wealth-manage').hidden=$('wealth-prices').hidden=!owner;
+  $('wealth-manage').hidden=!canBank;
+  $('wealth-prices').hidden=!owner;
   const quotes=()=>getPortfolio().quotes||[];
   const symbol=$('wealth-symbol'),units=$('wealth-units');
   const quantity=()=>/^\d+(?:[.,]\d{1,6})?$/.test(units.value.trim())?Number(units.value.trim().replace(',','.')):NaN;
@@ -251,7 +252,7 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
     }
     const {accounts=[],autoSync,intervalHours}=getPortfolio();
     const status=$('wealth-bank-status');
-    status.hidden=!accounts.length&&!owner;
+    status.hidden=!accounts.length&&!canBank;
     status.textContent=!accounts.length?'Über „Bankkonten verwalten“ kannst du weitere Konten automatisch abrufen.':
       autoSync?'Bankabruf alle '+intervalHours+' Stunden':'Automatischer Bankabruf aus';
     for(const a of accounts){

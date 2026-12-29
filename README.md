@@ -6,7 +6,10 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.23.1** ergänzt den [gemeinsamen Kontoabruf](haushaltsdashboard/DOCS.md#automatische-kontostände-ab-0231).
+**Version 0.24.0** ergänzt die Rolle [Bankverwalter](haushaltsdashboard/DOCS.md#bankverwalter-ab-0240).
+Der Besitzer kann weiteren Haushaltsmitgliedern erlauben, Konten zu verbinden, Freigaben zu erneuern und Bankdaten abzurufen.
+
+Version 0.23.1 ergänzt den [gemeinsamen Kontoabruf](haushaltsdashboard/DOCS.md#automatische-kontostände-ab-0231).
 Bei Zusatzkonten kann die App den Saldo auch dann aktualisieren, wenn die Umsatzliste ausfällt.
 
 Version 0.23.0 ergänzt [Zusatzkonten und Depots](haushaltsdashboard/DOCS.md#zusatzkonten-und-depots-ab-0230).

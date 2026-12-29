@@ -17,6 +17,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
   fs.mkdirSync(dataDir,{recursive:true,mode:0o700});
   const vaultFile=path.join(dataDir,'private.json'),dbFile=path.join(dataDir,'dashboard.json');
   let vault=readJson(vaultFile,{bridgeSecret:randomBytes(32).toString('hex'),owner:null,allowedUsers:[],settings:{autoSync:true,intervalHours:12,historyDays:90},session:null,migrationConfirmed:false});
+  vault.bankManagers??=[];
   vault.additional??=[];vault.quotes??=[];
   writeJson(vaultFile,vault);
   if(vault.connection)vault.connection=normalizeConnection(vault.connection);
@@ -44,6 +45,35 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
     return bankCache;
   }
   let exchanging=false,managing=false,quoting=false;
+  const canBank=id=>id===vault.owner||(vault.allowedUsers.includes(id)&&vault.bankManagers.includes(id));
+  const ownsStage=who=>who.owner||!!vault.staged&&vault.staged.startedBy===who.id;
+  const connectionFor=who=>who.owner?publicConnection(vault.connection):{expectedAccount:vault.connection?.expectedAccount||''};
+  function canRunBankAction(who,route,input){
+    if(!canBank(who.id))return false;
+    if(['/api/auth','/api/accounts','/api/sync'].includes(route))return true;
+    if(route!=='/api/additional')return false;
+    return input.action==='sync'||(['select','cancel'].includes(input.action)&&ownsStage(who));
+  }
+  async function saveAccess(ids,managers){
+    // Removing access also clears the delegated role. Adding the same user
+    // again must never restore a previous grant implicitly.
+    const bankManagers=managers.filter(id=>ids.includes(id)&&id!==vault.owner);
+    const lostGrant=stage=>stage?.startedBy&&stage.startedBy!==vault.owner&&!bankManagers.includes(stage.startedBy);
+    const next={...vault,allowedUsers:ids,bankManagers};
+    if(lostGrant(next.pending))delete next.pending;
+    let discarded;
+    if(lostGrant(next.staged)){
+      discarded=next.staged.session_id;
+      delete next.staged;
+    }
+    // Keep the shared vault reference, but publish grants only after the write succeeds.
+    writeJson(vaultFile,next);
+    vault.allowedUsers=ids;
+    vault.bankManagers=bankManagers;
+    if(!next.pending)delete vault.pending;
+    if(!next.staged)delete vault.staged;
+    return {ok:true,revoked:await revoke(discarded)};
+  }
   const portfolio=()=>({autoSync:vault.settings.autoSync,intervalHours:vault.settings.intervalHours,accounts:summary(vault,now()),quotes:vault.quotes});
   const busy=()=>{if(exchanging||managing)throw fail('Bitte den laufenden Freigabevorgang abwarten.',409);};
   async function revoke(id){
@@ -195,10 +225,11 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
         if(!account.account_id?.iban&&(!pending.extra||!account.identification_hash))account={...a,...await bank().request(`/accounts/${encodeURIComponent(a.uid)}/details`)};
         accounts.push(account);
       }
+      if(pending.startedBy&&!canBank(pending.startedBy))throw fail('Kein Zugriff auf die Bankverwaltung.',403);
       const next={session_id:newId,accounts,validUntil:session.access?.valid_until||pending.validUntil};
       if([vault.session,...vault.additional].some(x=>x?.session_id===newId))throw fail('Die Bank hat keine eigenständige Freigabe geliefert.');
       if(pending.extra){
-        vault.staged={...next,id:randomBytes(12).toString('hex'),name:pending.aspsp.name,renew:pending.renew};
+        vault.staged={...next,startedBy:pending.startedBy,id:randomBytes(12).toString('hex'),name:pending.aspsp.name,renew:pending.renew};
         persistVault();return {ok:true};
       }
       if(!accounts.some(a=>eligible(a)&&a.account_id?.iban&&accountKey(a)===connection().expectedAccount))
@@ -211,7 +242,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
       return {ok:true};
     } catch(error) {
       await revoke(newId);
-      if(!pending.extra){vault.lastError=safeError(error);persistVault();}
+      if(!pending.extra&&error.httpStatus!==403){vault.lastError=safeError(error);persistVault();}
       throw error;
     }finally{exchanging=false;}
   }
@@ -237,13 +268,13 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
     if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(id))throw fail('Keine bestätigte Home-Assistant-Benutzerkennung. Bitte die App direkt über Home Assistant öffnen.',403);
     if(!vault.owner){vault.owner=id;persistVault();}
     if(id!==vault.owner&&!vault.allowedUsers.includes(id))throw fail('Kein Zugriff für diesen Home-Assistant-Benutzer. Der Besitzer kann deine Benutzerkennung freigeben: '+id,403);
-    return {id,owner:id===vault.owner};
+    return {id,owner:id===vault.owner,canBank:canBank(id)};
   }
   const ingress=http.createServer(async(req,res)=>{
     try {
       const who=user(req),url=new URL(req.url,'http://ingress'),route=url.pathname;
       if(req.method==='GET') {
-        if(route==='/api/dashboard')return reply(res,200,{...db,owner:who.owner,connection:publicConnection(vault.connection),forecastBank:bankSnapshot(vault),portfolio:portfolio(),
+        if(route==='/api/dashboard')return reply(res,200,{...db,owner:who.owner,canBank:who.canBank,connection:connectionFor(who),forecastBank:bankSnapshot(vault),portfolio:portfolio(),
           bankNotice:{failed:!!vault.lastError,validUntil:vault.session?.validUntil||null}});
         if(route==='/api/ledger'){
           const link=vault.additional.find(x=>x.id===url.searchParams.get('id'));
@@ -251,8 +282,28 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
           return reply(res,200,link.rows.map(({id,...row})=>row));
         }
         if(route==='/api/revision')return reply(res,200,{revision:db.revision});
-        if(route==='/api/status')return reply(res,200,{version:'0.23.1',portfolio:who.owner?portfolio():undefined,staged:who.owner?choices(vault):undefined,pending:who.owner&&vault.pending?.expires>now(),push:who.owner?push.status():undefined,people:db.state.people||{first:'Person 1',second:'Person 2'},connection:publicConnection(vault.connection),applicationId:vault.connection?.applicationId||'',redirect:vault.connection?.redirectUrl||'',keyStored:!!vault.pem,keyVerified:!!vault.keyVerified,owner:who.owner,currentUser:who.id,allowedUsers:who.owner?vault.allowedUsers:undefined,bridgeSecret:who.owner?vault.bridgeSecret:undefined,bridgeConfirmed:vault.bridgeConfirmed||null,migrationConfirmed:vault.migrationConfirmed,settings:vault.settings,syncing,lastSync:vault.lastSync||null,lastError:vault.lastError||null,lastResult:vault.lastResult||null,accounts:(vault.session?.accounts||[]).map(a=>({uid:a.uid,iban:a.account_id?.iban||'',name:a.name||a.details||'',currency:a.currency||'EUR',selected:vault.selectedAccounts?.includes(a.uid)||false})),validUntil:vault.session?.validUntil||null,connected:!!vault.session,balances:vault.balances||[],reviews:db.state.bankReview||[]});
-        if(route==='/api/banks') {if(!who.owner)throw fail('Nur der Besitzer darf Bankverbindungen verwalten.',403);return reply(res,200,(await banks()).map(b=>({name:b.name,country:b.country,maximum_consent_validity:b.maximum_consent_validity,beta:b.beta})));}
+        if(route==='/api/status'){
+          const config=connectionFor(who);
+          const accounts=(vault.session?.accounts||[]).filter(a=>who.owner||
+            who.canBank&&accountKey(a)===config.expectedAccount);
+          return reply(res,200,{
+            version:'0.24.0',owner:who.owner,canBank:who.canBank,currentUser:who.id,
+            allowedUsers:who.owner?vault.allowedUsers:undefined,bankManagers:who.owner?vault.bankManagers:undefined,
+            portfolio:who.canBank?portfolio():undefined,staged:who.canBank&&ownsStage(who)?choices(vault):undefined,
+            pending:who.canBank&&vault.pending?.expires>now(),push:who.owner?push.status():undefined,
+            people:db.state.people||{first:'Person 1',second:'Person 2'},
+            connection:config,applicationId:config.applicationId,redirect:config.redirectUrl,
+            keyStored:!!vault.pem,keyVerified:!!vault.keyVerified,bridgeSecret:who.owner?vault.bridgeSecret:undefined,
+            bridgeConfirmed:who.owner?vault.bridgeConfirmed||null:undefined,migrationConfirmed:vault.migrationConfirmed,
+            settings:vault.settings,syncing,lastSync:vault.lastSync||null,lastError:vault.lastError||null,lastResult:vault.lastResult||null,
+            accounts:accounts.map(a=>({uid:a.uid,iban:a.account_id?.iban||'',name:a.name||a.details||'',currency:a.currency||'EUR',selected:vault.selectedAccounts?.includes(a.uid)||false})),
+            validUntil:vault.session?.validUntil||null,connected:!!vault.session,balances:who.canBank?vault.balances||[]:[],reviews:db.state.bankReview||[]
+          });
+        }
+        if(route==='/api/banks'){
+          if(!who.canBank)throw fail('Kein Zugriff auf die Bankverwaltung.',403);
+          return reply(res,200,(await banks()).map(b=>({name:b.name,country:b.country,maximum_consent_validity:b.maximum_consent_validity,beta:b.beta})));
+        }
         if(route==='/categorization.mjs')return reply(res,200,fs.readFileSync(path.join(APP,'lib','categorization.mjs')),'text/javascript; charset=utf-8');
         const files={'/picker.css':'picker.css','/booking-picker.mjs':'booking-picker.mjs','/budget-board.mjs':'budget-board.mjs','/budget-board-ui.mjs':'budget-board-ui.mjs','/budget-board.css':'budget-board.css','/report.mjs':'report.mjs','/report-ui.mjs':'report-ui.mjs','/report.css':'report.css','/wealth.mjs':'wealth.mjs','/wealth-ui.mjs':'wealth-ui.mjs','/wealth.css':'wealth.css','/prices.mjs':'prices.mjs','/prices-ui.mjs':'prices-ui.mjs','/prices.css':'prices.css','/payments.css':'payments.css','/payments.mjs':'payments.mjs','/payments-ui.mjs':'payments-ui.mjs','/series.mjs':'series.mjs','/series-ui.mjs':'series-ui.mjs','/logo-manager.mjs':'logo-manager.mjs','/booking-icons.mjs':'booking-icons.mjs','/booking-art.mjs':'booking-art.mjs','/planning.mjs':'planning.mjs','/planning-ui.mjs':'planning-ui.mjs','/planning.css':'planning.css','/notices.mjs':'notices.mjs','/booking-tools.mjs':'booking-tools.mjs','/management.css':'management.css','/today.mjs':'today.mjs','/today.css':'today.css','/theme.js':'theme.js','/theme.css':'theme.css','/':'index.html','/dashboard.html':'dashboard.html','/settings.js':'settings.js','/finance.mjs':'finance.mjs','/forecast.mjs':'forecast.mjs','/learning.mjs':'learning.mjs','/flexible.mjs':'flexible.mjs','/flexible-ui.mjs':'flexible-ui.mjs','/forecast-ui.mjs':'forecast-ui.mjs','/contracts.mjs':'contracts.mjs','/booking-text.mjs':'booking-text.mjs','/contracts-ui.mjs':'contracts-ui.mjs'};
         if(files[route])return reply(res,200,fs.readFileSync(path.join(APP,'public',files[route])),/\.m?js$/.test(route)?'text/javascript; charset=utf-8':route.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8');
@@ -265,7 +316,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
         if(!validState(input.state))throw fail('Ungültige Sicherung.');
         return reply(res,200,{revision:commit(input.state)});
       }
-      if(!who.owner)throw fail('Nur der Besitzer darf diese Einstellung ändern.',403);
+      if(!who.owner&&!canRunBankAction(who,route,input))throw fail('Kein Zugriff auf diese Einstellung.',403);
       if(route==='/api/additional')return reply(res,200,await editExtra(input));
       if(route==='/api/quote')return reply(res,200,await editQuote(input));
       if(route==='/api/notifications/devices')return reply(res,200,await push.run('devices'));
@@ -296,7 +347,16 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
       if(route==='/api/migration') {if(input.confirmed!==true)throw fail('Bitte die Datenübernahme bestätigen.');vault.migrationConfirmed=true;persistVault();return reply(res,200,{ok:true});}
       if(route==='/api/users') {
         if(!Array.isArray(input.ids)||input.ids.some(id=>typeof id!=='string'||!/^[a-f0-9]{32}$/i.test(id)))throw fail('Ungültige Benutzerkennung.');
-        vault.allowedUsers=[...new Set(input.ids.map(id=>id.toLowerCase()))].filter(x=>x!==vault.owner);persistVault();return reply(res,200,{ok:true});
+        const ids=[...new Set(input.ids.map(id=>id.toLowerCase()))].filter(x=>x!==vault.owner);
+        return reply(res,200,await saveAccess(ids,vault.bankManagers));
+      }
+      if(route==='/api/role'){
+        const {id,role}=input;
+        if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||id===vault.owner||!vault.allowedUsers.includes(id)||
+            !['member','bankManager'].includes(role))throw fail('Bitte einen freigegebenen Benutzer und eine gültige Rolle wählen.');
+        const managers=vault.bankManagers.filter(current=>current!==id);
+        if(role==='bankManager')managers.push(id);
+        return reply(res,200,await saveAccess(vault.allowedUsers,managers));
       }
       if(route==='/api/settings') {
         if(typeof input.autoSync!=='boolean'||![12,24].includes(Number(input.intervalHours))||![30,90,180,365].includes(Number(input.historyDays)))throw fail('Ungültige Einstellungen.');
@@ -306,11 +366,13 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
         if(!vault.keyVerified)throw fail('Bitte zuerst den Schlüssel prüfen.');
         if(!vault.bridgeConfirmed)throw fail('Bitte zuerst die Rückleitungs-Integration in Home Assistant einrichten.');
         if(!bankCache.length)await banks();
+        if(!canBank(who.id))throw fail('Kein Zugriff auf die Bankverwaltung.',403);
         const aspsp=bankCache.find(b=>b.name===input.name&&b.country==='DE');if(!aspsp)throw fail('Keine Bank ausgewählt.');
         if(vault.pending&&vault.pending.expires>now())throw fail('Bitte die bereits gestartete Bankfreigabe abschließen oder nach 15 Minuten erneut starten.',409);
         busy();
         if(vault.staged)throw fail('Bitte zuerst das Zusatzkonto auswählen oder die Auswahl abbrechen.',409);
         const pending=pendingAuthorization(aspsp,now());
+        pending.startedBy=who.id;
         if(input.extra===true){
           if(input.renew&&!vault.additional.some(x=>x.id===input.renew&&x.name===aspsp.name))throw fail('Bitte die ursprüngliche Bank auswählen.');
           if(!input.renew&&vault.additional.length>=20)throw fail('Bitte höchstens 20 Zusatzkonten verbinden.');
@@ -319,9 +381,10 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
         vault.pending=pending;persistVault();
         try {
           const r=await bank().request('/auth',{method:'POST',body:{access:{valid_until:pending.validUntil},aspsp:pending.aspsp,state:pending.state,redirect_url:connection().redirectUrl,psu_type:'personal',language:'de'}});
+          if(vault.pending!==pending||!canBank(who.id))throw fail('Keine aktive Bankfreigabe.',403);
           const link=new URL(r.url);if(link.protocol!=='https:'||!(link.hostname==='enablebanking.com'||link.hostname.endsWith('.enablebanking.com')))throw fail('Unerwartete Bank-Rückleitung.');
           return reply(res,200,{url:link.href});
-        }catch(error){delete vault.pending;persistVault();throw error;}
+        }catch(error){if(vault.pending===pending){delete vault.pending;persistVault();}throw error;}
       }
       if(route==='/api/accounts') {
         const available=vault.session?.accounts||[];
