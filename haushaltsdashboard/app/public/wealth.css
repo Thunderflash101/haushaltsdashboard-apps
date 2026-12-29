@@ -73,3 +73,18 @@
   #wealth-legend>div{grid-template-columns:10px minmax(0,1fr) auto fit-content(40%)}
   #wealth-legend small{display:block}
 }
+
+#wealth-manage{display:inline-flex;margin-top:16px;text-decoration:none}
+#wealth-depot{display:grid;gap:12px;min-width:0}
+#wealth-depot .note{margin:0}
+#wealth-price:empty,#wealth-prices[hidden],#wealth-manage[hidden]{display:none}
+#wealth-prices{color:var(--link);font-size:14px}
+#ledger{overflow-wrap:anywhere;max-height:90dvh}
+#ledger .modal-body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-height:68dvh;overflow:auto}
+#ledger-balance{font-size:18px}
+#ledger-month{width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;color:var(--ink);background:var(--surface)}
+#ledger-summary{display:flex;flex-wrap:wrap;gap:10px}
+#ledger-summary span{font-size:13px;border-radius:10px;background:var(--success-bg);color:var(--success-ink);padding:10px 14px;flex:1}
+#ledger-summary b{display:block;font-size:16px}
+#ledger .wealth-entry{grid-template-columns:minmax(0,1fr) fit-content(43%)}
+#ledger .wealth-positive{color:var(--success-ink)}

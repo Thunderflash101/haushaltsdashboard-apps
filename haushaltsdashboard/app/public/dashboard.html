@@ -70,7 +70,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.22.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.23.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -205,8 +205,9 @@
         <article class="card panel">
           <div class="section-row"><h2>Bestände &amp; Kredite</h2><button class="btn primary" id="wealth-add" aria-haspopup="dialog">+ Hinzufügen</button></div>
           <div id="wealth-list"></div>
+          <a class="btn small" href="./#additional" id="wealth-manage" hidden>Banken &amp; Kurse verwalten</a>
           <label class="wealth-toggle"><input type="checkbox" id="wealth-include">Haushaltskonto einrechnen</label>
-          <p class="note">Sparziele, ETF-Sparraten und Kreditraten werden nicht zusätzlich gezählt. Aktualisiere Depotwerte und Restschulden von Hand.</p>
+          <p class="note">Sparziele, ETF-Sparraten und Kreditraten werden nicht zusätzlich gezählt. Erfasse jeden Saldo und jedes Wertpapier nur einmal.</p>
         </article>
         <article class="card panel">
           <div class="section-row"><h2>Verlauf</h2><button id="wealth-record" class="btn small">Stand sichern</button></div>
@@ -355,12 +356,29 @@
   <div class="report-foot"><span>Für ein PDF im Druckdialog „Als PDF speichern“ wählen und Kopf- und Fußzeilen ausschalten.</span><button class="btn small" id="report-analysis">Zur Monatsanalyse →</button></div>
 </dialog>
 <div id="report-paper"></div>
+<dialog id="ledger" class="modal" aria-labelledby="ledger-title">
+  <div class="modal-head"><h2 id="ledger-title"></h2><button class="iconbutton" type="button" id="ledger-close" aria-label="Schließen">×</button></div>
+  <div class="modal-body">
+    <strong id="ledger-balance"></strong>
+    <div class="field"><label for="ledger-month">Zeitraum</label><select id="ledger-month"></select></div>
+    <div id="ledger-summary"></div>
+    <div id="ledger-rows" aria-live="polite"></div>
+    <p class="note">Nur gebuchte Euro-Umsätze. Die Anzeige bleibt getrennt vom Haushaltsbudget. Erträge sind anhand der Buchungstexte geschätzt.</p>
+  </div>
+</dialog>
 <dialog id="wealth-dialog" class="modal" aria-labelledby="wealth-title">
   <form id="wealth-form">
     <div class="modal-head"><h2 id="wealth-title">Position hinzufügen</h2><button class="iconbutton" type="button" id="wealth-close" aria-label="Schließen">×</button></div>
     <div class="modal-body">
       <div class="field"><label for="wealth-kind">Art</label><select id="wealth-kind"></select></div>
       <div class="field"><label for="wealth-name">Bezeichnung</label><input id="wealth-name" required maxlength="80" autocomplete="off"></div>
+      <div id="wealth-depot" hidden>
+        <div class="field"><label for="wealth-broker">Depotbank</label><select id="wealth-broker"><option value="">Keine Zuordnung</option><option>Trade Republic</option><option>Consorsbank</option><option>Sonstiges</option></select></div>
+        <div class="field"><label for="wealth-symbol">Kursquelle</label><select id="wealth-symbol"></select></div>
+        <div class="field" id="wealth-units-field" hidden><label for="wealth-units">Stückzahl</label><input id="wealth-units" inputmode="decimal" placeholder="z. B. 12,3456" autocomplete="off"></div>
+        <p class="note" id="wealth-price"></p>
+        <a id="wealth-prices" href="./#quotes" hidden>Kurse einrichten</a>
+      </div>
       <div class="field"><label id="wealth-value-label" for="wealth-value">Wert in €</label><input id="wealth-value" required inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
       <div class="field" id="wealth-basis-field"><label id="wealth-basis-label" for="wealth-basis"></label><input id="wealth-basis" inputmode="decimal" autocomplete="off"></div>
       <div class="field"><label for="wealth-date">Stand vom</label><input type="date" id="wealth-date" required><button class="btn small" type="button" id="wealth-today">Heute</button></div>
@@ -745,7 +763,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   const initial=await initialResponse.json();
   document.getElementById('push-link').hidden=!initial.owner;
   let bankNotice=initial.bankNotice||{},undoBooking=null,bulkMode=false;
-  let contractsUI=null,forecastUI=null,forecastBank=initial.forecastBank||null;
+  let portfolio=initial.portfolio||{},contractsUI=null,forecastUI=null,forecastBank=initial.forecastBank||null;
   let serverRevision=initial.revision,dirty=false,saving=false,conflict=false,saveTimer;
   const clone=x=>JSON.parse(JSON.stringify(x));
   source.account=initial.connection?.expectedAccount||'';
@@ -796,7 +814,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     finally{saving=false;if(dirty&&!conflict){clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,5000);}}
   }
   window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue='';}});
-  setInterval(async()=>{if(dirty||saving||conflict||document.hidden||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;try{const response=await fetch('api/dashboard',{cache:'no-store',credentials:'same-origin'});if(!response.ok)return;const remote=await response.json();if(dirty||saving||conflict||document.querySelector('dialog[open]'))return;bankNotice=remote.bankNotice||{};forecastBank=remote.forecastBank||null;if(remote.revision!==serverRevision){clearUndo();state=remote.state;serverRevision=remote.revision;normalizeState();syncSource();$('cost-basis').value=state.basis;renderAll();}forecastUI?.render();serverMessage('Gemeinsamer Datenstand auf dem NUC');}catch{serverMessage('Verbindung zum NUC unterbrochen');}},30000);
+  setInterval(async()=>{if(dirty||saving||conflict||document.hidden||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;try{const response=await fetch('api/dashboard',{cache:'no-store',credentials:'same-origin'});if(!response.ok)return;const remote=await response.json();if(dirty||saving||conflict||document.querySelector('dialog[open]'))return;bankNotice=remote.bankNotice||{};if(JSON.stringify(portfolio)!==JSON.stringify(remote.portfolio))portfolio=remote.portfolio||{};forecastBank=remote.forecastBank||null;if(remote.revision!==serverRevision){clearUndo();state=remote.state;serverRevision=remote.revision;normalizeState();syncSource();$('cost-basis').value=state.basis;renderAll();}forecastUI?.render();serverMessage('Gemeinsamer Datenstand auf dem NUC');}catch{serverMessage('Verbindung zum NUC unterbrochen');}},30000);
   function showToast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200)}
   function node(tag,attrs={},children=[]){const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='class')el.className=v;else if(k==='text')el.textContent=v;else if(k==='title')el.title=v;else el.setAttribute(k,v)}for(const c of children)el.append(c);return el}
   function effectiveFixed(){return contractFixedModels(state.contracts||[],state.fixed,state.bookings,Finance.berlinToday())}
@@ -1415,7 +1433,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     selectedMonth=key;moneyView='spending';expenseCategory='all';showAllExpenses=false;
     renderExplorer();renderFixedReconcile();view('monthly');
   }});
-  const updateWealth=setupWealth({getState:()=>state,save,view});
+  const updateWealth=setupWealth({getState:()=>state,getPortfolio:()=>portfolio,owner:initial.owner,save,view});
   function showToday(report,openBudget){
     updateWealth(report);
     updatePayments(report);

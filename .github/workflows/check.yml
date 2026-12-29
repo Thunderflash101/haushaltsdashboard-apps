@@ -49,6 +49,7 @@ jobs:
           node tests/prices-browser.mjs
           node tests/notifications-browser.mjs
           node tests/wealth-browser.mjs
+          node tests/portfolio-browser.mjs
           node tests/report-browser.mjs
           node tests/budget-board-browser.mjs
       - name: Browser screenshots

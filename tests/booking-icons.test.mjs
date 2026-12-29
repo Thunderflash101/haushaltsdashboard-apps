@@ -38,7 +38,7 @@ test('bundled images contain only local image data',()=>{
 });
 
 test('all named providers resolve to a distinct local icon',()=>{
-  assert.equal(Object.keys(brandNames).length,74);
+  assert.equal(Object.keys(brandNames).length,75);
   for(const [key,payee] of Object.entries(brandNames)){
     assert.equal(merchantKey({payee}),key,payee);
     assert.ok(art[key]);

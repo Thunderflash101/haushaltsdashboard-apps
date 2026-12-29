@@ -69,9 +69,9 @@ function chart({history,trend:points,hasValues,scopeChanged}){
   box.append(graph,labels);
 }
 
-export function setupWealth({getState,save,view}){
+export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=false}){
   const dialog=$('wealth-dialog'),kind=$('wealth-kind');
-  let report,editing=null,shown=20,priorData;
+  let report,editing=null,shown=20,priorPortfolio,priorData;
   const data=()=>getState().wealth??emptyWealth();
   function commit(changes){
     const next={...data(),...changes},error=validateWealth(next);
@@ -84,8 +84,79 @@ export function setupWealth({getState,save,view}){
     render(report);
     return true;
   }
+  $('wealth-manage').hidden=$('wealth-prices').hidden=!owner;
+  const quotes=()=>getPortfolio().quotes||[];
+  const symbol=$('wealth-symbol'),units=$('wealth-units');
+  const quantity=()=>/^\d+(?:[.,]\d{1,6})?$/.test(units.value.trim())?Number(units.value.trim().replace(',','.')):NaN;
+  function showQuote(){
+    const auto=kind.value==='depot'&&symbol.value;
+    $('wealth-units-field').hidden=!auto;
+    units.required=!!auto;
+    const q=quotes().find(x=>x.symbol===symbol.value);
+    const total=q&&quantity()*q.price;
+    $('wealth-price').textContent=!auto?'':!q?'Kurs deaktiviert. Der Ersatzwert gilt.':
+      q.price.toLocaleString('de-DE',{maximumFractionDigits:6})+' € pro Stück · '+date(q.date)+(total>0?' · '+euro(Math.round(total*100)):'');
+    if(auto){
+      $('wealth-value-label').textContent='Ersatzwert in €';
+      $('wealth-hint').textContent='Der Ersatzwert gilt bei fehlendem oder veraltetem Kurs. Aktualisiere die Stückzahl selbst nach Käufen und Verkäufen.';
+    }
+    $('wealth-value').required=!auto||!q;
+    $('wealth-value').placeholder=auto&&q?'Leer lassen für aktuellen Kurswert':'0,00';
+  }
+  units.oninput=showQuote;
+  symbol.onchange=()=>{kindFields();showQuote();};
+  const ledger=$('ledger');
+  $('ledger-close').onclick=()=>ledger.close();
+  let opening=0;
+  async function openLedger(a){
+    const token=++opening,box=$('ledger-rows'),period=$('ledger-month'),summary=$('ledger-summary');
+    $('ledger-title').textContent=a.name+' · '+a.mask;
+    $('ledger-balance').textContent=a.balance?euro(Math.round(a.balance.amount*100))+' · Stand '+date(a.balance.date):'Saldo fehlt';
+    box.textContent='Umsätze werden geladen …';summary.replaceChildren();
+    period.replaceChildren(new Option('Alle Monate',''));period.disabled=true;
+    ledger.showModal();
+    try{
+      const response=await fetch('api/ledger?id='+encodeURIComponent(a.id),{cache:'no-store'});
+      if(!response.ok)throw Error();
+      const rows=await response.json();
+      if(token!==opening)return;
+      for(const month of new Set(rows.map(r=>r.date.slice(0,7)))){
+        const title=new Date(month+'-01T12:00:00Z').toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+        period.add(new Option(title,month));
+      }
+      period.disabled=!rows.length;
+      period.onchange=()=>{
+        const visible=rows.filter(r=>r.date.startsWith(period.value));
+        const sum=kind=>visible.reduce((n,r)=>n+(r.kind===kind?Math.round(r.amount*100):0),0);
+        summary.replaceChildren();
+        for(const kind of ['Zinsen','Dividende']){
+          const value=sum(kind);
+          if(value){const item=el('span',kind==='Dividende'?'Dividenden':kind);item.append(el('b',euro(value)));summary.append(item);}
+        }
+        let count=0;
+        box.textContent=visible.length?'':'Noch keine gebuchten Umsätze verfügbar.';
+        function more(){
+          for(const r of visible.slice(count,count+30)){
+            const line=el('div',null,'wealth-entry');
+            const title=el('span',r.payee||r.purpose||r.kind);
+            title.append(el('small',[date(r.date),r.kind!=='Umsatz'&&r.kind,r.payee&&r.purpose].filter(Boolean).join(' · ')));
+            line.append(title,el('b',signed(Math.round(r.amount*100)),r.amount>0?'wealth-positive':''));
+            box.append(line);
+          }
+          count+=30;
+          if(count<visible.length){
+            const button=el('button','Weitere Umsätze','btn small');
+            button.onclick=()=>{button.remove();more();};box.append(button);
+          }
+        }
+        more();
+      };
+      period.onchange();
+    }catch{if(token===opening)box.textContent='Umsätze konnten nicht geladen werden. Bitte erneut öffnen.';}
+  }
   function kindFields(){
     const loan=kind.value==='loan',depot=kind.value==='depot';
+    $('wealth-depot').hidden=!depot;
     $('wealth-name').placeholder=examples[kind.value];
     $('wealth-value-label').textContent=loan?'Offene Restschuld in €':depot?'Aktueller Depotwert in €':'Aktueller Wert in €';
     $('wealth-basis-field').hidden=!loan&&!depot;
@@ -98,7 +169,13 @@ export function setupWealth({getState,save,view}){
     editing=p;
     $('wealth-title').textContent=p?'Position bearbeiten':'Position hinzufügen';
     kind.value=p?.kind||'depot';
-    kindFields();
+    $('wealth-broker').value=p?.broker||'';
+    symbol.replaceChildren(new Option('Wert von Hand eintragen',''));
+    for(const q of quotes())symbol.add(new Option(q.symbol+' · Yahoo Finance',q.symbol));
+    if(p?.symbol&&!quotes().some(q=>q.symbol===p.symbol))symbol.add(new Option(p.symbol+' · inaktiv',p.symbol));
+    symbol.value=p?.symbol||'';
+    units.value=p?.units?String(p.units).replace('.',','):'';
+    kindFields();showQuote();
     $('wealth-name').value=p?.name||'';
     $('wealth-value').value=inputValue(p?.valueCents);
     $('wealth-basis').value=inputValue(p?.basisCents);
@@ -114,7 +191,7 @@ export function setupWealth({getState,save,view}){
     dialog.showModal();
   }
   for(const [id,title] of Object.entries(kinds))kind.add(new Option(title,id));
-  kind.onchange=()=>{$('wealth-basis').value='';kindFields();};
+  kind.onchange=()=>{$('wealth-basis').value='';kindFields();showQuote();};
   $('wealth-today').onclick=()=>$('wealth-date').value=report.today;
   $('wealth-open').onclick=()=>view('wealth');
   $('wealth-add').onclick=()=>edit(null);
@@ -123,6 +200,14 @@ export function setupWealth({getState,save,view}){
     event.preventDefault();
     const p={id:editing?.id||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),kind:kind.value,name:$('wealth-name').value.trim(),
       date:$('wealth-date').value,valueCents:parseEuros($('wealth-value').value)};
+    if(p.kind==='depot'){
+      if($('wealth-broker').value)p.broker=$('wealth-broker').value;
+      if(symbol.value){
+        p.symbol=symbol.value;p.units=quantity();
+        const q=quotes().find(x=>x.symbol===p.symbol);
+        if(q&&!$('wealth-value').value.trim()){p.valueCents=Math.round(q.price*p.units*100);p.date=q.date;}
+      }
+    }
     if(!$('wealth-basis-field').hidden&&$('wealth-basis').value.trim())p.basisCents=parseEuros($('wealth-basis').value);
     const positions=editing?data().positions.map(x=>x.id===editing.id?p:x):[...data().positions,p];
     if(commit({positions}))dialog.close();
@@ -133,7 +218,7 @@ export function setupWealth({getState,save,view}){
   };
   $('wealth-include').onchange=e=>commit({includeAccount:e.target.checked});
   $('wealth-record').onclick=()=>{
-    const {point,hasValues}=wealthReport(data(),report);
+    const {point,hasValues}=wealthReport(data(),report,getPortfolio());
     if(!hasValues)return;
     const history=data().history.filter(p=>p.date!==point.date);
     if(history.length<data().history.length&&!confirm('Den gesicherten Stand von heute ersetzen?'))return;
@@ -162,12 +247,26 @@ export function setupWealth({getState,save,view}){
       });
       if(!w.point.accountIncluded)amount.textContent='Einrichten';
     }
-    const items=[...data().positions].sort((a,b)=>Number(a.kind==='loan')-Number(b.kind==='loan')||b.valueCents-a.valueCents);
+    const accounts=getPortfolio().accounts||[];
+    for(const a of accounts){
+      const icon=merchantKey({payee:a.name})||'bank';
+      const info=[a.mask,a.balance&&date(a.balance.date),a.count+' Umsätze'].filter(Boolean).join(' · ');
+      const {amount,desc,button}=row(icon,a.name,Math.round((a.balance?.amount||0)*100),info,()=>openLedger(a));
+      button.setAttribute('aria-haspopup','dialog');
+      if(!a.balance)amount.textContent='–';
+      if(!a.included)desc.append(el('small','Vom Vermögen ausgeschlossen'));
+      if(a.expired||a.failed||a.oldBalance)desc.append(el('small',a.expired?'Freigabe abgelaufen':a.failed?'Abruf fehlgeschlagen':'Saldo prüfen','wealth-stale'));
+    }
+    const items=[...w.holdings].sort((a,b)=>Number(a.kind==='loan')-Number(b.kind==='loan')||b.valueCents-a.valueCents);
     for(const p of items){
       const loan=p.kind==='loan',future=p.date>report.today;
-      const icon=merchantKey({payee:p.name,purpose:'',category:''})||icons[p.kind];
-      const {desc,button}=row(icon,p.name,loan?-p.valueCents:p.valueCents,kinds[p.kind]+' · '+date(p.date),()=>edit(p));
+      const icon=merchantKey({payee:p.broker||p.name,purpose:'',category:''})||icons[p.kind];
+      const {desc,button}=row(icon,p.name,loan?-p.valueCents:p.valueCents,(p.broker||kinds[p.kind])+' · '+date(p.date),()=>edit(data().positions.find(x=>x.id===p.id)));
       button.setAttribute('aria-haspopup','dialog');
+      if(p.symbol){
+        desc.append(el('small',p.units.toLocaleString('de-DE',{maximumFractionDigits:6})+' × '+p.symbol+(p.fallback?' · Ersatzwert':'')));
+        if(p.monthly!=null)desc.append(el('small','Kurs im Monat '+p.monthly.toLocaleString('de-DE',{signDisplay:'exceptZero',maximumFractionDigits:2})+' %',p.monthly<0?'wealth-negative':'wealth-positive'));
+      }
       if(future||p.date<w.staleBefore)desc.append(el('small',future?'Noch nicht eingerechnet':'Stand prüfen','wealth-stale'));
       if(p.basisCents&&loan){
         const paid=p.basisCents-p.valueCents;
@@ -182,7 +281,7 @@ export function setupWealth({getState,save,view}){
         desc.append(el('small',signed(diff)+' zum Einstand',diff<0?'wealth-negative':'wealth-positive'));
       }
     }
-    if(!items.length)$('wealth-list').append(el('p','Füge dein erstes Depot, ein weiteres Konto oder einen Kredit hinzu.','wealth-empty'));
+    if(!items.length&&!accounts.length)$('wealth-list').append(el('p','Füge dein erstes Depot, ein weiteres Konto oder einen Kredit hinzu.','wealth-empty'));
   }
   function historyRows(w){
     const list=$('wealth-history');
@@ -194,7 +293,7 @@ export function setupWealth({getState,save,view}){
     $('wealth-history-note').textContent='Die Grafik zeigt bis zu zwölf Stände mit gleicher Kontoauswahl. Auch Einzahlungen und neue Positionen verändern die Summe.';
     for(const h of w.history.slice(-shown).reverse()){
       const entry=el('div',null,'wealth-entry'),name=el('span',date(h.date));
-      name.append(el('small',h.accountIncluded?'Mit Haushaltskonto':'Ohne Haushaltskonto'));
+      name.append(el('small',(h.accountIncluded?'Mit Haushaltskonto':'Ohne Haushaltskonto')+(h.linked?' · '+h.linked.split(',').length+' weitere':'')));
       const remove=el('button','×','btn small');
       remove.setAttribute('aria-label','Stand vom '+date(h.date)+' löschen');
       remove.onclick=()=>{
@@ -210,12 +309,12 @@ export function setupWealth({getState,save,view}){
     }
   }
   function render(next){
-    const same=priorData===getState().wealth&&report?.today===next.today&&report.current===next.current&&
+    const same=priorPortfolio===getPortfolio()&&priorData===getState().wealth&&report?.today===next.today&&report.current===next.current&&
       report.balance?.date===next.balance?.date&&report.settings.balanceSource===next.settings.balanceSource;
-    priorData=getState().wealth;
+    priorPortfolio=getPortfolio();priorData=getState().wealth;
     report=next;
     if(same)return;
-    const w=wealthReport(data(),report);
+    const w=wealthReport(data(),report,getPortfolio());
     const value=w.hasValues?euro(net(w.point)):'–';
     $('wealth-preview').textContent=w.hasValues?value:'Einrichten';
     $('wealth-net').textContent=value;

@@ -115,7 +115,7 @@ export function setupPickers({categoryIcon,logoIcon}={}){
     let placeholder='';
     if(category)placeholder='Kategorie suchen';
     else if(logo)placeholder='Logo suchen';
-    else if(select.id==='bank')placeholder='Bank suchen';
+    else if(select.id==='bank'||select.id==='extra-bank')placeholder='Bank suchen';
     else if(select.id.endsWith('-month')&&select.options.length>=8)placeholder='Monat suchen';
     const items=[...select.options].filter(o=>!o.hidden).map(option=>({
       name:option.label,selected:option.selected,disabled:option.matches(':disabled'),option

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.23.0
+
+- Unter **Bankverbindung → Zusatzkonten** kannst du weitere EUR-Konten über Enable Banking freigeben, abrufen und einzeln trennen. Die bisherige Haushaltsverbindung bleibt bestehen.
+- **Vermögen** zeigt die Salden und Umsätze der Zusatzkonten mit Monatsfilter. Eigene Überweisungen werden bei bekannter Gegen-IBAN als Umbuchung erkannt. Zinsen und Dividenden werden anhand der Buchungstexte geschätzt.
+- Für ETF- und Depotpositionen kannst du Trade Republic oder Consorsbank zuordnen und optional EUR-Kurse von Yahoo Finance aktivieren. Stückzahlen pflegst du selbst. Die App zeigt Kursänderungen seit Monatsbeginn und den Unterschied zum Einstandswert.
+- Eigenes lokales TR-Symbol für Trade Republic.
+
 ## 0.22.0
 
 - Einheitliche Auswahlmenüs im Dashboard und in der Bankeinrichtung. Die Liste zeigt die aktuelle Auswahl mit einem Häkchen und passt sich dem hellen oder dunklen Design an.

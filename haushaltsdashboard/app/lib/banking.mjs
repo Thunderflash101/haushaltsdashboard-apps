@@ -20,6 +20,7 @@ export class EnableBanking {
   async request(route,{method='GET',body}={}) {
     if(!/^\/(application|aspsps|auth|sessions(?:\/[a-zA-Z0-9-]+)?|accounts\/[a-zA-Z0-9-]+\/(?:details|transactions|balances))(?:\?.*)?$/.test(route))throw new Error('API-Pfad nicht erlaubt.');
     const r=await this.fetcher('https://api.enablebanking.com'+route,{method,redirect:'error',signal:AbortSignal.timeout(90000),headers:{Authorization:'Bearer '+jwt(this.pem,this.appId),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    if(method==='DELETE'&&r.status===204)return {};
     let data;try {data=await r.json();}catch {throw new BankError(r.status,'UNREADABLE_RESPONSE');}
     if(!r.ok)throw new BankError(r.status,String(data.error||'API_ERROR').replace(/[^A-Z0-9_]/g,'').slice(0,80));
     return data;
@@ -59,7 +60,7 @@ const purpose=v=>norm(v).split(/\s+(?:eref|mref|cred|iban|bic):/)[0].trim();
 const hash=v=>createHash('sha256').update(v).digest('hex');
 export function accountKey(account) {return String(account.account_id?.iban||account.identification_hash||'').replace(/\s/g,'').toUpperCase();}
 function day(iso) {if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))throw new Error('Buchungsdatum fehlt oder ist ungültig.');const d=new Date(iso+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==iso)throw new Error('Buchungsdatum ist ungültig.');return iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4);}
-export function convertTransactions(transactions,account) {
+export function convertTransactions(transactions,account,ownIbans=new Set()) {
   const converted=[],counts=new Map(),stats={pending:0,foreign:0};const key=accountKey(account);
   if(!key)throw new Error('Konto ohne stabile Kennung. Kein sicherer Import möglich.');
   for(const tx of transactions) {
@@ -72,6 +73,9 @@ export function convertTransactions(transactions,account) {
     const date=day(tx.booking_date||tx.value_date||tx.transaction_date);
     const counterparty=tx.credit_debit_indicator==='DBIT'?tx.creditor:tx.debtor;
     const b={date,amount,currency:'EUR',account:key,payee:String(counterparty?.name||''),purpose:Array.isArray(tx.remittance_information)?tx.remittance_information.join(' '):String(tx.remittance_information||''),booking:'Bankimport',category:'Sonstiges',fixed:'Nein',note:'',importSource:'enablebanking'};
+    const other=tx.credit_debit_indicator==='DBIT'?tx.creditor_account:tx.debtor_account;
+    const iban=String(other?.iban||other?.account_id?.iban||'').replace(/\s/g,'').toUpperCase();
+    if(iban&&iban!==key&&ownIbans.has(iban))b.flowType='transfer';
     const fp=hash(JSON.stringify([key,date,Math.round(amount*100),norm(b.payee),purpose(b.purpose)]));
     const occurrence=(counts.get(fp)||0)+1;counts.set(fp,occurrence);
     // entry_reference is stable across sessions. transaction_id is deliberately not used.
@@ -84,11 +88,20 @@ function sameAccount(b,key,defaultAccount) {return String(b.account||defaultAcco
 function annotate(b,state) {
   const c=suggestCategory(b,state.rules||[],state.bookings);if(c){b.category=c.category;b.categoryAuto=true;}
   const f=suggestFixedStatus(b,state.bookings,state.rules||[]);if(f){b.fixed=f;b.fixedAuto=true;}
+  if(b.flowType==='transfer'){b.householdContribution=false;return b;}
   const rule=matchingRule(b,state.rules||[]);if(rule?.kind)b.flowType=rule.kind;
   applyContributionRules([b],state.contributionPayees||[]);b.reviewReason=reviewReason(b,state.bookings);return b;
 }
 export function reconcile(state,incoming,defaultAccount) {
   const used=new Set(),ids=new Set(state.bookings.flatMap(b=>[b.bankId,...(b.bankIds||[])].filter(Boolean)));
+  const transfers=new Set(incoming.filter(b=>b.flowType==='transfer').map(b=>b.bankId));
+  const markTransfer=b=>{
+    if(!b.reviewed&&!b.flowManual&&!b.splits?.length&&!b.refund&&!b.transferPeerId&&!b.householdContribution&&
+      !(b.financeId&&state.bookings.some(x=>x.refund?.targetId===b.financeId))){
+      b.flowType='transfer';b.householdContribution=false;
+    }
+  };
+  if(transfers.size)for(const b of state.bookings)if(transfers.has(b.bankId)||b.bankIds?.some(id=>transfers.has(id)))markTransfer(b);
   const review=state.bankReview||[],deferred=new Set(review.map(r=>r.booking.bankId)),dismissed=new Set(state.bankDismissed||[]);
   const stats={added:0,matched:0,duplicates:0,review:0};
   for(const b of incoming) {
@@ -97,7 +110,7 @@ export function reconcile(state,incoming,defaultAccount) {
     const candidates=state.bookings.map((x,index)=>({x,index})).filter(({x,index})=>!used.has(index)&&sameAccount(x,b.account,defaultAccount)&&x.date===b.date&&Math.round(x.amount*100)===Math.round(b.amount*100));
     // Existing CSV dates/amount/payee/purpose must match. Booking type may vary between CSV and API.
     const exact=candidates.find(({x})=>!x.importSource && norm(x.payee)===norm(b.payee)&&purpose(x.purpose)===purpose(b.purpose)&&(norm(b.payee)||purpose(b.purpose)));
-    if(exact){exact.x.bankIds=[...new Set([...(exact.x.bankIds||[]),b.bankId])];used.add(exact.index);ids.add(b.bankId);stats.matched++;continue;}
+    if(exact){if(b.flowType==='transfer')markTransfer(exact.x);exact.x.bankIds=[...new Set([...(exact.x.bankIds||[]),b.bankId])];used.add(exact.index);ids.add(b.bankId);stats.matched++;continue;}
     // Similarities or changing API references are reviewed, not silently counted twice/deleted.
     if(candidates.length) {review.push({id:hash(b.bankId),booking:annotate(b,state),candidates:candidates.slice(0,10).map(({x})=>({date:x.date,payee:x.payee,purpose:x.purpose,amount:x.amount,bankId:x.bankId||null}))});deferred.add(b.bankId);stats.review++;continue;}
     state.bookings.push(annotate(b,state));used.add(state.bookings.length-1);ids.add(b.bankId);stats.added++;

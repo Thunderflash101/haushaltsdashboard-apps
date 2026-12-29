@@ -6,7 +6,11 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.22.0** bringt einheitliche [Auswahlmenüs](haushaltsdashboard/DOCS.md#auswahlmenüs-ab-0220)
+**Version 0.23.0** ergänzt [Zusatzkonten und Depots](haushaltsdashboard/DOCS.md#zusatzkonten-und-depots-ab-0230).
+Weitere EUR-Konten lassen sich je nach Verfügbarkeit bei Enable Banking einzeln verbinden.
+Für selbst erfasste Depotpositionen kannst du automatische EUR-Kurse von Yahoo Finance aktivieren.
+
+Version 0.22.0 bringt einheitliche [Auswahlmenüs](haushaltsdashboard/DOCS.md#auswahlmenüs-ab-0220)
 mit Suche und Bildvorschau ins Dashboard und in die Bankeinrichtung.
 
 Seit Version 0.21.1 bleiben [Buchungskarten](haushaltsdashboard/DOCS.md#buchungen-bearbeiten)

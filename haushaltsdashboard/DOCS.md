@@ -24,6 +24,36 @@ Eine Production-Anwendung bei Enable Banking wird über das Verknüpfen eigener
 Konten aktiviert. Zusätzlich benötigt diese App ihre eigene API-Freigabe.
 Der private Schlüssel, Bank-PINs und TANs gehören niemals in Git oder in einen Chat.
 
+## Zusatzkonten und Depots ab 0.23.0
+
+### Ein weiteres Konto verbinden
+
+1. Öffne **Mehr → Vermögen → Banken & Kurse verwalten** als Besitzer. Dein bisheriges Haushaltskonto bleibt eingerichtet.
+2. Lade unter **Zusatzkonten** die Bankenliste. Suche zum Beispiel nach **Trade Republic** oder **Consorsbank**. Die Bank muss bei Enable Banking für deine Anwendung und dein Konto verfügbar sein. Prüfe bei Bedarf die Verknüpfungen im Control Panel.
+3. Wähle **Zusatzkonto verbinden → Bankfreigabe öffnen**. Gib Bankzugang und TAN nur im Freigabeablauf ein. Kehre danach zur App zurück und wähle **Freigabe prüfen**.
+4. Wähle ein freigegebenes EUR-Konto. Die App benötigt eine IBAN oder eine stabile Kontokennung. Bestätige, dass alle freigegebenen Dashboard-Nutzer Saldo und Umsätze sehen dürfen. Wenn du das Guthaben bereits von Hand erfasst hast, deaktiviere **Saldo zum Vermögen zählen** oder entferne die doppelte manuelle Position.
+5. Wähle **Konto übernehmen → Abrufen**. Für ein weiteres Konto wiederholst du die Freigabe. Unter **Vermögen** öffnet ein Tipp auf das Konto dessen Umsätze mit Monatsfilter.
+
+Die automatische Abfrage folgt dem Intervall aus Schritt 6 der Bankeinrichtung. Jede Freigabe lässt sich einzeln erneuern oder entfernen. **Erneuern** prüft die Kontokennung und erhält die bisherigen Umsätze. **Entfernen** löscht die lokale Umsatzliste dieses Zusatzkontos und fordert den Widerruf an. Bei einer Fehlermeldung widerrufe die Freigabe auch bei der Bank. Bereits gesicherte Vermögenssummen bleiben erhalten.
+
+Das Vermögen verwendet gebuchte EUR-Salden (ITBD oder CLBD). Ein negativer Saldo zählt als Schuld. Bei fehlendem Saldo zeigt die App den letzten verfügbaren Stand mit einem Hinweis an. Ohne bisherigen Stand bleibt das Konto aus der Summe heraus. Die Verlaufsgrafik beginnt bei einer geänderten Kontoauswahl einen neuen Vergleich.
+
+Die Haushaltsplanung und die Budgets beziehen sich weiterhin auf das Haushaltskonto. Die App erkennt eine Umbuchung beim Abruf, wenn die Gegen-IBAN zu einem verbundenen eigenen Konto gehört. Bereits geprüfte und manuell zugeordnete Buchungen behalten ihre Buchungsart. Bei fehlender IBAN kannst du die Art im Haushaltskonto selbst auf **Umbuchung** setzen. Gleiche Beträge allein führen zu keiner Zuordnung.
+
+Die Banken liefern unterschiedlich viele Angaben. Bei Trade Republic können Empfänger und Verwendungszweck fehlen. Zinsen und Dividenden sind Hinweise aus den verfügbaren Buchungstexten. Für steuerliche Auswertungen verwende die Abrechnungen deiner Bank.
+
+### Depot mit optionalen Kursen
+
+Die Bankfreigabe liefert keine Wertpapierbestände. Die Depotfunktion lässt sich auch ohne Bankfreigabe nutzen.
+
+- Unter **Vermögen → Hinzufügen → ETF & Depot** kannst du ein ganzes Depot von Hand pflegen oder jedes Wertpapier einzeln anlegen. Erfasse jede Anlage nur einmal. Das Verrechnungskonto zählt separat.
+- Für automatische Bewertungen aktiviere als Besitzer unter **Banken & Kurse verwalten → Kurse in Euro** das Börsenkürzel mit Handelsplatz, beispielsweise `EUNL.DE`. Vergleiche das Symbol mit deiner Abrechnung. Die App akzeptiert nur EUR-Kurse.
+- Wähle bei der Position Depotbank, Kursquelle und Stückzahl. Nach Käufen, Verkäufen oder Aktiensplits musst du die Stückzahl und bei Bedarf den Einstandswert anpassen. Die Monatsänderung vergleicht den Kurs mit dem letzten verfügbaren Schlusskurs vor Monatsbeginn. Sie berücksichtigt weder deine Kaufzeitpunkte noch Ausschüttungen.
+- Wenn du den Ersatzwert leer lässt, übernimmt die App beim Anlegen den errechneten Wert. Bei einem Ausfall verwendet sie den letzten Kurs bis zu zehn Tage lang. Danach oder nach einer Deaktivierung gilt der gespeicherte Ersatzwert. Prüfe diesen Wert regelmäßig.
+- Für jedes aktivierte Kürzel fragt der Server Yahoo Finance alle zwölf Stunden separat vom Bankimport ab. Yahoo sieht das Börsenkürzel und die öffentliche IP-Adresse. Die Abfrage enthält keine Stückzahl, Zugangsdaten oder Kontodaten. Die Kurse können verspätet sein und die Schnittstelle kann sich ändern. Unter **Kurse in Euro → Deaktivieren** beendest du die Abfrage auch nach dem Löschen einer Position.
+
+Die JSON-Sicherung enthält manuelle Depotpositionen samt Stückzahlen, zugeordneten Kürzeln, Ersatzwerten und gespeicherten Vermögenssummen. Die Zusatzkonten mit ihren Umsatzlisten, Freigaben und der automatische Kursabruf liegen separat im privaten App-Speicher. Für die vollständige Sicherung nutze ein geschütztes Home-Assistant-Backup der App. Bewahre beide Sicherungsarten vertraulich auf.
+
 ## Auswahlmenüs ab 0.22.0
 
 Tippe auf ein Auswahlfeld, um die Optionen zu öffnen. Auf dem Handy erscheint
@@ -146,8 +176,7 @@ auch bei Eingängen. Beide werden in der Konsumansicht nicht als Einkommen gezä
 Unter **Zuordnen** können zwei gleich hohe Gegenbuchungen verknüpft werden, sofern
 beide vorhanden sind. Gleiche bekannte Konten sind ausgeschlossen. Bei unbekannten
 Konten ist die tatsächliche Zugehörigkeit selbst zu prüfen. Vorschläge werden
-niemals ohne Bestätigung angewendet. Die Bankanbindung bleibt auf ein Haushaltskonto
-begrenzt; diese Funktion fügt keine zweite automatische Bankverbindung hinzu.
+niemals ohne Bestätigung angewendet. Für verbundene Zusatzkonten gibt es ab Version 0.23.0 eine automatische Erkennung über die Gegen-IBAN.
 
 ### Update von 0.2.0
 
@@ -773,15 +802,14 @@ hast. Bei manuellen Werten, die älter als 30 Tage sind, erscheint ein Hinweis.
 - **Weiteres Guthaben**, **Immobilie** und **Sonstiger Wert** sind für
   zusätzliche Konten und eigene Schätzwerte vorgesehen.
 
-Depotkurse, Kreditstände und Schätzwerte werden von Hand gepflegt. Die App
-fragt dafür keine externen Dienste ab. Berücksichtige bereits erfasste
+Kreditstände und Schätzwerte pflegst du von Hand. Für Depotpositionen kannst du ab Version 0.23.0 den Kursabruf aktivieren. Berücksichtige bereits erfasste
 Kontoguthaben und Depots jeweils nur einmal. Die App addiert weder Sparziele
 noch Sparraten und zieht Kreditraten nicht erneut ab.
 
 ### Verlauf festhalten
 
 Mit **Stand sichern** speicherst du für heute die Summen von Vermögenswerten
-und Schulden sowie die Angabe, ob das Haushaltskonto enthalten war. Einen
+und Schulden sowie die Auswahl der einbezogenen Bankkonten. Einen
 Stand vom selben Tag kannst du nach Bestätigung ersetzen. Über **Gesicherte
 Stände** kannst du einzelne Tage entfernen. Das Bearbeiten einer Position
 verändert frühere Summen nicht.

@@ -24,6 +24,7 @@ const fuels=[
   [/\bavia\b/,'avia'],[/\bq1\b/,'q1']
 ];
 const brands=[
+  [/\btrade\s?republi[ck]\b/,'traderepublic'],
   [/^was$|^w a s$|\b(?:was|wietmarscher) (?:gmbh|ambulanz\w*|sonderfahrzeug\w*|wietmarscher|vehicles)\b/,'was'],
   [/\bhagebau(?:markt|zentrum|handel)?\b/,'hagebau'],
   [/\b(?:gemeinde(?:kasse|verwaltung)?|gem|stadtkasse|rathaus|kommunalkasse|kasse)\s*lotte\b|\blotte gemeinde\b/,'lotte'],
@@ -168,7 +169,7 @@ export function bookingIconKey(b,settings){
 export const brandNames={
   was:'WAS',hagebau:'hagebau',jet:'JET',westfalen:'Westfalen',esso:'Esso',star:'star',oil:'OIL!',
   hem:'HEM',bft:'bft',hoyer:'Hoyer',score:'SCORE',ratio:'RATIO',fip:'Fip',markant:'Markant',
-  lotte:'Gemeinde Lotte',consors:'Consorsbank',devk:'DEVK',rundfunk:'ARD ZDF Deutschlandradio',vattenfall:'Vattenfall',
+  lotte:'Gemeinde Lotte',traderepublic:'Trade Republic',consors:'Consorsbank',devk:'DEVK',rundfunk:'ARD ZDF Deutschlandradio',vattenfall:'Vattenfall',
   debeka:'Debeka',vhv:'VHV',ammerlaender:'Ammerländer Versicherung',freenet:'freenet Mobil',o2:'O₂ / Telefónica',
   otto:'OTTO',hornbach:'HORNBACH',bauhaus:'BAUHAUS',obi:'OBI',combi:'Combi',famila:'famila',marktkauf:'Marktkauf',
   netto:'Netto Marken-Discount',totalenergies:'TotalEnergies',avia:'AVIA',q1:'Q1',nabucasa:'Nabu Casa',crunchyroll:'Crunchyroll',
