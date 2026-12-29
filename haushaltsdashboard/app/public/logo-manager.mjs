@@ -59,6 +59,7 @@ export function setupLogos({getState,commit}){
       name.textContent=group.name;
       const count=group.bookings.length;
       const select=document.createElement('select');
+      select.dataset.picker='logo';
       select.setAttribute('aria-label','Logo für '+group.name);
       select.add(new Option('Automatisch',''));
       select.add(new Option('Kategoriesymbol','category'));

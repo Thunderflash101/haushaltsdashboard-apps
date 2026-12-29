@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.22.0
+
+- Einheitliche Auswahlmenüs im Dashboard und in der Bankeinrichtung. Die Liste zeigt die aktuelle Auswahl mit einem Häkchen und passt sich dem hellen oder dunklen Design an.
+- Längere Listen, Kategorien, Logos und Banken lassen sich direkt durchsuchen. Kategorien und Firmenlogos haben eine Bildvorschau.
+- Die Auswahl funktioniert auch innerhalb geöffneter Dialoge. Beim Bearbeiten einer Serie kannst du weiterhin einen eigenen Kategorienamen eingeben.
+
 ## 0.21.1
 
 - Geöffnete Buchungskarten bleiben nach einem Wechsel von Kategorie, Art oder Fixkostenstatus offen. Auch bei einem aktiven Kategoriefilter ist **Geprüft** weiter erreichbar.

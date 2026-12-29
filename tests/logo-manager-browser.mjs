@@ -57,7 +57,13 @@ try{
   assert.equal(await $('.logo-row').count(),2);
   assert.doesNotMatch(await $('#logo-list').innerText(),/Testzweck|PayPal Europe|€|84,00/);
   const utility=$('.logo-row').filter({hasText:'Energieversorger'});
-  await utility.locator('select').selectOption('vattenfall');
+  await utility.locator('select').click();
+  await page.mouse.move(1,1);
+  await page.screenshot({path:'test-results/picker-logos.png'});
+  await $('#booking-picker input').fill('vatten');
+  assert.ok(await $('#booking-picker [data-icon=vattenfall]').isVisible());
+  await $('#booking-picker').getByRole('button',{name:'Vattenfall',exact:true}).click();
+  assert.equal(await utility.locator('select').inputValue(),'vattenfall');
   await $('#logo-close').click();
   assert.equal((await icons())[8],'high-voltage');
   await $('#logo-open').click();

@@ -54,7 +54,8 @@ try{
   await $('.series-item').filter({hasText:'vierteljährlich'}).click();
   assert.equal(await $('#series-category').inputValue(),'Grundsteuer');
   assert.equal(await $('#series-cycle').inputValue(),'3');
-  await $('#series-target').selectOption('new');
+  await $('#series-target').click();
+  await $('#booking-picker').getByRole('button',{name:'Neuer Posten'}).click();
   await $('#series-next').click();
   await $('#series-back').click();
   assert.equal(await $('#series-target').inputValue(),'new');
@@ -112,7 +113,10 @@ try{
   assert.equal(Math.round(reloaded.fixed[0].monthly*300),10012);
   await $('#series-back').click();
   await $('.series-item').filter({hasText:'180,00'}).click();
-  await $('#series-category').fill('Kindergarten');
+  await $('#series-category').fill('Freie Eingabe');
+  await $('.series-category-entry button').click();
+  await $('#booking-picker').getByRole('button',{name:'Kindergarten',exact:true}).click();
+  assert.equal(await $('#series-category').inputValue(),'Kindergarten');
   await $('#series-fixed').selectOption('Ja');
   await $('#series-row-7').uncheck();
   await $('#series-next').click();

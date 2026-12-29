@@ -239,33 +239,10 @@
 #booking-rows .booking-choice:disabled::after{display:none}
 #booking-rows .booking-reviewed{background:var(--success-bg);border-color:var(--success-border);color:var(--success-ink)}
 #booking-rows .booking-outside{display:block;color:var(--muted);font-size:12px;margin:6px 0}
-#booking-picker[open]{
-  display:flex;flex-direction:column;max-height:85dvh;overflow:hidden;
-  padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--surface)
-}
-#booking-picker .modal-head{padding:16px 18px;gap:12px;border:0}
-#booking-picker .modal-head>div{min-width:0}
-#booking-picker .picker-payee{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
-#booking-picker h2{font-size:19px;margin:0}
-#booking-picker .iconbutton{flex:none;width:42px;height:42px}
-#booking-picker input{margin:0 16px 12px;width:auto;min-width:0;flex:none;border-radius:12px;padding:11px 14px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:16px}
-#booking-picker .picker-choices{overflow-y:auto;overscroll-behavior:contain;padding:4px 12px;border-top:1px solid var(--line);scroll-padding:4px}
-#booking-picker .picker-choices button{
-  display:flex;align-items:center;text-align:left;gap:12px;width:100%;padding:10px 12px;
-  background:none;color:var(--ink);border:1px solid transparent;
-  border-radius:12px;min-height:50px;font-weight:500;line-height:1.35
-}
-#booking-picker .picker-choices button:hover{background:var(--surface-hover)}
-#booking-picker .picker-choices button:focus-visible{outline-offset:-2px}
-#booking-picker .picker-choices button[aria-pressed=true]{background:var(--success-bg);border-color:var(--success-border);font-weight:700}
-#booking-picker .booking-icon{--icon-size:32px;padding:4px}
-#booking-picker .picker-choices span:first-of-type{flex:1;overflow-wrap:anywhere}
-#booking-picker .picker-choices span[aria-hidden]{background:var(--mint);color:var(--surface);display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;font-weight:800}
-#booking-picker .picker-empty{padding:8px 20px;color:var(--muted)}
-html:has(#booking-picker[open]){overflow:hidden}
 @media(max-width:600px){
-  #booking-picker[open]{margin:auto 0 0;width:100%;max-width:100%;border-radius:22px 22px 0 0}
-  #booking-picker:has(input:not([hidden])){height:80dvh}
-  #booking-picker .modal-head{padding:14px 18px}
   #booking-rows .booking-choice{min-height:44px}
 }
+.series-category-entry{display:flex;align-items:stretch}
+.series-category-entry input{border-radius:10px 0 0 10px}
+.series-category-entry button{border-left:none;border-radius:0 10px 10px 0;padding:0;min-width:42px}
+.series-category-entry button::after{content:"";display:inline-block;width:8px;height:8px;transform:translateY(-2px) rotate(45deg);border:solid var(--muted);border-width:0 1.5px 1.5px 0}

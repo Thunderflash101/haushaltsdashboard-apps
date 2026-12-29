@@ -6,8 +6,11 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.21.1** hält [Buchungskarten](haushaltsdashboard/DOCS.md#buchungen-bearbeiten)
-beim Bearbeiten offen und ergänzt eine durchsuchbare Kategorieauswahl.
+**Version 0.22.0** bringt einheitliche [Auswahlmenüs](haushaltsdashboard/DOCS.md#auswahlmenüs-ab-0220)
+mit Suche und Bildvorschau ins Dashboard und in die Bankeinrichtung.
+
+Seit Version 0.21.1 bleiben [Buchungskarten](haushaltsdashboard/DOCS.md#buchungen-bearbeiten)
+beim Bearbeiten offen.
 
 Seit Version 0.21.0 siehst du [Monatsbalken unter Budgets](haushaltsdashboard/DOCS.md#monatsbalken-ab-0210)
 und die Abweichung vom Durchschnitt der Vormonate in Euro.

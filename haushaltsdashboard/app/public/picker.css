@@ -1,0 +1,43 @@
+/* The common arrow needs to survive each view's background and padding shorthand. */
+.has-pickers select:not([multiple]):not([size]){
+  appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent;
+  padding-right:29px!important;
+  background-image:linear-gradient(45deg,transparent 42%,var(--muted) 43% 60%,transparent 61%),linear-gradient(-45deg,transparent 42%,var(--muted) 43% 60%,transparent 61%)!important;
+  background-repeat:no-repeat!important;background-size:6px 6px!important;
+  background-position:right 15px center,right 10px center!important
+}
+.has-pickers select:enabled:is(:hover,:focus-visible){border-color:var(--mint)}
+.has-pickers select:disabled{cursor:default;opacity:.7}
+#booking-picker{width:min(490px,calc(100vw - 28px));padding:0;border:0;border-radius:18px;color:var(--ink);box-shadow:0 35px 90px #152b42a0}
+#booking-picker::backdrop{background:#0d2132aa}
+#booking-picker .picker-payee:empty{display:none}
+#booking-picker .iconbutton{border:none;background:none;color:var(--muted);font-size:23px;padding:0;line-height:1;flex:none;width:42px;height:42px}
+#booking-picker .picker-choices button:disabled{opacity:.55;cursor:default}
+#booking-picker[open]{
+  display:flex;flex-direction:column;max-height:85dvh;overflow:hidden;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--surface)
+}
+#booking-picker .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;gap:12px;border:0}
+#booking-picker .modal-head>div{min-width:0}
+#booking-picker .picker-payee{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+#booking-picker h2{font-size:19px;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#booking-picker input{margin:0 16px 12px;width:auto;min-width:0;flex:none;border-radius:12px;padding:11px 14px;border:1px solid var(--border);background:var(--surface-soft);color:var(--ink);font-size:16px}
+#booking-picker .picker-choices{overflow-y:auto;overscroll-behavior:contain;padding:4px 12px;border-top:1px solid var(--line);scroll-padding:4px}
+#booking-picker .picker-choices button{
+  display:flex;align-items:center;text-align:left;gap:12px;width:100%;padding:10px 12px;
+  background:none;color:var(--ink);border:1px solid transparent;
+  border-radius:12px;min-height:50px;font-weight:500;line-height:1.35
+}
+#booking-picker .picker-choices button:hover{background:var(--surface-hover)}
+#booking-picker .picker-choices button:focus-visible{outline-offset:-2px}
+#booking-picker .picker-choices button[aria-pressed=true]{background:var(--success-bg);border-color:var(--success-border);font-weight:700}
+#booking-picker .booking-icon{--icon-size:32px;padding:4px}
+#booking-picker .picker-choices span:first-of-type{flex:1;overflow-wrap:anywhere}
+#booking-picker .picker-choices span[aria-hidden]{background:var(--mint);color:var(--surface);display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;font-weight:800}
+#booking-picker .picker-empty{padding:8px 20px;color:var(--muted)}
+html:has(#booking-picker[open]){overflow:hidden}
+@media(max-width:600px){
+  #booking-picker[open]{margin:auto 0 0;width:100%;max-width:100%;border-radius:22px 22px 0 0}
+  #booking-picker:has(input:not([hidden])){height:80dvh}
+  #booking-picker .modal-head{padding:14px 18px}
+}

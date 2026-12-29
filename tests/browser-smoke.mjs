@@ -31,7 +31,13 @@ try{
   await row.getByRole('button',{name:'Aufteilen',exact:true}).click();
   let line=page.locator('#split-editor .split-line').first();await line.locator('input').fill('60');
   await page.locator('#split-add').click();line=page.locator('#split-editor .split-line').nth(1);
-  await line.locator('select').nth(0).selectOption('Abos');await line.locator('input').fill('40');await line.locator('select').nth(2).selectOption('Ja');
+  await line.locator('select').first().click();
+  const picker=page.locator('#booking-picker');
+  await picker.getByRole('button',{name:'Abos',exact:true}).click();
+  await line.locator('input').fill('40');
+  await line.locator('select').nth(2).click();
+  await picker.getByRole('button',{name:'Fixkosten',exact:true}).click();
+  assert.equal(await line.locator('select').nth(2).inputValue(),'Ja');
   await page.locator('#split-save').click();await saved();
   row=page.locator('#booking-rows tr').filter({hasText:'Online-Shop'}).filter({hasText:'30,00'});
   await row.getByRole('button',{name:'Zuordnen',exact:true}).click();

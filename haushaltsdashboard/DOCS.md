@@ -24,6 +24,25 @@ Eine Production-Anwendung bei Enable Banking wird über das Verknüpfen eigener
 Konten aktiviert. Zusätzlich benötigt diese App ihre eigene API-Freigabe.
 Der private Schlüssel, Bank-PINs und TANs gehören niemals in Git oder in einen Chat.
 
+## Auswahlmenüs ab 0.22.0
+
+Tippe auf ein Auswahlfeld, um die Optionen zu öffnen. Auf dem Handy erscheint
+die Liste am unteren Bildschirmrand. Am Computer öffnet sie sich mittig.
+Ein Häkchen kennzeichnet die aktuelle Auswahl. Mit **×** oder **Esc** kannst
+du die Liste schließen, ohne etwas zu ändern.
+
+Ab acht Einträgen kannst du die Liste durchsuchen. Kategorien, Logos und
+Banken haben auch bei kürzeren Listen ein Suchfeld. Für „Bücher“ genügt
+beispielsweise „bucher“. Bei einem einzelnen Treffer übernimmt **Enter**
+die Auswahl. Mit den Pfeiltasten wechselst du zwischen Einträgen.
+
+- **Bankverbindung & Import** lädt die Banken über **Bankenliste laden**.
+  Öffne anschließend **Bank**, um nach dem Namen zu suchen.
+- **Serien prüfen** erlaubt weiterhin neue Kategorien. Tippe den Namen ein
+  oder öffne mit dem Pfeil die vorhandenen Kategorien.
+- **Logos prüfen** zeigt die Bilder neben den Anbieternamen. Erst
+  **Speichern** übernimmt die Zuordnungen für den Haushalt.
+
 ## Daten
 
 Das private `/data` enthält Finanzen, Konfiguration und Bank-Sitzung. Es bleibt

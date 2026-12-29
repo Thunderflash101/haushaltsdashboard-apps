@@ -29,7 +29,7 @@ const warning=text=>el('div',text,'series-warn');
 const status=f=>f==='Ja'?'Sicher':f==='Nein'?'Variabel':'Möglich';
 const monthNames=Array.from({length:12},(_,i)=>[i+1,new Date(2026,i,1).toLocaleString('de',{month:'long'})]);
 
-export function setupSeries({getState,commit,eur}){
+export function setupSeries({getState,commit,eur,chooseCategory}){
   const dialog=$('series-dialog'),body=$('series-body'),next=$('series-next'),back=$('series-back');
   let state,groups,plans,query,page;
   const close=()=>dialog.close();
@@ -77,12 +77,22 @@ export function setupSeries({getState,commit,eur}){
     screen('Serie zuordnen',list,'Vorschau',preview);
     const purpose=input('series-purpose');purpose.maxLength=120;purpose.placeholder='Optionales Stichwort';
     const category=input('series-category');category.maxLength=100;category.placeholder='Wählen oder neu eingeben';
-    const options=el('datalist');options.id='series-categories';
-    for(const c of state.categories)options.append(new Option(c,c));
-    category.setAttribute('list',options.id);
+    const categoryField=el('div',undefined,'series-field'),label=el('label','Kategorie');
+    label.htmlFor=category.id;
+    const entry=el('div',undefined,'series-category-entry');
+    const pick=el('button',undefined,'btn');
+    pick.type='button';
+    pick.setAttribute('aria-label','Kategorie auswählen');
+    pick.setAttribute('aria-haspopup','dialog');
+    pick.onclick=()=>chooseCategory(pick,state.categories,category.value,name=>{
+      category.value=name;
+      refreshPlans();
+    });
+    entry.append(category,pick);
+    categoryField.append(label,entry);
     const fixed=select('series-fixed',[['Ja','Sicher'],['Möglich','Möglich'],['Nein','Variabel']]);
     const grid=el('div',undefined,'series-grid'),info=el('div'),rowsBox=el('div',undefined,'series-rows');
-    grid.append(field('Kategorie',category),field('Fixkosten',fixed));
+    grid.append(categoryField,field('Fixkosten',fixed));
     const future=check('series-future','Regel für künftige Bank- und CSV-Importe speichern',true);
     const cycle=select('series-cycle',[['0','Offen'],...Object.entries(cycles)]),target=select('series-target',[]);
     const day=input('series-day','number');day.min=1;day.max=31;
@@ -97,7 +107,7 @@ export function setupSeries({getState,commit,eur}){
       button.onclick=()=>{purpose.value=purpose.value===text?'':text;refresh()};
       choices.append(button);
     }
-    body.append(heading(g),field('Verwendungszweck enthält',purpose),choices,info,grid,options,future,controls,schedule,planInfo,
+    body.append(heading(g),field('Verwendungszweck enthält',purpose),choices,info,grid,future,controls,schedule,planInfo,
       el('h3','Bisherige Abbuchungen'),note('Manuelle Entscheidungen sind zunächst abgewählt. Verknüpfte, einmalige und aufgeteilte Buchungen bleiben geschützt.'),rowsBox,error);
     let matched,selected,suggestion;
     const chosen=()=>matched.filter(r=>selected.has(r.index)&&!r.locked);
