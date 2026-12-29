@@ -6,7 +6,7 @@ export const validSymbol=s=>typeof s==='string'&&/^[A-Z0-9]{1,12}\.(DE|F|BE|MU|D
 export async function quote(fetcher,symbol,now){
   if(!validSymbol(symbol))throw Error('Ungültiges Börsenkürzel.');
   const url='https://query1.finance.yahoo.com/v8/finance/chart/'+symbol+'?interval=1d&range=3mo';
-  const response=await fetcher(url,{headers:{'User-Agent':'Haushaltsdashboard/0.24.0',Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(12000)});
+  const response=await fetcher(url,{headers:{'User-Agent':'Haushaltsdashboard/0.24.1',Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('Kursdienst nicht verfügbar.');
   const result=(await response.json()).chart?.result?.[0],meta=result?.meta;
   if(meta?.currency!=='EUR'||meta.symbol!==symbol||!valid(meta.regularMarketPrice)||!Number.isFinite(meta.regularMarketTime))throw Error('Kein passender EUR-Kurs.');

@@ -82,6 +82,35 @@ try{
   await card.screenshot({path:'test-results/bank-diagnostics.png'});
   await page.setViewportSize({width:320,height:800});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const fresh=await example();
+  try{
+    fresh.mock.balanceType='XPCD';fresh.mock.expired='cb';
+    await fresh.link(tr);await fresh.link(cb);
+    await page.goto(fresh.origin+'/#additional');
+    const cards=$('#linked-list article');
+    const bank=cards.first();
+    await bank.getByText('Weitere Kontostände der Bank',{exact:true}).waitFor();
+    assert.match(await bank.innerText(),/Erwarteter Saldo.*850,25/);
+    assert.match(await bank.innerText(),/XPCD/);
+    assert.match(await cards.last().innerText(),/EXPIRED_SESSION/);
+    assert.doesNotMatch(await cards.last().innerText(),/Freigabe bis/);
+    assert.equal(await cards.last().getByRole('button',{name:'Erneuern'}).count(),1);
+    await page.setViewportSize({width:390,height:900});
+    await bank.screenshot({path:'test-results/illustrative-bank-values.png'});
+    await page.goto(fresh.origin+'/dashboard.html');await $('#wealth-open').click();
+    const entry=$('.wealth-row').filter({hasText:tr});
+    await entry.waitFor();
+    assert.match(await entry.innerText(),/850,25/);
+    assert.match(await entry.innerText(),/Nicht eingerechnet/);
+    assert.doesNotMatch(await $('#wealth-net').innerText(),/850,25/);
+    await entry.screenshot({path:'test-results/illustrative-account.png'});
+    await entry.click();
+    assert.match(await $('#ledger-balance').innerText(),/Erwarteter Saldo.*850,25.*XPCD/);
+    for(const width of [320,390,1440]){
+      await page.setViewportSize({width,height:800});
+      assert.ok(await $('#ledger').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    }
+  }finally{fresh.close();}
   assert.deepEqual(errors,[]);
   console.log('Additional accounts, mobile ledger and ETF quotes passed.');
 }finally{await browser.close();f.close();}

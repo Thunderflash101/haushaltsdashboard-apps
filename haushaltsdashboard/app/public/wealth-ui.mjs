@@ -112,7 +112,14 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
   async function openLedger(a){
     const token=++opening,box=$('ledger-rows'),period=$('ledger-month'),summary=$('ledger-summary');
     $('ledger-title').textContent=a.name+' · '+a.mask;
-    $('ledger-balance').textContent=a.balance?euro(Math.round(a.balance.amount*100))+' · Stand '+date(a.balance.date):'Saldo fehlt';
+    $('ledger-balance').textContent=a.balance?euro(Math.round(a.balance.amount*100))+' · Stand '+date(a.balance.date):'Kein gebuchter Saldo';
+    if(a.indications?.length){
+      for(const b of a.indications){
+        $('ledger-balance').append(el('small',b.label+' · '+euro(Math.round(b.amount*100))+' · '+
+          (b.inferredDate?'Abruf ':'Stand ')+date(b.date)+' ('+b.type+')'));
+      }
+      $('ledger-balance').append(el('small','Diese zusätzlichen Bankwerte sind im Vermögen nicht eingerechnet.'));
+    }
     if(a.balance?.fetchedAt)$('ledger-balance').append(el('small','Saldo abgerufen am '+new Date(a.balance.fetchedAt).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})));
     if(a.failed)$('ledger-balance').append(el('small','Umsatzliste konnte nicht aktualisiert werden.'));
     box.textContent='Umsätze werden geladen …';summary.replaceChildren();
@@ -261,10 +268,19 @@ export function setupWealth({getState,save,view,getPortfolio=()=>({}),owner=fals
       const {amount,desc,button}=row(icon,a.name,Math.round((a.balance?.amount||0)*100),info,()=>openLedger(a));
       button.setAttribute('aria-haspopup','dialog');
       if(!a.balance)amount.textContent='–';
+      const other=a.indications?.[0];
+      if(other){
+        const value=euro(Math.round(other.amount*100));
+        if(!a.balance){
+          amount.textContent=value;
+          amount.append(el('small','Nicht eingerechnet'));
+        }
+        desc.append(el('small',other.label+(a.balance?' · '+value:'')+' · '+(other.inferredDate?'Abruf ':'')+date(other.date)));
+      }
       if(!a.included)desc.append(el('small','Vom Vermögen ausgeschlossen'));
       if(a.expired)desc.append(el('small','Freigabe abgelaufen','wealth-stale'));
       else{
-        if(a.oldBalance)desc.append(el('small','Saldo nicht aktualisiert','wealth-stale'));
+        if(a.oldBalance&&(!other||a.balance))desc.append(el('small','Buchsaldo nicht aktualisiert','wealth-stale'));
         if(a.failed)desc.append(el('small','Umsätze nicht aktualisiert','wealth-stale'));
       }
     }

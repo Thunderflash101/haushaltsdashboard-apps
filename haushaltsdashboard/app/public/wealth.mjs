@@ -65,7 +65,7 @@ export function wealthReport(data,report,{accounts=[],quotes=[]}={}){
   const linked=[];
   for(const a of accounts){
     if(!a.included)continue;
-    if(!a.balance||a.balance.date>today){warnings.push(a.name+' ohne gültigen Saldo ist nicht eingerechnet.');continue;}
+    if(!a.balance||a.balance.date>today){warnings.push(a.name+' ist ohne gebuchten Saldo nicht eingerechnet.');continue;}
     const amount=cents(a.balance.amount);
     groups.cash+=Math.max(0,amount);debtCents+=Math.max(0,-amount);
     linked.push(a.id);

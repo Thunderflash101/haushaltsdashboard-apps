@@ -1,4 +1,4 @@
-import {ownIbans,choices,summary,collect,eligible} from './lib/linked.mjs';
+import {ownIbans,choices,summary,collect,eligible,invalidSession} from './lib/linked.mjs';
 import {checkConsent} from './lib/bank-diagnostics.mjs';
 import {validSymbol,quote} from './lib/quotes.mjs';
 import {notifications} from './lib/notifications.mjs';
@@ -87,7 +87,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
   async function syncExtra(link,manual=false){
     if(syncing||managing)throw fail('Ein Bankabruf läuft bereits.',409);
     if(!vault.migrationConfirmed)throw fail('Bitte die Datenübernahme bestätigen.');
-    if(Date.parse(link.validUntil)<=now())throw fail('Die Bankfreigabe ist abgelaufen. Bitte erneut verbinden.');
+    if(invalidSession(link)||Date.parse(link.validUntil)<=now())throw fail('Die Bankfreigabe ist nicht mehr gültig. Bitte „Erneuern“ wählen.');
     if(now()-(link.lastAttempt||0)<60000)throw fail('Bitte eine Minute bis zum nächsten Abruf warten.',429);
     syncing=true;
     try{
@@ -290,7 +290,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
           const accounts=(vault.session?.accounts||[]).filter(a=>who.owner||
             who.canBank&&accountKey(a)===config.expectedAccount);
           return reply(res,200,{
-            version:'0.24.0',owner:who.owner,canBank:who.canBank,currentUser:who.id,
+            version:'0.24.1',owner:who.owner,canBank:who.canBank,currentUser:who.id,
             allowedUsers:who.owner?vault.allowedUsers:undefined,bankManagers:who.owner?vault.bankManagers:undefined,
             portfolio:who.canBank?portfolio(true):undefined,staged:who.canBank&&ownsStage(who)?choices(vault):undefined,
             pending:who.canBank&&vault.pending?.expires>now(),push:who.owner?push.status():undefined,
@@ -440,7 +440,7 @@ export function createApp({dataDir=process.env.DATA_DIR||'/data',fetcher=fetch,s
       await sync().catch(()=>{});
     for(const x of [...vault.additional]){
       if(stopped||syncing||managing||!vault.settings.autoSync)return;
-      if(vault.additional.includes(x)&&due(x.lastAttempt)&&Date.parse(x.validUntil)>now())await syncExtra(x).catch(()=>{});
+      if(vault.additional.includes(x)&&due(x.lastAttempt)&&!invalidSession(x)&&Date.parse(x.validUntil)>now())await syncExtra(x).catch(()=>{});
     }
   };
   const tick=async()=>{

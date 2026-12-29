@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {example,tr,account,tx} from './portfolio-fixture.mjs';
-import {collect} from '../haushaltsdashboard/app/lib/linked.mjs';
+import {example,tr,cb,account,tx} from './portfolio-fixture.mjs';
+import {summary,collect} from '../haushaltsdashboard/app/lib/linked.mjs';
 import {BankError} from '../haushaltsdashboard/app/lib/banking.mjs';
 
 const now=Date.parse('2026-12-29T18:00:00Z');
@@ -32,7 +32,7 @@ test('both requests fail independently without leaking provider text or advancin
 
 test('successful empty list has a timestamp and available funds stay outside booked balances',async()=>{
   const result=await read([{balance_type:'CLAV',balance_amount:amount('81.0000')}],[]);
-  assert.equal(result.report.available.amount,81);
+  assert.equal(result.report.values[0].amount,81);
   assert.equal(result.balance,null);
   assert.equal(result.result.transactionsUpdated,true);
   assert.equal(result.lastSync,new Date(now).toISOString());
@@ -104,4 +104,53 @@ test('extra consent requests both reads. Only manual access denials check an exi
   f.mock.denied=null;
   assert.equal((await sync()).consent,undefined);
   assert.equal(sessions().length,2);
+});
+
+test('additional EUR balances have separate labels, no raw fields and no promotion to booked cash',async()=>{
+  const entry=(balance_type,value,reference_date,currency='EUR')=>({
+    balance_type,balance_amount:{amount:value,currency},reference_date,name:'PRIVATE',last_committed_transaction:'SECRET'
+  });
+  const result=await read([
+    entry('XPCD','42.55','2026-12-29'),entry('XPCD','99','2026-12-25'),
+    entry('VALU','1.91','2026-12-30'),entry('INFO','0'),entry('OTHR','-2.40'),
+    entry('PRIVATE-CODE','7'),entry('OPBD','5',undefined,'USD'),entry('PRCD','10.003')
+  ],[tx('one',4),tx('two',-3),tx('three',1)]);
+  assert.equal(result.balance,null);assert.equal(result.rows.length,3);
+  assert.deepEqual(result.report.values.map(b=>[b.type,b.amount]),[['XPCD',42.55],['INFO',0],['OTHR',-2.4],['UNBEKANNT',7]]);
+  assert.doesNotMatch(JSON.stringify(result.report),/PRIVATE|SECRET/);
+  const [a]=summary({additional:[{...link,...result}]},now);
+  assert.equal(a.report,undefined);
+  assert.equal(a.indications[0].label,'Erwarteter Saldo');
+  assert.equal(a.indications[1].inferredDate,true);
+  const next=await read([entry('ITBD','20'),entry('XPCD','21')],[],{...link,...result});
+  assert.equal(next.balance.amount,20);
+  assert.equal(next.report.values,undefined);
+  assert.equal(next.oldBalance,false);
+});
+
+test('legacy available balance still displays without exposing diagnostics',()=>{
+  const [a]=summary({additional:[{...link,report:{available:{amount:4,type:'ITAV',date:'2026-12-29',account:'PRIVATE'}}}]},now);
+  assert.equal(a.indications[0].amount,4);
+  assert.doesNotMatch(JSON.stringify(a.indications),/PRIVATE/);
+  assert.equal(a.balance,null);
+});
+
+test('EXPIRED_SESSION overrides the future date, pauses reads, and clears on renewal',async t=>{
+  const f=await example();t.after(f.close);
+  const id=await f.link(cb);
+  f.mock.clock+=61000;f.mock.expired='cb';
+  await f.req('additional',{action:'sync',id});
+  const [a]=(await f.get('status')).portfolio.accounts;
+  assert.equal(a.expired,true);assert.ok(Date.parse(a.validUntil)>f.mock.clock);
+  assert.equal(a.report.transactions.code,'EXPIRED_SESSION');
+  assert.equal(a.count,1);assert.equal(a.balance.amount,120);
+  f.mock.clock+=13*3600000;
+  f.mock.requests.length=0;
+  await f.app.tick();
+  assert.ok(!f.mock.requests.some(r=>r.url.includes('/accounts/cb/')));
+  f.mock.expired=null;
+  await f.link(cb,id);
+  const [b]=(await f.get('status')).portfolio.accounts;
+  assert.equal(b.expired,false);assert.equal(b.count,1);assert.equal(b.failed,false);
+  assert.equal(b.report.balance,undefined);
 });

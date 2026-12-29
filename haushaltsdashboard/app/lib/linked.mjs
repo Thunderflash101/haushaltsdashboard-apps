@@ -1,17 +1,57 @@
 import {createHash} from 'node:crypto';
 import {accountKey,convertTransactions} from './banking.mjs';
 import {diagnostic} from './bank-diagnostics.mjs';
-import {availableSnapshot,bankSnapshot,isoDate} from '../public/forecast.mjs';
+import {balanceSnapshot,bankSnapshot,isoDate} from '../public/forecast.mjs';
 
 export const mask=a=>a.account_id?.iban?'•••• '+accountKey(a).slice(-4):'ohne IBAN';
 export const eligible=a=>a.uid&&(a.currency||'EUR')==='EUR'&&!!accountKey(a);
 export const ownIbans=v=>new Set([v.connection.expectedAccount,...v.additional.filter(x=>x.account.account_id?.iban).map(x=>accountKey(x.account))]);
+// These types describe different things (holds, value dates, opening balances,
+// projections). Never promote one to a booked balance or sum them together.
+const labels=new Map([
+  ['ITAV','Verfügbar'],['CLAV','Verfügbar zum Tagesabschluss'],
+  ['XPCD','Erwarteter Saldo'],['VALU','Wertstellungssaldo'],
+  ['INFO','Informationssaldo'],['OTHR','Sonstiger Saldo'],
+  ['PRCD','Vorheriger Schlussstand'],['OPBD','Gebuchter Anfangsstand'],
+  ['OPAV','Verfügbar zu Tagesbeginn'],['FWAV','Künftig verfügbar']
+]);
+function additionalBalances(rows,at,today){
+  const latest=new Map(),types=new Set();
+  for(const row of rows){
+    const type=row?.balance_type;
+    if(['ITBD','CLBD'].includes(type))continue;
+    const known=labels.has(type);
+    const code=known?type:'UNBEKANNT';
+    types.add(code);
+    if(typeof type!=='string'||!type)continue;
+    const item=balanceSnapshot([row],at,[type]);
+    if(!item||item.date>today||latest.get(code)?.date>=item.date)continue;
+    // Do not store upstream account names, labels or arbitrary type strings.
+    latest.set(code,{type:code,label:labels.get(type)||'Nicht zugeordneter Saldo',
+      amount:item.amount,date:item.date,inferredDate:item.inferredDate});
+  }
+  const priority=[...labels.keys(),'UNBEKANNT'];
+  const values=[...latest.values()].sort((a,b)=>b.date.localeCompare(a.date)||
+    priority.indexOf(a.type)-priority.indexOf(b.type));
+  return {values,types:[...types].filter(type=>!latest.has(type))};
+}
+function displayBalances(report){
+  if(report?.values)return report.values;
+  // 0.24.0 recorded only the available balance.
+  const b=report?.available;
+  return b&&labels.has(b.type)?[{type:b.type,label:labels.get(b.type),amount:b.amount,date:b.date,inferredDate:b.inferredDate}]:[];
+}
+export function invalidSession(link){
+  return [link.report?.balance,link.report?.transactions].some(issue=>
+    ['EXPIRED_SESSION','CLOSED_SESSION','REVOKED_SESSION','SESSION_DOES_NOT_EXIST'].includes(issue?.code));
+}
 export function summary(v,now,withDiagnostics=false){
   return v.additional.map(x=>({
     id:x.id,name:x.name,mask:mask(x.account),balance:x.balance??null,included:x.included,
     lastSync:x.lastSync||null,failed:!!x.error,oldBalance:!!x.oldBalance,count:x.rows.length,
     ...(withDiagnostics&&x.report?{report:x.report}:{}),
-    validUntil:x.validUntil,expired:Date.parse(x.validUntil)<=now
+    indications:displayBalances(x.report),
+    validUntil:x.validUntil,expired:Date.parse(x.validUntil)<=now||invalidSession(x)
   }));
 }
 export function choices(v){
@@ -64,8 +104,7 @@ export async function collect(client,link,v,now){
   const report={at,from,until};
   if(balance.status==='rejected')report.balance=diagnostic(balance.reason);
   else if(!current){
-    const available=availableSnapshot(balances,at);
-    if(available&&available.date<=today)report.available=available;
+    if(Array.isArray(balances))Object.assign(report,additionalBalances(balances,at,today));
     const booked=Array.isArray(balances)&&balances.some(b=>['CLBD','ITBD'].includes(b?.balance_type));
     report.balance={reason:
       !Array.isArray(balances)?'Die Saldoantwort hat ein unerwartetes Format.':
@@ -73,7 +112,8 @@ export async function collect(client,link,v,now){
       snapshot?.date>today?'Der Saldo ist auf einen zukünftigen Tag datiert.':
       snapshot?'Der gelieferte Saldo ist älter als der gespeicherte Stand.':
       booked?'Der gebuchte Saldo hat keinen gültigen Eurobetrag oder kein gültiges Datum.':
-      'Die Bank hat keinen aktuellen gebuchten Saldo geliefert.'};
+      report.values.length?'Die Bank meldet andere Saldoarten. Nur ein gebuchter Saldo zählt zum Vermögen.':
+      'Kein auswertbarer Euro-Saldo. Bitte Währung, Betrag und Stichtag prüfen.'};
   }
   const updated=ledger.status==='fulfilled';
   const stats=updated?ledger.value.stats:{added:0,pending:0,foreign:0};

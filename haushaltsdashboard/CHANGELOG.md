@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.24.1
+
+- Liefert ein Zusatzkonto keinen aktuellen Buchsaldo, zeigen **Vermögen** und **Bankverbindung** weitere gemeldete Eurobeträge mit Saldoart und Datum. Diese Angaben verändern die Vermögenssumme nicht.
+- Meldet Enable Banking eine abgelaufene oder widerrufene Sitzung, zeigt die App **Bankfreigabe erneuern**. Der automatische Abruf für dieses Konto pausiert bis zur Erneuerung.
+
 ## 0.24.0
 
 - Zusatzkonten zeigen Fehler beim Abruf von Salden und Umsätzen getrennt an. Bei einem fehlgeschlagenen ersten Abruf steht künftig „Noch kein erfolgreicher Umsatzabruf“. Das überflüssige „null“ vor den Schaltflächen entfällt.

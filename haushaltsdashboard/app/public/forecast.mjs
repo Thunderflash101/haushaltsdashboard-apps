@@ -34,11 +34,7 @@ export function bankSnapshot(vault){
   const account=vault.selectedAccounts[0],rows=vault.balances?.find(b=>b.uid===account)?.balances||[];
   return balanceSnapshot(rows,vault.lastSync,['ITBD','CLBD'],vault.connection?.expectedAccount);
 }
-// Available funds can include credit or holds. Show them on the bank page only.
-export function availableSnapshot(rows,at){
-  return balanceSnapshot(rows,at,['ITAV','CLAV']);
-}
-function balanceSnapshot(rows,at,types,account=''){
+export function balanceSnapshot(rows,at,types,account=''){
   if(!at||!Array.isArray(rows))return null;
   const matches=rows.filter(b=>types.includes(b?.balance_type)&&b.balance_amount?.currency==='EUR'&&/^-?\d+(\.\d{1,2}0*)?$/.test(String(b.balance_amount.amount)));
   matches.sort((a,b)=>String(b.reference_date||b.last_change_date_time||'').localeCompare(String(a.reference_date||a.last_change_date_time||''))||types.indexOf(a.balance_type)-types.indexOf(b.balance_type));

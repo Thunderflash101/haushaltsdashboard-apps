@@ -211,21 +211,36 @@ function renderReadStatus(card,a){
     card.append(el('p',label+' · '+money(a.balance.amount)+' · '+displayDay(a.balance.date)),
       el('small','Saldo abgerufen am '+dateTime(a.balance.fetchedAt)));
   }else card.append(el('p','Noch kein gebuchter Saldo'));
-  if(report?.available){
-    const {amount,date}=report.available;
-    card.append(el('p','Verfügbar · '+money(amount)+' · '+displayDay(date)),
-      el('small','Nur zur Information. Dieser Betrag fließt nicht ins Vermögen ein.'));
+  if(a.indications?.length){
+    const info=el('div',null,'read-info');
+    info.append(el('strong','Weitere Kontostände der Bank'));
+    for(const b of a.indications){
+      const line=el('p');
+      line.append(el('b',b.label+' · '+money(b.amount)),
+        el('small',b.type+' · '+(b.inferredDate?'Abgerufen am ':'Stand ')+displayDay(b.date)));
+      info.append(line);
+    }
+    info.append(el('small','Nur zur Information. Diese Beträge fließen nicht ins Vermögen ein.'));
+    card.append(info);
   }
   if(a.lastSync)card.append(el('p',a.count===1?'1 gespeicherter Umsatz':a.count+' gespeicherte Umsätze'),
     el('small','Umsätze abgerufen am '+dateTime(a.lastSync)));
   else card.append(el('p','Noch kein erfolgreicher Umsatzabruf'));
+  if(a.expired){
+    const note=el('div',null,'read-warning');
+    note.append(el('strong','Bankfreigabe erneuern'),
+      el('p','Die Sitzung ist nicht mehr gültig. Wähle „Erneuern“ und bestätige das bisherige Konto. Gespeicherte Umsätze bleiben erhalten.'));
+    const issue=[report?.balance,report?.transactions].find(i=>['EXPIRED_SESSION','CLOSED_SESSION','REVOKED_SESSION','SESSION_DOES_NOT_EXIST'].includes(i?.code));
+    if(issue)note.append(el('code',issue.code+(issue.status?' · HTTP '+issue.status:'')));
+    card.append(note);
+    return;
+  }
   card.append(el('small','Freigabe bis '+dateTime(a.validUntil)));
-  if(a.expired){card.append(el('p','Freigabe abgelaufen. Bitte erneuern.'));return;}
   if(!report){
     if(a.oldBalance||a.failed)card.append(el('p','Der letzte Abruf war unvollständig. Beim nächsten Abruf siehst du hier die Details.','read-warning'));
     return;
   }
-  const problem=report.balance||report.transactions;
+  const problem=report.transactions||(report.balance&&!a.indications?.length);
   const box=el(problem?'div':'details',null,problem?'read-warning':'read-info');
   box.append(el(problem?'strong':'summary','Letzter Abruf · '+dateTime(report.at)));
   for(const [label,issue] of [['Saldo',report.balance],['Umsätze',report.transactions]]){
@@ -236,6 +251,7 @@ function renderReadStatus(card,a){
     if(code)line.append(el('code',code));
     box.append(line);
   }
+  if(report.types?.length)box.append(el('code','Nicht auswertbar · '+report.types.join(', ')));
   if(report.consent)box.append(el('p',report.consent));
   box.append(el('small','Umsatzzeitraum '+displayDay(report.from)+' – '+displayDay(report.until)));
   if(report.stats){
@@ -277,7 +293,7 @@ function renderPortfolio(s){
     const update=(action,data={})=>api('additional',{id:a.id,action,...data});
     card.append(el('strong',a.name+' · '+a.mask));
     renderReadStatus(card,a);
-    action(buttons,'Abrufen',async()=>{
+    if(!a.expired)action(buttons,'Abrufen',async()=>{
       const r=await update('sync');
       message(syncSummary(r),!r.balanceUpdated||!r.transactionsUpdated);
     });

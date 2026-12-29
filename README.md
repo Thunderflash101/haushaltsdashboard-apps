@@ -6,7 +6,9 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.24.0** ergänzt die Rolle [Bankverwalter](haushaltsdashboard/DOCS.md#bankverwalter-ab-0240).
+**Version 0.24.1** zeigt [weitere Kontostände](haushaltsdashboard/DOCS.md#weitere-kontostände-ab-0241) mit Saldoart und Datum und erkennt vorzeitig abgelaufene Sitzungen.
+
+Version 0.24.0 ergänzt die Rolle [Bankverwalter](haushaltsdashboard/DOCS.md#bankverwalter-ab-0240).
 Der Besitzer kann weiteren Haushaltsmitgliedern erlauben, Konten zu verbinden, Freigaben zu erneuern und Bankdaten abzurufen.
 
 Version 0.23.1 ergänzt den [gemeinsamen Kontoabruf](haushaltsdashboard/DOCS.md#automatische-kontostände-ab-0231).

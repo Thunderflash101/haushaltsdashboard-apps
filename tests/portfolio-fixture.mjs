@@ -39,6 +39,7 @@ export async function example(){
     if(opts.method==='DELETE'){mock.deleted.push(p);return new Response(null,{status:204});}
     const id=p.split('/')[2];
     if(p.startsWith('/sessions/')&&mock.access)return reply({status:'AUTHORIZED',access:mock.access});
+    if(mock.expired===id&&p.startsWith('/accounts/'))return reply({error:'EXPIRED_SESSION'},{status:401});
     if(p.endsWith('/transactions')){
       if(mock.denied===id)return reply({error:'ACCESS_DENIED'},{status:403});
       if(mock.fail===id)return reply({error:'ASPSP_TIMEOUT'},{status:503});

@@ -48,6 +48,14 @@ Der private Schlüssel, Bank-PINs und TANs gehören niemals in Git oder in einen
 
 ## Zusatzkonten und Depots ab 0.23.0
 
+### Weitere Kontostände ab 0.24.1
+
+Öffne **Bankverbindung → Zusatzkonten** und wähle nach dem Update einmal **Abrufen**. Wenn kein aktueller gebuchter Saldo vorliegt, siehst du unter **Weitere Kontostände der Bank** die jüngsten auswertbaren Eurobeträge je Saldoart. Ein Beispiel ist der erwartete Saldo (XPCD). Der angezeigte Wert kann vom Cash-Bestand in der Banking-App abweichen. Fehlt der Stichtag, kennzeichnet die App das Abrufdatum. Die Diagnose nennt auch Saldoarten, für die kein gültiger Eurobetrag mit passendem Datum vorliegt.
+
+Unter **Vermögen** öffnest du das Konto, um die einzelnen Angaben zu sehen. Für die Summe verwendet die App weiterhin ausschließlich den letzten gültigen Buchsaldo. Sie addiert die weiteren Angaben weder untereinander noch zum gebuchten Saldo. Aus einzelnen Umsätzen lässt sich ohne Anfangsbestand kein verlässliches Guthaben bestimmen.
+
+Bei **EXPIRED_SESSION** ist die Sitzung abgelaufen, auch wenn die ursprünglich zugesagte Freigabe noch länger laufen sollte. Wähle **Erneuern** und bestätige anschließend das bisherige Konto. Die lokal gespeicherten Umsätze bleiben erhalten. Bis dahin pausieren die automatischen Abrufe dieses Kontos.
+
 ### Abruf prüfen ab 0.24.0
 
 Öffne **Bankverbindung → Zusatzkonten** und wähle beim betroffenen Konto einmal **Abrufen**. Unter **Letzter Abruf** sehen Besitzer und Bankverwalter getrennte Hinweise zu Saldo und Umsätzen. Die App zeigt den abgefragten Zeitraum, bekannte Fehlercodes und, soweit vorhanden, den HTTP-Status. Ältere Fehlversuche lassen sich nach dem Update nicht rückwirkend auswerten. Bei einem Abruflimit warte bis zum nächsten regulären Abruf.
