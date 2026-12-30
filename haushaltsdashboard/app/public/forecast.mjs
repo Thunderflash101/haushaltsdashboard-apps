@@ -1,3 +1,4 @@
+import {fitsPlan,linked,excludesPlan} from './assignments.mjs';
 import {cents,bookingParts,monthKey,shiftMonth,berlinToday,analyzeMonth,inflowKind,flowKind} from './finance.mjs';
 import {contractFixedModels,matchesContractBooking} from './contracts.mjs';
 import {learnPatterns} from './learning.mjs';
@@ -58,11 +59,11 @@ function fixedEvents(fixed,bookings,key,options,warnings){
     const cycle={'monatlich':1,'zweimonatlich':2,'vierteljährlich':3,'halbjährlich':6,'jährlich':12}[f.rhythm],anchor=Number(f.anchorMonth);
     if(!cycle||cycle>1&&(!Number.isInteger(anchor)||anchor<1||anchor>12)){warnings.add(`${f.name}: Rhythmus oder Fälligkeitsmonat fehlt; nicht eingerechnet.`);return;}
     if(cycle>1&&(Number(key.slice(5))-anchor+12)%cycle)return;
-    const hint=norm(f.matchKeyword),past=bookings.filter(b=>b.amount<0&&bookingParts(b).some(p=>p.category===f.category)&&(!hint||norm(b.payee+' '+b.purpose).includes(hint)));
+    const hint=norm(f.matchKeyword),past=bookings.filter(b=>linked(b)?fitsPlan(b,f):!excludesPlan(b,f)&&b.amount<0&&bookingParts(b).some(p=>p.category===f.category)&&(!hint||norm(b.payee+' '+b.purpose).includes(hint)));
     const days=past.map(b=>Number(b.date.slice(0,2))).sort((a,b)=>a-b),explicit=Number(f.dueDay),estimatedDay=!(explicit>=1&&explicit<=31),day=estimatedDay?(days.length>=2?days[Math.floor(days.length/2)]:daysInMonth(key)):explicit;
     const amount=-cents(f.contractAmount??(f.learned?f.learned.amount:Number(f.monthly)*cycle));if(!(amount<0))return;
     const dueDate=atDay(key,day);if(f.startDate&&dueDate<f.startDate||f.untilDate&&dueDate>f.untilDate)return;
-    events.push({id:f.id?`${f.id}-${key}`:`fixed-${index}-${key}`,name:f.name,date:atDay(key,day),month:key,amount:amount/100,category:f.category||'Sonstiges',kind:flowKind(f.category,f.flowType),type:'fixed',hint,uniqueCategory:categories.get(f.category)===1,estimated:estimatedDay||f.status==='Möglich',contractId:f.contractId||null,automatic:!!f.learned||!!f._learning,detail:f.learned||f._learning?'Automatisch erkannt · '+(f.learned||f._learning).confidence:estimatedDay?'Fälligkeit geschätzt':f.status==='Möglich'?'Mögliche Fixkosten':'Fixkosten'});
+    events.push({id:f.id?`${f.id}-${key}`:`fixed-${index}-${key}`,name:f.name,date:atDay(key,day),month:key,amount:amount/100,category:f.category||'Sonstiges',kind:flowKind(f.category,f.flowType),type:'fixed',hint,uniqueCategory:categories.get(f.category)===1,estimated:estimatedDay||f.status==='Möglich',contractId:f.contractId||null,fixedIndex:f.fixedIndex,automatic:!!f.learned||!!f._learning,detail:f.learned||f._learning?'Automatisch erkannt · '+(f.learned||f._learning).confidence:estimatedDay?'Fälligkeit geschätzt':f.status==='Möglich'?'Mögliche Fixkosten':'Fixkosten'});
   });return events;
 }
 export function accountBookings(state,account,today){
@@ -107,19 +108,20 @@ export function forecast(state,bank,{today=berlinToday(),account=bank?.account||
       if(Math.sign(s.amount)!==Math.sign(e.amount)||e.amount>0&&s.kind!==e.kind&&!(e.kind==='income'&&s.b.refund))continue;
       const sameMonth=s.date.slice(0,7)===e.month,distance=Math.abs(Date.parse(s.date)-Date.parse(e.date))/DAY;
       if(!sameMonth&&distance>5)continue;
-      const linked=e.contractId&&s.b.contractId===e.contractId;
+      const direct=e.type==='fixed'&&fitsPlan(s.b,e);
+      if(linked(s.b)&&!direct||e.type==='fixed'&&excludesPlan(s.b,e))continue;
       if(e.contractId){const c=(state.contracts||[]).find(c=>c.id===e.contractId);if(!c||!matchesContractBooking(c,s.b,s.category))continue;}
-      if(e.type==='fixed'&&!e.contractId&&s.category!==e.category)continue;
+      if(!direct&&e.type==='fixed'&&!e.contractId&&s.category!==e.category)continue;
       const hinted=e.hint&&norm(s.b.payee+' '+s.b.purpose).includes(e.hint);
       const categoryMatch=e.type==='fixed'&&e.uniqueCategory&&s.category===e.category&&s.fixed!=='Nein';
-      if(!hinted&&!categoryMatch&&!linked)continue;
+      if(!hinted&&!categoryMatch&&!direct)continue;
       const diff=Math.abs(cents(s.amount)-cents(e.amount)),tolerance=Math.max(200,Math.abs(cents(e.amount))*.05);
-      if(diff>tolerance&&!linked&&!(e.automatic&&e.type==='income'&&isLearnedSalary(s.b)))continue;
-      candidates.push({event:e,slot:s,score:(hinted?0:1000)+diff/100+distance});
+      if(diff>tolerance&&!direct&&!(e.automatic&&e.type==='income'&&isLearnedSalary(s.b)))continue;
+      candidates.push({event:e,slot:s,direct,score:direct?-10000+distance:(hinted?0:1000)+diff/100+distance});
     }
   }
   const ambiguous=new Set();
-  for(const e of all){const choices=candidates.filter(c=>c.event.id===e.id).sort((a,b)=>a.score-b.score);if(choices.length>1&&(!e.hint||Math.abs(choices[0].score-choices[1].score)<.0001)){ambiguous.add(e.id);if(e.month>=startMonth)warnings.add(`${e.name}: mehrere Buchungen passen; bleibt bis zur Prüfung eingeplant.`);}}
+  for(const e of all){const choices=candidates.filter(c=>c.event.id===e.id).sort((a,b)=>a.score-b.score);if(choices.length>1&&((!e.hint&&!choices[0].direct)||Math.abs(choices[0].score-choices[1].score)<.0001)){ambiguous.add(e.id);if(e.month>=startMonth)warnings.add(`${e.name}: mehrere Buchungen passen; bleibt bis zur Prüfung eingeplant.`);}}
   candidates.sort((a,b)=>a.score-b.score);const matched=new Map(),used=new Set();
   for(const c of candidates)if(!ambiguous.has(c.event.id)&&!matched.has(c.event.id)&&!used.has(c.slot.key)){matched.set(c.event.id,c.slot);used.add(c.slot.key);}
   const events=[];
@@ -209,16 +211,18 @@ export function monthlyBudget(state,{key=berlinToday().slice(0,7),today=berlinTo
   const income=budgetIncomes(state,key,today,learning),rows=models.filter(f=>Number(f.monthly)>0).map(f=>({name:f.name,category:f.category||'Sonstiges',owner:f.costOwner||'shared',cents:obligationCents(f,key),source:f.contractId?'Vertrag':f.learned?'Automatisch erkannt':'Fixkosten',model:f}));
   const fixedSources=new Set(learning.fixedSources||[]);
   function isObligation(b,index,part){
+    if(b.assignmentPending)return false;
+    if(Number.isInteger(b.fixedIndex))return models.some(f=>fitsPlan(b,f));
     if(b.contractId)return (state.contracts||[]).some(c=>c.id===b.contractId);
     if((state.contracts||[]).some(c=>matchesContractBooking(c,b,part.category)))return true;
     if(fixedSources.has(index+':'+part.category))return true;
-    return models.some(f=>!f.contractId&&f.category===part.category&&(norm(f.matchKeyword)?norm(b.payee+' '+b.purpose).includes(norm(f.matchKeyword)):part.fixed!=='Nein'&&models.filter(x=>!x.contractId&&x.category===part.category).length===1));
+    return models.some(f=>!f.contractId&&!excludesPlan(b,f)&&f.category===part.category&&(norm(f.matchKeyword)?norm(b.payee+' '+b.purpose).includes(norm(f.matchKeyword)):part.fixed!=='Nein'&&models.filter(x=>!x.contractId&&x.category===part.category).length===1));
   }
   let spentFlexible=0,spentOther=0,paidForPartner=0;
   function actual(b,index,part,sign){
     if(isObligation(b,index,part)){
       const contract=(state.contracts||[]).find(c=>matchesContractBooking(c,b,part.category));
-      const model=models.find(f=>!f.contractId&&f.category===part.category&&(norm(f.matchKeyword)?norm(b.payee+' '+b.purpose).includes(norm(f.matchKeyword)):part.fixed!=='Nein'));
+      const model=models.find(f=>linked(b)?fitsPlan(b,f):!f.contractId&&!excludesPlan(b,f)&&f.category===part.category&&(norm(f.matchKeyword)?norm(b.payee+' '+b.purpose).includes(norm(f.matchKeyword)):part.fixed!=='Nein'));
       if((contract?.costOwner||model?.costOwner)==='bettina')paidForPartner+=sign*part.cents;return;
     }
     if(part.fixed==='Ja'||part.fixed==='Möglich'){

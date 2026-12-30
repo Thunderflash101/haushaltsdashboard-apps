@@ -1,3 +1,4 @@
+import {assignIncoming,linked} from '../public/assignments.mjs';
 import {createPrivateKey,createHash,randomBytes,sign,timingSafeEqual} from 'node:crypto';
 import {suggestCategory,suggestFixedStatus,reviewReason,matchingRule} from './categorization.mjs';
 import {applyContributionRules} from '../public/finance.mjs';
@@ -97,10 +98,11 @@ function annotate(b,state) {
   applyContributionRules([b],state.contributionPayees||[]);b.reviewReason=reviewReason(b,state.bookings);return b;
 }
 export function reconcile(state,incoming,defaultAccount) {
+  const start=state.bookings.length;
   const used=new Set(),ids=new Set(state.bookings.flatMap(b=>[b.bankId,...(b.bankIds||[])].filter(Boolean)));
   const transfers=new Set(incoming.filter(b=>b.flowType==='transfer').map(b=>b.bankId));
   const markTransfer=b=>{
-    if(!b.reviewed&&!b.flowManual&&!b.splits?.length&&!b.refund&&!b.transferPeerId&&!b.householdContribution&&
+    if(!linked(b)&&!b.reviewed&&!b.flowManual&&!b.splits?.length&&!b.refund&&!b.transferPeerId&&!b.householdContribution&&
       !(b.financeId&&state.bookings.some(x=>x.refund?.targetId===b.financeId))){
       b.flowType='transfer';b.householdContribution=false;
     }
@@ -119,5 +121,6 @@ export function reconcile(state,incoming,defaultAccount) {
     if(candidates.length) {review.push({id:hash(b.bankId),booking:annotate(b,state),candidates:candidates.slice(0,10).map(({x})=>({date:x.date,payee:x.payee,purpose:x.purpose,amount:x.amount,bankId:x.bankId||null}))});deferred.add(b.bankId);stats.review++;continue;}
     state.bookings.push(annotate(b,state));used.add(state.bookings.length-1);ids.add(b.bankId);stats.added++;
   }
+  assignIncoming(state,state.bookings.slice(start));
   state.bankReview=review;return stats;
 }

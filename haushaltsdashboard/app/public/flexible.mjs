@@ -8,7 +8,7 @@ const iso=b=>b.date.slice(6)+'-'+b.date.slice(3,5)+'-'+b.date.slice(0,2);
 export function flexibleEntries(state,learning,today){
   const bookings=state.bookings||[],sources=new Set(learning.fixedSources||[]),models=learning.fixedModels||state.fixed||[],entries=[];
   function eligible(b,index,part){
-    if(part.kind!=='expense'||part.fixed!=='Nein'||sources.has(index+':'+part.category))return false;
+    if(b.fixedIndex!==undefined||part.kind!=='expense'||part.fixed!=='Nein'||sources.has(index+':'+part.category))return false;
     if((state.contracts||[]).some(c=>matchesContractBooking(c,b,part.category)))return false;
     return !models.some(f=>!f.contractId&&f.status!=='Nein'&&f.category===part.category&&norm(f.matchKeyword)&&norm(b.payee+' '+b.purpose).includes(norm(f.matchKeyword)));
   }

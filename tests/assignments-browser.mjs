@@ -1,0 +1,94 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {createApp} from '../haushaltsdashboard/app/server.mjs';
+
+const dir=mkdtempSync(path.join(tmpdir(),'assignment-test-'));
+const app=createApp({dataDir:dir,allowedIngress:['127.0.0.1']});
+await new Promise(r=>app.ingress.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+app.ingress.address().port,headers={'X-Remote-User-Id':'browser-test'};
+async function request(data){
+  const res=await fetch(origin+'/api/dashboard',data?{method:'POST',headers:{...headers,'Content-Type':'application/json','X-Haushalt-Request':'1'},body:JSON.stringify(data)}:{headers});
+  assert.equal(res.status,200);
+  return res.json();
+}
+let browser;
+try{
+  const db=await request(),payee='Gemeinde Beispiel';
+  db.state.fixed=[{name:'Kindergarten',category:'Betreuung',monthly:290,rhythm:'monatlich',status:'Ja',dueDay:10,matchKeyword:payee}];
+  db.state.contracts=[{id:'tax',name:'Grundsteuer',provider:payee,category:'Abgaben',amount:215,cycleMonths:3,dueDay:10,anchorMonth:2,
+    matchKeyword:payee,status:'active',priceMode:'observed',noticeUnit:'months',renewalMonths:0}];
+  db.state.bookings=['09','10','11'].map((m,i)=>({payee,date:'10.'+m+'.2026',amount:i===2?-315:-290,
+    category:'Abgaben',purpose:'Kindergarten',fixed:'Ja',...(i===2?{contractId:'tax'}:{})}));
+  db.state.bookings.push({payee,date:'14.11.2026',amount:-215,category:'Abgaben',purpose:'Grundsteuer',fixed:'Ja',contractId:'tax'});
+  await request(db);
+  browser=await chromium.launch();
+  const page=await browser.newPage({extraHTTPHeaders:headers,timezoneId:'Europe/Berlin',viewport:{width:360,height:800},colorScheme:'dark'});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(7500);
+  await page.clock.setFixedTime(new Date('2026-11-18T12:00:00Z'));
+  const $=s=>page.locator(s),saved=()=>page.waitForFunction(()=>document.querySelector('#server-state').textContent==='Auf dem NUC gespeichert');
+  await page.goto(origin+'/dashboard.html');
+  await $('[data-view="bookings"]').click();
+  await $('#assignment-open').click();
+  await $('#assignment-target').click();
+  await $('#booking-picker .picker-choices button').filter({hasText:'Kindergarten'}).click();
+  await $('#assignment-suggested').click();
+  assert.equal(await $('#assignment-rows input:checked').count(),2);
+  const manual=$('#assignment-rows label').filter({hasText:'315,00'});
+  assert.match(await manual.innerText(),/Manuell/);
+  await manual.click();
+  await $('#assignment-next').click();
+  assert.equal(await $('#assignment-rows label').count(),3);
+  assert.match(await $('#assignment-rows').innerText(),/Grundsteuer.*→ Kindergarten/s);
+  assert.equal((await request()).state.bookings[2].contractId,'tax');
+  assert.ok(await $('#assignment-dialog .modal-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.ASSIGNMENT_PREVIEW)await page.screenshot({path:process.env.ASSIGNMENT_PREVIEW});
+  await $('#assignment-back').click();
+  assert.equal(await $('#assignment-rows input:checked').count(),3);
+  await $('#assignment-next').click();await $('#assignment-next').click();await saved();
+  const after=(await request()).state.bookings;
+  assert.ok(after.slice(0,3).every(b=>b.fixedIndex===0&&!b.contractId&&b.category==='Betreuung'&&b.fixed==='Ja'));
+  assert.deepEqual(after[3],db.state.bookings[3]);
+  await $('#undo-action').click();await saved();
+  assert.deepEqual((await request()).state.bookings,db.state.bookings);
+  await page.setViewportSize({width:1320,height:880});
+  const row=$('#booking-rows tr').filter({hasText:'315,00'});
+  await row.getByRole('button',{name:'Vertrag verknüpft'}).click();
+  await $('#assignment-use').click();
+  await $('#booking-contract-save').click();await saved();
+  await page.reload();await $('[data-view="bookings"]').click();
+  await row.getByRole('button',{name:'Fixkosten verknüpft'}).click();
+  assert.equal(await $('#booking-contract-select').inputValue(),'fixed:0');
+  await $('#booking-contract-select').selectOption('tax');
+  await $('#booking-contract-save').click();await saved();
+  const b=(await request()).state.bookings[2];
+  assert.equal(b.contractId,'tax');assert.equal(b.fixedIndex,undefined);assert.equal(b.category,'Abgaben');
+  await $('[data-view="contracts"]').click();
+  await $('#contract-list details summary').first().click();
+  await $('#contract-list tr').filter({hasText:'315,00'}).getByRole('button',{name:'Zuordnung ändern'}).click();
+  assert.match(await $('#booking-contract-info').innerText(),/315,00/);
+  await $('#booking-contract-close').click();
+  await $('[data-view="monthly"]').click();
+  await $('#explore-month').selectOption('2026-11');
+  await $('[data-view="fixed"]').click();
+  await $('#fixed-reconcile').getByRole('button',{name:'Zuordnung ändern'}).first().click();
+  await $('#booking-contract-dialog').waitFor();
+  await $('#booking-contract-close').click();
+  await $('[data-view="bookings"]').click();
+  const csv='Buchungstag;Name Zahlungsbeteiligter;Buchungstext;Verwendungszweck;Betrag\n13.11.2026;Gemeinde Beispiel;Lastschrift;Elternbeitrag;-324,00';
+  await $('#csv-file').setInputFiles({name:'example.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+  await $('#csv-commit').click();await saved();
+  const imported=(await request()).state.bookings.at(-1);
+  assert.equal(imported.fixedIndex,0);
+  assert.equal(imported.assignmentAuto,true);
+  assert.deepEqual(errors,[]);
+  console.log('Assignments passed: mobile preview, protected links, bulk correction, undo, single reassignment and reload.');
+}finally{
+  await browser?.close();
+  app.stop();
+  rmSync(dir,{recursive:true,force:true});
+}

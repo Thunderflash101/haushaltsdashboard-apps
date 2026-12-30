@@ -1,3 +1,4 @@
+import {linked,fitsPlan,excludesPlan} from './assignments.mjs';
 import {cents,flowKind,shiftMonth} from './finance.mjs';
 import {contractTerm,matchesContractBooking} from './contracts.mjs';
 import {accountBookings,addDays,isoDate} from './forecast.mjs';
@@ -13,12 +14,12 @@ const recurring=/telefon|internet|abo\b|abos\b|streaming|versicherung|rundfunk|s
 function groupsFor(state,bookings,today){
   const contracts=state.contracts||[],groups=new Map();
   const active=new Set(contracts.filter(c=>c.status==='active'&&!contractTerm(c,today).ended));
-  const linked=new Set(contracts.map(c=>c.linkedFixedIndex));
-  const plans=(state.fixed||[]).map((f,index)=>({...f,index})).filter(f=>!linked.has(f.index));
+  const replaced=new Set(contracts.map(c=>c.linkedFixedIndex));
+  const plans=(state.fixed||[]).map((f,index)=>({...f,index})).filter(f=>!replaced.has(f.index));
   const refunded=new Set(bookings.map(b=>b.refund?.targetId).filter(Boolean));
   for(const b of bookings){
     const iso=isoDate(b);
-    if(!iso||!(b.amount<0)||b.currency&&b.currency!=='EUR'||b.splits?.length||b.forecastOneOff||
+    if(b.assignmentPending||!iso||!(b.amount<0)||b.currency&&b.currency!=='EUR'||b.splits?.length||b.forecastOneOff||
       b.transferPeerId||b.refund||refunded.has(b.financeId)||flowKind(b.category,b.flowType)!=='expense')continue;
     const payee=norm(b.payee),category=norm(b.category);
     const candidates=contracts.filter(c=>matchesContractBooking(c,b,b.category)&&(!c.startDate||iso>=c.startDate)&&
@@ -30,9 +31,9 @@ function groupsFor(state,bookings,today){
       if(!active.has(contract))continue;
       key=['contract',contract.id];name=contract.name;cycle=contract.cycleMonths;planned=cents(contract.amount);
     }else{
-      if(!payee||isProcessor(b)||b.fixedManual&&b.fixed==='Nein')continue;
+      if(!linked(b)&&(!payee||isProcessor(b)||b.fixedManual&&b.fixed==='Nein'))continue;
       const text=norm(b.payee+' '+b.purpose);
-      const possible=plans.filter(f=>norm(f.category)===category&&
+      const possible=plans.filter(f=>linked(b)?f.index===b.fixedIndex:!excludesPlan(b,f)&&norm(f.category)===category&&
         (norm(f.matchKeyword)?text.includes(norm(f.matchKeyword)):norm(f.name)===payee));
       if(possible.length>1)continue;
       plan=possible[0];
@@ -99,7 +100,7 @@ function missingBills(report,bookings,bankFailed){
     const key=e.originalDate.slice(0,7);
     // A changed amount can fail the forecast match. Do not claim it is missing.
     if(bookings.some(b=>b.amount<0&&isoDate(b).startsWith(key)&&
-      (e.contractId&&b.contractId===e.contractId||b.category===e.category&&
+      (linked(b)?fitsPlan(b,e):!excludesPlan(b,e)&&b.category===e.category&&
       (!e.hint||norm(b.payee+' '+b.purpose).includes(norm(e.hint))))))continue;
     result.push(e);
   }

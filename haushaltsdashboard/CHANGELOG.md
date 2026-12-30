@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.25.0
+
+- Unter **Buchungen → Zuordnungen prüfen** lassen sich Abbuchungen eines Empfängers über alle Monate auswählen, vorab vergleichen und gemeinsam einem Vertrag oder Fixkostenposten zuordnen. Manuelle Änderungen und geprüfte Buchungen bleiben bei der Vorschlagsauswahl geschützt.
+- Auch eine einzelne Buchung kann direkt zwischen Vertrag und Fixkostenposten wechseln. Kategorie und Fixkostenstatus werden mit übernommen. Die letzte Änderung kann unter Buchungen rückgängig gemacht werden.
+- Neue Bank- und CSV-Importe berücksichtigen Empfänger, Verwendungszweck, bekannte Mandatsreferenzen, Zahlbetrag und Rhythmus. Uneindeutige Treffer werden zur Prüfung markiert. Bestehende Buchungen werden beim Update nicht umgeschrieben.
+
 ## 0.24.2
 
 - Bei Trade Republic zählt der sonstige Euro-Saldo (OTHR) als Cash des Verrechnungskontos, wenn kein aktueller Buchsaldo vorliegt. Pro Konto zählt genau ein Betrag. Der Schalter für die Aufnahme ins Vermögen bleibt wirksam.

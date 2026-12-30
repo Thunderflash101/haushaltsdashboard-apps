@@ -28,7 +28,7 @@ export function calendarEntries(bookings,events,today){
     if(!date||date>today||!b.amount)return;
     const plans=matches.get(index)||[];
     const extra=plans.reduce((n,e)=>n+(e.amount<0?Math.max(0,cents(e.amount)-cents(e.booking.amount)):0),0);
-    const fixed=plans.some(e=>e.type==='fixed')||b.amount<0&&(!!b.contractId||bookingParts(b).some(p=>p.fixed!=='Nein'));
+    const fixed=plans.some(e=>e.type==='fixed')||b.amount<0&&(!!b.contractId||b.fixedIndex!==undefined||bookingParts(b).some(p=>p.fixed!=='Nein'));
     entries.push({name:b.payee||b.purpose||'Buchung',date,amount:b.amount,category:b.splits?.length?'Aufgeteilt':b.category,
       status:extra?'issue':'paid',fixed,extra:extra/100,plans,booking:b,planned:false});
   });
@@ -40,7 +40,7 @@ export function calendarEntries(bookings,events,today){
 // candidates, without silently settling an obligation in the forecast.
 function flagPossibleIncreases(entries,today){
   const debits=entries.filter(r=>r.booking&&r.amount<0&&!r.plans.length&&!r.booking.splits?.length&&
-    !r.booking.forecastOneOff&&!r.booking.transferPeerId&&!r.booking.contractId&&r.date.slice(0,7)===today.slice(0,7));
+    !r.booking.forecastOneOff&&!r.booking.transferPeerId&&!r.booking.contractId&&r.booking.fixedIndex===undefined&&r.date.slice(0,7)===today.slice(0,7));
   const candidates=new Map();
   for(const plan of entries){
     if(!plan.planned||!plan.fixed||plan.date.slice(0,7)!==today.slice(0,7))continue;

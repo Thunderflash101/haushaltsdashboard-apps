@@ -567,6 +567,32 @@ Dieselbe Repository-App auf 0.6.0 aktualisieren und geöffnete Seiten neu laden.
 Bestehende Daten, Bankverbindung und Rückleitungs-Integration bleiben erhalten.
 Verträge werden in der gemeinsamen JSON-Sicherung mitgesichert.
 
+## Zuordnungen prüfen (ab 0.25.0)
+
+**Einzelne Abbuchung** · Unter **Buchungen** die Zeile aufklappen und **Zweck ansehen** wählen.
+Im Feld **Vertrag oder Fixkostenposten** das Ziel wählen und **Zuordnung speichern**.
+Die Buchung übernimmt die Kategorie des Ziels und den Fixkostenstatus „Sicher“.
+„Keine direkte Zuordnung“ löst die Verknüpfung und lässt Kategorie und Fixkostenstatus bestehen.
+
+**Mehrere Monate korrigieren** · Unter **Buchungen → Zuordnungen prüfen** Empfänger und Ziel wählen.
+Die Liste zeigt die geeigneten Ausgaben für dieses Konto über alle Monate, unabhängig vom Monatsfilter.
+Über **Passende Vorschläge auswählen** lassen sich eindeutige Treffer vormerken. Bereits manuell
+zugeordnete, bearbeitete oder geprüfte Buchungen bei Bedarf einzeln anhaken.
+Unter **Vorschau** das alte und neue Ziel vergleichen, dann **Zuordnen** drücken.
+**Rückgängig** ist bis zur nächsten Änderung oder zum Neuladen verfügbar.
+Aufteilungen, Erstattungen, Umbuchungen und einmalige Zahlungen sind von der Sammelkorrektur ausgenommen.
+
+**Neue Abbuchungen** · Für verschiedene Leistungen desselben Empfängers getrennte Posten mit
+eindeutigen Namen anlegen. Den Empfänger oder einen präzisen Text als Suchbegriff, den Rhythmus
+und bei mehrmonatigen Posten einen Fälligkeitsmonat hinterlegen. Bei Verträgen den Betrag je
+Zahlung angeben, bei Fixkosten den Monatsanteil. Eine eindeutige Mandatsreferenz aus einer
+manuellen Zuordnung oder ein passender Verwendungszweck kann auch bei geänderten Beträgen
+einen Treffer liefern. Für annähernde Beträge gilt eine Toleranz von acht Prozent im passenden
+Monat. Bei konkurrierenden Treffern erscheint „Zuordnung prüfen“. Eine direkte Zuordnung hat
+Vorrang. Der Vertragsmodus „Nur einzeln zugeordnete Buchungen“ bleibt erhalten.
+Für die Unterscheidung von Kindergarten und Grundsteuer helfen diese Begriffe im Postennamen.
+Als Essensgeld erkennbare Zahlungen bleiben bei diesem Abgleich außen vor.
+
 ## PayPal und direkte Vertragszuordnung (ab 0.6.1)
 
 Unter **Buchungen → Zweck ansehen** wird der vollständige übermittelte
@@ -575,7 +601,7 @@ den danach stehenden Händlertext zuerst. Die Rohdaten werden dafür nicht
 verändert. Fehlt der Händlername in den von der Bank gelieferten Daten, lässt
 er sich aus einer PayPal-Zahlungsnummer nicht zuverlässig rekonstruieren.
 
-Über **Vertrag zuordnen** kann eine einzelne Abbuchung direkt einem vorhandenen
+Über **Zweck ansehen** kann eine einzelne Abbuchung direkt einem vorhandenen
 Vertrag zugeordnet oder als Vorlage für einen neuen Vertrag verwendet werden.
 Die Verknüpfung hat für die Buchungszuordnung Vorrang vor Kategorie und Suchtext.
 Andere PayPal-Zahlungen werden dadurch nicht automatisch verknüpft.

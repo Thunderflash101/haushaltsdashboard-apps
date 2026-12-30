@@ -97,7 +97,7 @@ export function suggestUncategorized(bookings,customRules=[]){
   const updates=[],refunds=new Set(bookings.map(b=>b.refund?.targetId).filter(Boolean));
   for(let index=0;index<bookings.length;index++){
     const booking=bookings[index];
-    if(booking.contractId||booking.refund||booking.transferPeerId||booking.splits?.length||refunds.has(booking.financeId)||
+    if(booking.contractId||booking.fixedIndex!==undefined||booking.assignmentPending||booking.refund||booking.transferPeerId||booking.splits?.length||refunds.has(booking.financeId)||
       booking.category&&booking.category!=='Sonstiges'||booking.categoryManual)continue;
     const suggestion=suggestCategory(booking,customRules,bookings);
     if(suggestion&&suggestion.category!=='Sonstiges')updates.push({index,...suggestion});

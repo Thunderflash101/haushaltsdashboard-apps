@@ -1,3 +1,4 @@
+import {linkPatch} from './assignments.mjs';
 import {bookingIcon,planIcon} from './booking-icons.mjs';
 import {validateContracts,contractTerm,contractHistories,contractSuggestions,calendarEntry,validateContractLinks} from './contracts.mjs';
 import {purposePreview,isPayPal} from './booking-text.mjs';
@@ -13,11 +14,17 @@ function contractId(){
   const hex=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
   return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
 }
-export function createContractsUI({getState,getAccount,save,renderAll}){
+export function createContractsUI({assignments,getState,getAccount,save,renderAll}){
   let editing=null,template=null,pendingBooking=null,bookingIndex=null;
   const scoped=()=>{const state=getState(),account=String(getAccount()||'').replace(/\s/g,'').toUpperCase();return {...state,bookings:state.bookings.filter(b=>!account||!b.account||String(b.account).replace(/\s/g,'').toUpperCase()===account)};};
   function commit(contracts,index=null,id=null){
-    const state=getState(),bookings=index===null?state.bookings:state.bookings.map((b,i)=>{if(i!==index)return b;const next={...b};if(id)next.contractId=id;else delete next.contractId;return next;});
+    const state=getState();
+    const bookings=state.bookings.map((b,i)=>{
+      if(i===index)return {...b,...linkPatch(contracts.find(c=>c.id===id))};
+      if(!Number.isInteger(b.fixedIndex))return b;
+      const replacement=contracts.find(c=>c.linkedFixedIndex===b.fixedIndex&&c.status!=='ended');
+      return replacement?{...b,contractId:replacement.id,fixedIndex:undefined}:b;
+    });
     const error=validateContracts(contracts)||validateContractLinks({...state,contracts,bookings});if(error){$('contract-error').textContent=error;$('booking-contract-error').textContent=error;return false;}
     state.contracts=contracts;state.bookings=bookings;save();renderAll();return true;
   }
@@ -39,7 +46,18 @@ export function createContractsUI({getState,getAccount,save,renderAll}){
       if(!h.rows.length)details.append(el('p',{text:'Noch keine passende Abbuchung gefunden. Suchtext, Kategorie und Importhistorie prüfen.'}));
       if(h.ambiguous)details.append(el('p',{class:'notice',text:`${h.ambiguous} Buchungsteile sind zwischen mehreren Verträgen uneindeutig und wurden nicht zugeordnet. Suchtext beispielsweise um die Mandatsreferenz präzisieren.`}));
       for(const change of h.changes)details.append(el('p',{text:`${change.date}: ${eur(change.before)} → ${eur(change.after)} (${change.delta>0?'+':''}${eur(change.delta)} / ${change.percent.toFixed(1)} %)`}));
-      const table=el('table'),body=el('tbody');table.append(body);for(const r of [...h.rows].reverse().slice(0,60))body.append(el('tr',{},[el('td',{text:r.date}),el('td',{text:r.payee}),el('td',{class:'right',text:eur(r.amount)})]));details.append(el('div',{class:'table-wrap'},[table]));if(h.rows.length>60)details.append(el('p',{class:'note',text:'Die letzten 60 Buchungen sind dargestellt.'}));if(c.notes)details.append(el('p',{text:c.notes}));card.append(details);
+      const table=el('table'),body=el('tbody');
+      table.append(body);
+      for(const r of [...h.rows].reverse().slice(0,60)){
+        const button=el('button',{class:'btn small',type:'button',text:'Zuordnung ändern'});
+        button.onclick=()=>{
+          const index=getState().bookings.indexOf(state.bookings[r.index]);
+          if(index>=0)openBooking(index);
+        };
+        body.append(el('tr',{},[el('td',{text:r.date}),el('td',{text:r.payee}),
+          el('td',{class:'right'},[eur(r.amount),el('br'),button])]));
+      }
+      details.append(el('div',{class:'table-wrap'},[table]));if(h.rows.length>60)details.append(el('p',{class:'note',text:'Die letzten 60 Buchungen sind dargestellt.'}));if(c.notes)details.append(el('p',{text:c.notes}));card.append(details);
       const actions=el('div',{class:'actions section'},[edit]);if(term.deadline){const calendar=el('button',{type:'button',class:'btn small',text:'Frist als Kalendertermin'});calendar.addEventListener('click',()=>{const blob=new Blob([calendarEntry(c,term.deadline)],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a',{href:url,download:'Vertragsfrist_'+c.id+'.ics'});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});actions.append(calendar);}card.append(actions);list.append(card);
     }
     if(!shown.length)list.append(el('p',{class:'empty',text:contracts.length?'Keine Verträge in dieser Auswahl.':'Noch keine Verträge angelegt. Übernimm unten einen Vorschlag oder lege einen Vertrag an.'}));
@@ -60,16 +78,14 @@ export function createContractsUI({getState,getAccount,save,renderAll}){
   for(const id of ['contract-search','contract-filter'])$(id).addEventListener(id==='contract-search'?'input':'change',render);
   $('contract-form').addEventListener('submit',event=>{event.preventDefault();const c={id:editing||contractId(),patternId:template.patternId||'',name:$('contract-name').value.trim(),provider:$('contract-provider').value.trim(),category:$('contract-category').value,amount:Number($('contract-amount').value),cycleMonths:Number($('contract-cycle').value),dueDay:Number($('contract-day').value),anchorMonth:Number($('contract-anchor').value),matchKeyword:$('contract-match').value.trim(),matchMode:$('contract-match-mode').value,costOwner:$('contract-owner').value,showInFixed:$('contract-show-fixed').checked,number:$('contract-number').value.trim(),notes:$('contract-notes').value.trim(),priceMode:$('contract-price-mode').value,status:$('contract-status').value,startDate:$('contract-start').value,endDate:$('contract-end').value,deadline:$('contract-deadline').value,cancellationSent:$('contract-sent').value,renewalMonths:Number($('contract-renewal').value),noticeValue:$('contract-notice').value===''?null:Number($('contract-notice').value),noticeUnit:$('contract-notice-unit').value,linkedFixedIndex:$('contract-linked').value===''?null:Number($('contract-linked').value)};const contracts=[...(getState().contracts||[])],index=contracts.findIndex(x=>x.id===editing);if(index<0)contracts.push(c);else contracts[index]=c;if(commit(contracts,pendingBooking,pendingBooking===null?null:c.id))$('contract-dialog').close();});
   function openBooking(index){
-    bookingIndex=index;const state=getState(),b=state.bookings[index],canLink=b.amount<0&&!b.splits?.length&&!b.transferPeerId,select=$('booking-contract-select');
+    bookingIndex=index;const state=getState(),b=state.bookings[index];
     const eligible=b.amount>0&&!b.refund&&!b.transferPeerId&&!b.splits?.length&&b.flowType!=='investment'&&b.flowType!=='refund';
     $('booking-contribution-fields').hidden=!(b.amount>0);$('booking-contribution').checked=!!b.householdContribution;$('booking-contribution').disabled=!eligible;$('booking-contribution-rule').checked=false;$('booking-contribution-rule').disabled=!eligible||!b.payee.trim();$('booking-contribution-save').disabled=!eligible;$('booking-contribution-label').textContent='Kostenbeteiligung von '+(state.people?.second||'Person 2');$('booking-contract-fields').hidden=b.amount>=0;$('booking-contract-save').hidden=b.amount>=0;
     $('booking-contract-info').textContent=`${b.date} · ${b.payee} · ${eur(b.amount)}`;
     $('booking-contract-info').prepend(bookingIcon(b,state));
     $('booking-purpose-full').textContent=b.purpose||b.booking||'Kein Verwendungszweck übermittelt.';
     $('booking-purpose-note').textContent=isPayPal(b)?'Dies sind die von Bank/Import gelieferten Daten. Fehlt der Händlername auch hier, lässt er sich aus der Zahlungsnummer nicht zuverlässig ableiten.':'';
-    select.replaceChildren(el('option',{value:'',text:'Keine direkte Vertragszuordnung'}),...(state.contracts||[]).map(c=>el('option',{value:c.id,text:c.name+' · '+c.provider})));select.value=b.contractId||'';select.disabled=!canLink;
-    $('booking-contract-save').disabled=!canLink;$('booking-contract-new').disabled=!canLink;$('booking-contract-error').textContent='';
-    $('booking-contract-note').textContent=canLink?'Die Zuordnung gilt nur für diese Buchung. Im Vertrag kann automatische Suche nach Händler/Suchtext oder ausschließlich manuelle Zuordnung gewählt werden.':b.amount>=0?'Direkte Vertragszuordnung ist für Abbuchungen vorgesehen.':'Bei aufgeteilten oder bereits als Umbuchung verknüpften Zahlungen ist keine direkte Gesamtzuordnung möglich.';
+    if(b.amount<0)assignments.openSingle(index);
     $('booking-contract-dialog').showModal();
   }
   $('booking-contribution-save').addEventListener('click',()=>{
@@ -79,7 +95,6 @@ export function createContractsUI({getState,getAccount,save,renderAll}){
     if(error){$('booking-contract-error').textContent=error;return;}state.bookings=bookings;state.contributionPayees=contributionPayees;save();$('booking-contract-dialog').close();renderAll();
   });
   for(const id of ['booking-contract-close','booking-contract-cancel'])$(id).addEventListener('click',()=>$('booking-contract-dialog').close());
-  $('booking-contract-save').addEventListener('click',()=>{if(bookingIndex===null)return;if(commit(getState().contracts||[],bookingIndex,$('booking-contract-select').value||null))$('booking-contract-dialog').close();});
   $('booking-contract-new').addEventListener('click',()=>{const b=getState().bookings[bookingIndex],preview=purposePreview(b),payPal=isPayPal(b),merchant=payPal&&preview!==String(b.purpose||b.booking||'')?preview:'';$('booking-contract-dialog').close();open(null,{name:merchant.slice(0,80)||(payPal?'PayPal-Vertrag':b.payee),provider:merchant.slice(0,100)||b.payee,category:b.category||'Sonstiges',amount:Math.abs(b.amount),cycleMonths:1,dueDay:Number(b.date.slice(0,2)),anchorMonth:Number(b.date.slice(3,5)),matchKeyword:payPal?merchant.slice(0,100):b.payee,matchMode:payPal&&!merchant?'manual':'text'},bookingIndex);});
   return {render,open,openBooking};
 }

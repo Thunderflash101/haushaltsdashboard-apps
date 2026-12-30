@@ -70,7 +70,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.24.2 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.25.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -304,6 +304,7 @@
       <div class="booking-toolbar">
         <button class="btn small" id="logo-open" aria-haspopup="dialog">Logos prüfen</button>
         <button class="btn small" id="booking-compact" aria-pressed="false">Kompakt</button>
+        <button class="btn small" id="assignment-open" aria-haspopup="dialog">Zuordnungen prüfen</button>
         <button class="btn small" id="bulk-mode" aria-pressed="false">Mehrere auswählen</button>
         <span id="booking-sum"></span>
       </div>
@@ -430,7 +431,30 @@
 
 <dialog id="contract-dialog" class="modal wide-modal" aria-labelledby="contract-dialog-title"><form id="contract-form"><div class="modal-head"><h2 id="contract-dialog-title">Vertrag</h2><button id="contract-close" class="iconbutton" type="button" aria-label="Schließen">×</button></div><div class="modal-body"><div class="forecast-form"><div class="field"><label for="contract-name">Vertragsbezeichnung</label><input id="contract-name" required maxlength="80"></div><div class="field"><label for="contract-provider">Anbieter</label><input id="contract-provider" required maxlength="100"></div><div class="field"><label for="contract-category">Kategorie</label><select id="contract-category" data-picker="category" required></select></div><div class="field"><label for="contract-number">Kunden-/Vertragsnummer (optional)</label><input id="contract-number" maxlength="100"></div><div class="field"><label for="contract-amount">Betrag je Zahlung (€)</label><input id="contract-amount" type="number" min="0.01" step="0.01" required></div><div class="field"><label for="contract-cycle">Zahlungsrhythmus</label><select id="contract-cycle"><option value="1">Monatlich</option><option value="2">Alle 2 Monate</option><option value="3">Vierteljährlich</option><option value="6">Halbjährlich</option><option value="12">Jährlich</option></select></div><div class="field"><label for="contract-day">Fälligkeit am Kalendertag</label><input id="contract-day" type="number" min="1" max="31" required></div><div class="field"><label for="contract-anchor">Fälligkeitsmonat (für mehrmonatige Zahlungen)</label><select id="contract-anchor"></select></div><div class="field"><label for="contract-match-mode">Buchungen zuordnen</label><select id="contract-match-mode"><option value="text">Automatisch über Suchtext + Einzelzuordnung</option><option value="manual">Nur einzeln zugeordnete Buchungen</option></select><p class="hint">Bei PayPal keinen allgemeinen PayPal-Suchtext verwenden. Ohne Händlertext die Einzelzuordnung wählen.</p></div><div class="field"><label for="contract-match">Zahlungsbeteiligter/Text enthält</label><input id="contract-match" maxlength="100" required><p class="hint">Genauen Suchtext verwenden, insbesondere bei mehreren Verträgen desselben Anbieters. Auch eine Mandatsreferenz ist möglich.</p></div><div class="field"><label for="contract-linked">Vorhandenen Fixkostenposten ersetzen</label><select id="contract-linked"></select><p class="hint">Der ursprüngliche Posten bleibt gespeichert; für die Prognose zählt der Vertrag an seiner Stelle.</p></div><div class="field"><label for="contract-owner">Wer trägt diese Kosten?</label><select id="contract-owner"><option value="shared">Gemeinsam · nach Nettoeinkommen</option><option value="joern">Nur Person 1</option><option value="bettina">Nur Person 2</option></select></div><div class="field"><label><input id="contract-show-fixed" type="checkbox" checked> Auch in der Fixkostenliste anzeigen</label><p class="hint">Der Vertrag zählt immer zum Monatsbudget seiner Kostenträger. Diese Auswahl steuert nur die Anzeige unter Fixkosten.</p></div><div class="field"><label for="contract-price-mode">Betrag in der Prognose</label><select id="contract-price-mode"><option value="observed">Letzte passende Abbuchung verwenden</option><option value="manual">Gespeicherten Planbetrag verwenden</option></select></div><div class="field"><label for="contract-status">Status</label><select id="contract-status"><option value="active">Laufend</option><option value="cancelled">Gekündigt bis Enddatum</option><option value="ended">Beendet / archiviert</option></select></div><div class="field"><label for="contract-start">Vertragsbeginn (optional)</label><input id="contract-start" type="date"></div><div class="field"><label for="contract-end">Vertrags-/Laufzeitende (optional)</label><input id="contract-end" type="date"></div><div class="field"><label for="contract-renewal">Verlängerung laut Vertrag (Monate)</label><input id="contract-renewal" type="number" min="0" max="120" step="1" value="0"><p class="hint">0 = keine Verlängerung annehmen. Bei laufenden Verträgen wird das Laufzeitende entsprechend weitergerechnet.</p></div><div class="field"><label for="contract-sent">Kündigung versendet am (optional)</label><input id="contract-sent" type="date"></div><div class="field"><label for="contract-notice">Kündigungsfrist vor Laufzeitende (optional)</label><input id="contract-notice" type="number" min="0" max="3650" step="1" placeholder="Laut Vertrag"></div><div class="field"><label for="contract-notice-unit">Einheit der Frist</label><select id="contract-notice-unit"><option value="months">Kalendermonate</option><option value="days">Kalendertage</option></select></div><div class="field full-width"><label for="contract-deadline">Genaues Kündigungsdatum (optional, hat Vorrang)</label><input id="contract-deadline" type="date"><p class="hint">Bei unklaren Vertragsbedingungen das bestätigte Datum eintragen. Keine gesetzlichen Standardfristen werden vorausgesetzt.</p></div><div class="field full-width"><label for="contract-notes">Notizen</label><textarea id="contract-notes" rows="3" maxlength="2000"></textarea></div></div><p id="contract-error" class="negative" role="alert"></p></div><div class="modal-foot"><button id="contract-cancel" type="button" class="btn">Abbrechen</button><button id="contract-save" class="btn primary" type="submit">Vertrag speichern</button></div></form></dialog>
 
-<dialog id="booking-contract-dialog" class="modal wide-modal" aria-labelledby="booking-contract-title"><div class="modal-head"><h2 id="booking-contract-title">Buchungsdetails</h2><button id="booking-contract-close" type="button" class="iconbutton" aria-label="Schließen">×</button></div><div class="modal-body"><p id="booking-contract-info" class="sub"></p><h3>Vollständiger Verwendungszweck</h3><div id="booking-purpose-full" class="booking-purpose-full"></div><p id="booking-purpose-note" class="note"></p><section id="booking-contribution-fields" class="contribution-options" hidden><h3>Kontoeingang für dein Budget</h3><label><input id="booking-contribution" type="checkbox"><span id="booking-contribution-label">Kostenbeteiligung der zweiten Person</span></label><label><input id="booking-contribution-rule" type="checkbox"><span>Unzugeordnete Eingänge dieses Absenders erkennen, auch vorhandene</span></label><p class="note">Nur den tatsächlichen Eingang als Kostenbeteiligung zählen. Der gespeicherte Nettobetrag der zweiten Person dient ausschließlich der Kostenaufteilung. Eine gemerkte Regel vergleicht den vollständigen Absendernamen; einzelne Buchungen können ausgenommen werden.</p><button id="booking-contribution-save" type="button" class="btn primary">Eingang zuordnen</button></section><div id="booking-contract-fields"><div class="field"><label for="booking-contract-select">Diese einzelne Abbuchung einem Vertrag zuordnen</label><select id="booking-contract-select"></select></div><p id="booking-contract-note" class="note"></p><p id="booking-contract-error" class="negative" role="alert"></p><button id="booking-contract-new" type="button" class="btn">Neuen Vertrag aus dieser Buchung anlegen</button></div></div><div class="modal-foot"><button id="booking-contract-cancel" type="button" class="btn">Schließen</button><button id="booking-contract-save" type="button" class="btn primary">Vertragszuordnung speichern</button></div></dialog>
+<dialog id="booking-contract-dialog" class="modal wide-modal" aria-labelledby="booking-contract-title"><div class="modal-head"><h2 id="booking-contract-title">Buchungsdetails</h2><button id="booking-contract-close" type="button" class="iconbutton" aria-label="Schließen">×</button></div><div class="modal-body"><p id="booking-contract-info" class="sub"></p><h3>Vollständiger Verwendungszweck</h3><div id="booking-purpose-full" class="booking-purpose-full"></div><p id="booking-purpose-note" class="note"></p><section id="booking-contribution-fields" class="contribution-options" hidden><h3>Kontoeingang für dein Budget</h3><label><input id="booking-contribution" type="checkbox"><span id="booking-contribution-label">Kostenbeteiligung der zweiten Person</span></label><label><input id="booking-contribution-rule" type="checkbox"><span>Unzugeordnete Eingänge dieses Absenders erkennen, auch vorhandene</span></label><p class="note">Nur den tatsächlichen Eingang als Kostenbeteiligung zählen. Der gespeicherte Nettobetrag der zweiten Person dient ausschließlich der Kostenaufteilung. Eine gemerkte Regel vergleicht den vollständigen Absendernamen; einzelne Buchungen können ausgenommen werden.</p><button id="booking-contribution-save" type="button" class="btn primary">Eingang zuordnen</button></section><div id="booking-contract-fields"><div class="field"><label for="booking-contract-select">Vertrag oder Fixkostenposten</label><select id="booking-contract-select"></select></div><p id="booking-contract-note" class="note"></p><button type="button" class="btn small" id="assignment-use" hidden></button>
+<button type="button" class="btn small" id="assignment-related" hidden>Weitere Buchungen dieses Empfängers prüfen</button>
+<p id="booking-contract-error" class="negative" role="alert"></p><button id="booking-contract-new" type="button" class="btn">Neuen Vertrag aus dieser Buchung anlegen</button></div></div><div class="modal-foot"><button id="booking-contract-cancel" type="button" class="btn">Schließen</button><button id="booking-contract-save" type="button" class="btn primary">Zuordnung speichern</button></div></dialog>
+
+<dialog id="assignment-dialog" class="modal wide-modal" aria-labelledby="assignment-title">
+  <div class="modal-head">
+    <h2 id="assignment-title">Zuordnungen prüfen</h2>
+    <button class="iconbutton" id="assignment-close" aria-label="Schließen">×</button>
+  </div>
+  <div class="modal-body">
+    <div id="assignment-fields">
+      <div class="field"><label for="assignment-recipient">Empfänger · alle Monate</label><select id="assignment-recipient"></select></div>
+      <div class="field"><label for="assignment-target">Vertrag oder Fixkostenposten</label><select id="assignment-target"></select></div>
+    </div>
+    <p id="assignment-summary" class="note"></p>
+    <button class="btn small" id="assignment-suggested" hidden></button>
+    <div id="assignment-rows"></div>
+    <p id="assignment-error" class="negative" role="alert"></p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" id="assignment-back">Abbrechen</button>
+    <button class="btn primary" id="assignment-next" disabled>Vorschau</button>
+  </div>
+</dialog>
 
 <dialog id="prices-dialog" class="modal wide-modal" aria-labelledby="prices-title">
   <div class="modal-head"><h2 id="prices-title">Preischeck &amp; Sparpotenzial</h2><button type="button" id="prices-close" class="iconbutton" aria-label="Schließen">×</button></div>
@@ -481,6 +505,8 @@
 <script id="source-data" type="application/json">{"joern": null, "account": "", "fixed": [], "bookings": []}</script>
 <script type="module">
 import {setupPickers} from './booking-picker.mjs';
+import {linked,fitsPlan,assignIncoming,excludesPlan} from './assignments.mjs';
+import {setupAssignments} from './assignments-ui.mjs';
 import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
 import {createContractsUI} from "./contracts-ui.mjs";
@@ -679,7 +705,7 @@ function expectedFixed(f,key){
   if(f.status==='Nein')return null;
   const lastDay=new Date(Date.UTC(Number(key.slice(0,4)),Number(key.slice(5)),0)).getUTCDate(),dueDate=key+'-'+String(Math.min(lastDay,Number(f.dueDay)||lastDay)).padStart(2,'0');if(f.startDate&&dueDate<f.startDate||f.untilDate&&dueDate>f.untilDate)return null;
   const month=Number(key.slice(5,7)),anchor=Number(f.anchorMonth);
-  const cycle={'monatlich':1,'vierteljährlich':3,'halbjährlich':6,'jährlich':12}[f.rhythm];
+  const cycle={'monatlich':1,'zweimonatlich':2,'vierteljährlich':3,'halbjährlich':6,'jährlich':12}[f.rhythm];
   if(!cycle)return null;
   if(cycle>1&&(!Number.isInteger(anchor)||anchor<1||anchor>12))return null;
   if(cycle>1&&(month-anchor+12)%cycle!==0)return null;
@@ -687,10 +713,10 @@ function expectedFixed(f,key){
 }
 
 function inferFixedTiming(f,bookings){
-  const cycle={'monatlich':1,'vierteljährlich':3,'halbjährlich':6,'jährlich':12}[f.rhythm];
+  const cycle={'monatlich':1,'zweimonatlich':2,'vierteljährlich':3,'halbjährlich':6,'jährlich':12}[f.rhythm];
   if(!cycle)return{dueDay:null,anchorMonth:null};
   const target=Math.round(Number(f.monthly||0)*cycle*100),hint=String(f.matchKeyword||'').trim().toLocaleLowerCase('de');
-  const hits=bookings.filter(b=>b.amount<0&&b.category===f.category&&Math.abs(Math.round(Math.abs(b.amount)*100)-target)<=Math.max(200,target*.05)
+  const hits=bookings.filter(b=>linked(b)?fitsPlan(b,f):!excludesPlan(b,f)&&b.amount<0&&b.category===f.category&&Math.abs(Math.round(Math.abs(b.amount)*100)-target)<=Math.max(200,target*.05)
     &&(!hint||`${b.payee} ${b.purpose}`.toLocaleLowerCase('de').includes(hint)));
   const days=hits.map(b=>Number(b.date?.slice(0,2))).filter(n=>n>=1&&n<=31).sort((a,b)=>a-b);
   const months=[...new Set(hits.map(b=>Number(b.date?.slice(3,5))))].filter(n=>n>=1&&n<=12);
@@ -710,14 +736,15 @@ function planFixedMonth(fixed,bookings,key){
     const expected=expectedFixed({...f,anchorMonth:f.anchorMonth||timing[index].anchorMonth},key);if(expected===null)return;
     const hint=String(f.matchKeyword||'').trim().toLocaleLowerCase('de');
     debits.forEach(b=>{
-      if(b.contractId){if(b.contractId!==f.contractId)return;}else if(b.category!==f.category)return;
-      if(!b.contractId&&hint&&!`${b.payee} ${b.purpose}`.toLocaleLowerCase('de').includes(hint))return;
+      if(excludesPlan(b,f)||!linked(b)&&f.matchMode==='manual')return;
+      if(linked(b)){if(!fitsPlan(b,f))return;}else if(b.category!==f.category)return;
+      if(!linked(b)&&hint&&!`${b.payee} ${b.purpose}`.toLocaleLowerCase('de').includes(hint))return;
       // The closest amount wins when several fixed items share a category.
       const diff=Math.abs(Math.abs(b.amount)-expected);
-      candidates.push({index,bookingIndex:b.index,partKey:b.partKey,diff});
+      candidates.push({index,bookingIndex:b.index,partKey:b.partKey,diff,direct:linked(b)});
     });
   });
-  candidates.sort((a,b)=>a.diff-b.diff);
+  candidates.sort((a,b)=>Number(b.direct)-Number(a.direct)||a.diff-b.diff);
   const assigned=new Map(),used=new Set();
   for(const match of candidates)if(!assigned.has(match.index)&&!used.has(match.partKey)){
     assigned.set(match.index,match);used.add(match.partKey);
@@ -787,7 +814,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     const missing=selectNewBookings(state.bookings,source.bookings).fresh;
     if(missing.length){state.bookings.push(...clone(missing));updated=true}
     for(const b of state.bookings){
-      if(hasRelations(b)||b.contractId||b.splits?.length>1)continue;
+      if(hasRelations(b)||linked(b)||b.assignmentPending||b.splits?.length>1)continue;
       const dateCode=String(b.date).slice(6,10)+String(b.date).slice(3,5)+String(b.date).slice(0,2);
       if(dateCode<='20260828')continue;
       if(((!b.category||b.category==='Sonstiges')&&!b.splits?.length&&!b.refund)&&!b.categoryManual){const suggestion=suggestCategory(b,legacyRules,source.bookings);if(suggestion){b.category=suggestion.category;b.categoryAuto=true;updated=true}}
@@ -943,7 +970,14 @@ function compareToTypical(bookings,key,spendingOnly=false){
   function renderPlanning(t){const complete=t.months.filter(([key])=>!isPartialMonth(key)),months=complete.length?complete:t.months,avgExpense=months.reduce((sum,[,m])=>sum+m.expense,0)/(months.length||1),avgBalance=months.reduce((sum,[,m])=>sum+m.income-m.expense,0)/(months.length||1);const rows=[['Sichere Fixkosten',t.yes,t.yes*12],['Mögliche Fixkosten',t.maybe,t.maybe*12],['Ø Kontoabgänge (volle Monate)',avgExpense,avgExpense*12],['Ø Kontosaldo (volle Monate)',avgBalance,avgBalance*12]];$('planning-rows').replaceChildren(...rows.map(([name,m,y])=>node('tr',{},[node('td',{text:name}),node('td',{class:'right',text:eur(m)}),node('td',{class:'right',text:eur(y)})])))}
   function renderMonthly(t){const box=$('monthly-rows');box.replaceChildren();for(const [key,m] of t.months){const rest=m.expense-m.yes-m.maybe;box.append(node('tr',{},[node('td',{text:`${monthNames[Number(key.slice(5,7))-1]} ${key.slice(0,4)}`}),node('td',{class:'right',text:eur(m.income)}),node('td',{class:'right',text:eur(m.expense)}),node('td',{class:'right',text:eur(m.yes)}),node('td',{class:'right',text:eur(m.maybe)}),node('td',{class:'right',text:eur(rest)}),node('td',{class:`right ${m.income-m.expense<0?'negative':'positive'}`,text:eur(m.income-m.expense)})]))}box.append(node('tr',{style:'font-weight:750;background:var(--surface-soft)'},[node('td',{text:'Gesamt'}),...['income','expense','yes','maybe'].map(k=>node('td',{class:'right',text:eur(t.months.reduce((a,[,m])=>a+m[k],0))})),node('td',{class:'right',text:eur(t.months.reduce((a,[,m])=>a+m.expense-m.yes-m.maybe,0))}),node('td',{class:`right ${t.balance<0?'negative':'positive'}`,text:eur(t.balance)})]));renderCategory('category-full',t.categories,99);$('period-note').replaceChildren(node('p',{text:`${t.months.length} Monate · ${state.bookings.length} Buchungen · ${t.categories.length} Ausgabenkategorien.`}),node('p',{text:`Gesamtsaldo ${eur(t.balance)}. Die Monatswerte zählen die tatsächlich gebuchten Fixkosten; die Planung nutzt die normalisierten Beträge.`}))}
   function renderFixed(t){setText('fixed-yes',eur(t.yes));setText('fixed-yes-year',`${eur(t.yes*12)} / Jahr`);setText('fixed-maybe',eur(t.maybe));setText('fixed-maybe-year',`${eur(t.maybe*12)} / Jahr`);setText('fixed-selected',eur(t.selected));const box=$('fixed-rows');box.replaceChildren();effectiveFixed().forEach((f,index)=>{if(f.showInFixed===false)return;if(index<state.fixed.length&&(state.contracts||[]).some(c=>c.linkedFixedIndex===index))return;if(fixedFilter==='yes'&&f.status!=='Ja'||fixedFilter==='maybe'&&f.status!=='Möglich')return;const status=f.status==='Ja'?'Sicher':f.status==='Möglich'?'Möglich':'Aus';const badge=node('span',{class:`pill ${f.status==='Ja'?'yes':f.status==='Möglich'?'maybe':''}`,text:status});const edit=node('button',{class:'btn small',type:'button',text:'Bearbeiten','aria-label':`${f.name} bearbeiten`});edit.addEventListener('click',()=>editFixedModel(f,index));box.append(node('tr',{},[node('td',{},[node('div',{class:'plan-identity'},[planIcon(f,state),node('span',{text:f.name})])]),node('td',{text:f.category}),node('td',{text:f.rhythm}),node('td',{class:'right',text:eur(f.monthly)}),node('td',{class:'right',text:eur(f.monthly*12)}),node('td',{},[badge]),node('td',{class:'muted',text:(f.costOwner==='joern'?'Nur '+personName('first'):f.costOwner==='bettina'?'Nur '+personName('second'):'Gemeinsam')+(f.note?' · '+f.note:'')}),node('td',{},[edit])]))})}
-  function renderFixedReconcile(){const box=$('fixed-reconcile');box.replaceChildren();if(!selectedMonth)return;const plan=planFixedMonth(effectiveFixed().map(f=>f.showInFixed===false?{...f,status:'Nein'}:f),state.bookings,selectedMonth);box.append(node('p',{class:'sub',text:`${monthLabel(selectedMonth)} · letzter erfasster Buchungstag: ${plan.lastBookedDay||'–'}. Fälligkeit wird aus den Buchungen geschätzt oder am Posten festgelegt.`}));for(const row of plan.rows){const descriptions={paid:'Bezahlt',changed:'Betrag abweichend',open:'Noch nicht gebucht',missing:'Fällig, keine Buchung',unplanned:'Termin nicht festgelegt',notdue:'Diesen Monat nicht fällig'};const details=row.expected===null?row.state==='notdue'?`${row.f.rhythm} · in einem anderen Monat fällig`:`${row.f.rhythm} · Termin bitte ergänzen`:`Geplant ${eur(row.expected)}${row.dueDay?` um Tag ${row.dueDay}`:''} · ${row.actual===null?'keine passende Buchung':`gebucht ${eur(row.actual)} (${row.difference>0?'+':''}${eur(row.difference)})`}`;const edit=node('button',{class:'btn small',type:'button',text:'Bearbeiten'});edit.addEventListener('click',()=>editFixedModel(row.f,row.index));box.append(node('div',{class:'list-row'},[node('div',{class:'plan-identity'},[planIcon(row.f,state),node('div',{},[node('strong',{text:row.f.name}),node('small',{text:details})])]),node('div',{class:'status-line'},[node('span',{class:`pill ${row.state==='paid'?'yes':row.state==='missing'||row.state==='changed'?'maybe':''}`,text:descriptions[row.state]}),edit])]))}if(plan.unassigned.length)box.append(node('p',{class:'note',text:`${plan.unassigned.length} weitere als Fixkosten markierte Buchungen ohne eindeutige Zuordnung zu einem fälligen Planposten. Bitte im Buchungsbereich prüfen.`}))}
+  function renderFixedReconcile(){const box=$('fixed-reconcile');box.replaceChildren();if(!selectedMonth)return;const plan=planFixedMonth(effectiveFixed().map(f=>f.showInFixed===false?{...f,status:'Nein'}:f),state.bookings,selectedMonth);box.append(node('p',{class:'sub',text:`${monthLabel(selectedMonth)} · letzter erfasster Buchungstag: ${plan.lastBookedDay||'–'}. Fälligkeit wird aus den Buchungen geschätzt oder am Posten festgelegt.`}));for(const row of plan.rows){const descriptions={paid:'Bezahlt',changed:'Betrag abweichend',open:'Noch nicht gebucht',missing:'Fällig, keine Buchung',unplanned:'Termin nicht festgelegt',notdue:'Diesen Monat nicht fällig'};const details=row.expected===null?row.state==='notdue'?`${row.f.rhythm} · in einem anderen Monat fällig`:`${row.f.rhythm} · Termin bitte ergänzen`:`Geplant ${eur(row.expected)}${row.dueDay?` um Tag ${row.dueDay}`:''} · ${row.actual===null?'keine passende Buchung':`gebucht ${eur(row.actual)} (${row.difference>0?'+':''}${eur(row.difference)})`}`;const edit=node('button',{class:'btn small',type:'button',text:'Bearbeiten'});edit.addEventListener('click',()=>editFixedModel(row.f,row.index));
+    const actions=[edit];
+    if(row.bookingIndex!==null){
+      const change=node('button',{class:'btn small',type:'button',text:'Zuordnung ändern'});
+      change.onclick=()=>contractsUI.openBooking(row.bookingIndex);
+      actions.push(change);
+    }
+    box.append(node('div',{class:'list-row'},[node('div',{class:'plan-identity'},[planIcon(row.f,state),node('div',{},[node('strong',{text:row.f.name}),node('small',{text:details})])]),node('div',{class:'status-line'},[node('span',{class:`pill ${row.state==='paid'?'yes':row.state==='missing'||row.state==='changed'?'maybe':''}`,text:descriptions[row.state]}),...actions])]))}if(plan.unassigned.length)box.append(node('p',{class:'note',text:`${plan.unassigned.length} weitere als Fixkosten markierte Buchungen ohne eindeutige Zuordnung zu einem fälligen Planposten. Bitte im Buchungsbereich prüfen.`}))}
   function renderBookingFilters(){
     const month=$('booking-month'),cat=$('booking-category'),mv=month.value,cv=cat.value;
     month.replaceChildren(node('option',{value:'all',text:'Alle Monate'}));
@@ -1107,7 +1141,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
       if(disabled)categorySelect.title=locked?'Zuerst die Zuordnung lösen':'Kategorien der Teilbeträge über „Aufteilen“ bearbeiten';
       const categoryCell=node('td',{class:'booking-category-cell'},[categorySelect]);
       if(!match)categoryCell.append(node('span',{class:'booking-outside',text:'Außerhalb des aktuellen Filters'}));
-      const editable=!disabled&&!b.contractId;
+      const editable=!disabled&&!linked(b);
       if(editable&&isOther(b)&&!b.categoryManual&&!bulkMode){
         const suggestion=suggestCategory(b,state.rules,state.bookings);
         if(suggestion&&suggestion.category!=='Sonstiges'){
@@ -1133,10 +1167,10 @@ function compareToTypical(bookings,key,spendingOnly=false){
         field.id='booking-'+name+'-'+i;
       }
       const actions=node('div',{class:'row-tools'});
-      if(b.amount<0){const contract=node('button',{type:'button',class:'btn small',text:b.contractId?'Vertrag verknüpft':'Vertrag zuordnen'});contract.addEventListener('click',()=>contractsUI.openBooking(i));actions.append(contract);}
+      if(b.amount<0){const contract=node('button',{type:'button',class:'btn small',text:b.contractId?'Vertrag verknüpft':linked(b)?'Fixkosten verknüpft':state.fixed.length?'Vertrag / Fixkosten':'Vertrag zuordnen'});contract.addEventListener('click',()=>contractsUI.openBooking(i));actions.append(contract);}
       const once=node('button',{type:'button',class:'btn small',text:b.forecastOneOff?'Einmalig ✓':'Als einmalig markieren',title:'Aus der automatischen Prognoseerkennung ausschließen; die Buchung bleibt in den Auswertungen erhalten.'});once.onclick=()=>changeBookings([{index:i,patch:{forecastOneOff:!b.forecastOneOff}}],'Prognose geändert');actions.append(once);
       if(b.amount!==0){const relation=node('button',{type:'button',class:'btn small',text:locked?'Zuordnung':'Zuordnen'});relation.addEventListener('click',()=>openRelation(i));actions.append(relation)}
-      if(b.amount<0){const split=node('button',{type:'button',class:'btn small',text:b.splits?.length>1?`${b.splits.length} Teile`:'Aufteilen'});split.disabled=locked||!!b.contractId;if(locked||b.contractId)split.title='Vorher bestehende Zuordnungen lösen';split.addEventListener('click',()=>openSplit(i));actions.append(split)}
+      if(b.amount<0){const split=node('button',{type:'button',class:'btn small',text:b.splits?.length>1?`${b.splits.length} Teile`:'Aufteilen'});split.disabled=locked||linked(b);if(locked||linked(b))split.title='Vorher bestehende Zuordnungen lösen';split.addEventListener('click',()=>openSplit(i));actions.append(split)}
       const rule=node('button',{type:'button',class:'btn small',text:'Regel'});rule.addEventListener('click',()=>prefillRule(i));actions.append(rule);
       const dateCell=node('td',{class:'booking-date',text:fmtDate(b.date)});
       if(bulkMode&&editable){
@@ -1183,7 +1217,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
         }
         lastDate=b.date;
         const caption=node('small');
-        for(const [show,label] of [[isReview(b),'Prüfen'],[b.refund,'Erstattet'],[b.contractId,'Vertrag'],[b.transferPeerId,'Umbuchung']]){
+        for(const [show,label] of [[isReview(b),'Prüfen'],[b.refund,'Erstattet'],[b.contractId,'Vertrag'],[Number.isInteger(b.fixedIndex),'Fixkosten'],[b.transferPeerId,'Umbuchung']]){
           if(show)caption.append(node('span',{class:'compact-tag',text:label}));
         }
         caption.append(b.splits?.length>1?'Aufgeteilt':b.category||'Sonstiges');
@@ -1254,7 +1288,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
       else if(item.flowType==='refund')delete item.flowType;
     }
   }
-  function commitRelation(bookings){const error=Finance.validateFinanceState({...state,bookings});if(error){setText('relation-error',error);return false}state.bookings=bookings;save();renderAll();return true}
+  function commitRelation(bookings){const error=Finance.validateFinanceState({...state,bookings})||validateContractLinks({...state,bookings});if(error){setText('relation-error',error);return false}state.bookings=bookings;save();renderAll();return true}
   function unlinkRelation(index){const bookings=clone(state.bookings);clearOwnRelation(bookings,bookings[index]);if(commitRelation(bookings)){openRelation(relationIndex);showToast('Zuordnung aufgehoben; Kontobuchungen bleiben erhalten.')}}
   function openRelation(index){
     relationIndex=index;const b=state.bookings[index];setText('relation-info',`${b.date} · ${b.payee} · ${eur(b.amount)}`);setText('relation-error','');$('relation-search').value='';
@@ -1305,7 +1339,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
     const line=node('div',{class:'split-line'},[category,amount,kind,fixed,remove]);remove.addEventListener('click',()=>{line.remove();checkSplit()});for(const field of [category,amount,kind,fixed])field.addEventListener('input',checkSplit);return line;
   }
   function checkSplit(){const b=state.bookings[splitIndex];if(!b)return false;const sum=[...$('split-editor').children].reduce((n,row)=>n+Math.round(Number(row.children[1].value)*100),0),expected=-Math.round(Number(b.amount)*100),valid=$('split-editor').children.length>=2&&sum===expected&&[...$('split-editor').children].every(row=>Number(row.children[1].value)>0&&Math.abs(Number(row.children[1].value)*100-Math.round(Number(row.children[1].value)*100))<1e-7);setText('split-check',`${eur(sum/100)} von ${eur(expected/100)} zugeordnet${valid?' · passt':' · bitte Teilbeträge mit Centgenauigkeit prüfen'}`);$('split-save').disabled=!valid;return valid}
-  function openSplit(index){if(state.bookings[index].contractId){showToast('Zuerst die Vertragszuordnung lösen.');return}if(hasRelations(state.bookings[index])){showToast('Zuerst die Erstattungs- oder Umbuchungszuordnung lösen.');return}splitIndex=index;const b=state.bookings[index],box=$('split-editor');box.replaceChildren();const parts=b.splits?.length>1?b.splits:[{category:b.category||'Sonstiges',amount:Math.abs(b.amount),kind:flowKind(b.category,b.flowType),fixed:b.fixed||'Nein'}];for(const part of parts)box.append(splitLine(part));setText('split-info',`${b.date} · ${b.payee} · ${eur(Math.abs(b.amount))}. Die Kontobuchung bleibt einmalig erhalten.`);checkSplit();$('split-dialog').showModal()}
+  function openSplit(index){if(linked(state.bookings[index])){showToast('Zuerst die Zuordnung zum Vertrag oder Fixkostenposten lösen.');return}if(hasRelations(state.bookings[index])){showToast('Zuerst die Erstattungs- oder Umbuchungszuordnung lösen.');return}splitIndex=index;const b=state.bookings[index],box=$('split-editor');box.replaceChildren();const parts=b.splits?.length>1?b.splits:[{category:b.category||'Sonstiges',amount:Math.abs(b.amount),kind:flowKind(b.category,b.flowType),fixed:b.fixed||'Nein'}];for(const part of parts)box.append(splitLine(part));setText('split-info',`${b.date} · ${b.payee} · ${eur(Math.abs(b.amount))}. Die Kontobuchung bleibt einmalig erhalten.`);checkSplit();$('split-dialog').showModal()}
   function prefillRule(index){const b=state.bookings[index];renderCategoryManager();$('rule-keyword').value=b.payee||b.purpose.slice(0,40);$('rule-field').value=b.payee?'payee':'purpose';$('rule-direction').value=b.amount>=0?'income':'expense';$('rule-category').value=b.category;$('rule-fixed').value=b.amount<0?b.fixed:'';$('rule-kind').value=b.amount<0?flowKind(b.category,b.flowType):'';$('rule-amount').value='';$('categories-dialog').showModal()}
   function periodText(){const dates=state.bookings.map(b=>b.date).filter(Boolean).sort((a,b)=>{const iso=s=>s.slice(6,10)+s.slice(3,5)+s.slice(0,2);return iso(a).localeCompare(iso(b))});return dates.length?`Buchungen vom ${dates[0]} bis ${dates.at(-1)}`:'Noch keine Buchungen'}
   function personName(which){return String(state.people?.[which]||(which==='first'?'Person 1':'Person 2'));}
@@ -1339,7 +1373,7 @@ function compareToTypical(bookings,key,spendingOnly=false){
   $('import-csv').addEventListener('click',()=>$('csv-file').click());
   $('csv-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw Error('Die CSV-Datei ist größer als 20 MB.');const bytes=await file.arrayBuffer();let contents;try{contents=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{contents=new TextDecoder('windows-1252').decode(bytes)}const parsed=parseBankCsv(contents,source.account);for(const b of parsed.bookings){const suggestion=suggestCategory(b,state.rules,state.bookings);if(suggestion){b.category=suggestion.category;b.categoryAuto=true}const status=suggestFixedStatus(b,state.bookings,state.rules);if(status){b.fixed=status;b.fixedAuto=true}const rule=matchingRule(b,state.rules);if(['expense','transfer','investment'].includes(rule?.kind))b.flowType=rule.kind;b.reviewReason=reviewReason(b,state.bookings)}csvPreview(file.name,parsed,null)}catch(err){csvPreview(file.name,null,String(err.message||err))}finally{e.target.value=''}});
   $('csv-close').addEventListener('click',()=>$('csv-dialog').close());$('csv-cancel').addEventListener('click',()=>$('csv-dialog').close());
-  $('csv-commit').addEventListener('click',()=>{if(!pendingCsv)return;const {fresh,held=[]}=selectNewBookings(state.bookings,pendingCsv.bookings);if(!fresh.length&&!held.length)return;state.bookings.push(...fresh);state.bankReview||=[];state.bankReview.push(...held);pendingCsv=null;normalizeCategories();save();page=1;renderAll();$('csv-dialog').close();view('bookings');$('review-only').checked=fresh.some(b=>b.reviewReason);renderBookings();showToast(`${fresh.length} neue Buchungen übernommen`)});
+  $('csv-commit').addEventListener('click',()=>{if(!pendingCsv)return;const {fresh,held=[]}=selectNewBookings(state.bookings,pendingCsv.bookings);if(!fresh.length&&!held.length)return;assignIncoming(state,fresh);state.bookings.push(...fresh);state.bankReview||=[];state.bankReview.push(...held);pendingCsv=null;normalizeCategories();save();page=1;renderAll();$('csv-dialog').close();view('bookings');$('review-only').checked=fresh.some(b=>b.reviewReason);renderBookings();showToast(`${fresh.length} neue Buchungen übernommen`)});
   $('manage-categories').addEventListener('click',()=>{renderCategoryManager();$('categories-dialog').showModal()});
   $('categories-close').addEventListener('click',()=>$('categories-dialog').close());$('categories-done').addEventListener('click',()=>$('categories-dialog').close());
   $('add-category-form').addEventListener('submit',e=>{e.preventDefault();const name=$('new-category').value.trim().replace(/\s+/g,' ');if(!name)return;if(state.categories.some(c=>c.toLocaleLowerCase('de')===name.toLocaleLowerCase('de'))){showToast('Diese Kategorie ist bereits vorhanden');return}state.categories.push(name);state.categories.sort((a,b)=>a.localeCompare(b,'de'));$('new-category').value='';save();renderCategoryManager();renderAll(false);showToast(`Kategorie „${name}“ hinzugefügt`)});
@@ -1398,7 +1432,11 @@ function compareToTypical(bookings,key,spendingOnly=false){
       $('cost-basis').value=state.basis;save();page=1;renderAll();showToast('Sicherung geladen');
     }catch(err){showToast('Sicherung konnte nicht geladen werden: '+err.message)}finally{e.target.value=''}
   });
-  contractsUI=createContractsUI({getState:()=>state,getAccount:()=>source.account,save,renderAll});
+  const assignments=setupAssignments({getState:()=>state,changeBookings:(updates,label)=>{
+    if(activeView!=='bookings')view('bookings');
+    changeBookings(updates,label);
+  }});
+  contractsUI=createContractsUI({assignments,getState:()=>state,getAccount:()=>source.account,save,renderAll});
   function resetBookingFilters(scope){
     renderBookingFilters();
     toggleFilters.setAttribute('aria-expanded','false');

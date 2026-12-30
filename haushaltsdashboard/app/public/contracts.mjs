@@ -1,3 +1,4 @@
+import {linked,excludesPlan} from './assignments.mjs';
 import {genericPayPalKeyword} from './booking-text.mjs';
 import {bookingParts,cents,shiftMonth,monthKey} from './finance.mjs';
 const norm=s=>String(s||'').normalize('NFC').toLocaleLowerCase('de').replace(/\s+/g,' ').trim();
@@ -56,8 +57,8 @@ export function contractHistories(contracts,bookings,today){
   return histories;
 }
 export function contractFixedModels(contracts,models,bookings,today,activeAt=today){
-  const history=contractHistories(contracts,bookings,today),out=models.map((f,index)=>contracts.some(c=>c.linkedFixedIndex===index||c.patternId&&c.patternId===f.id||f.id?.startsWith('auto-fixed-')&&c.category===f.category&&(norm(c.matchKeyword).includes(norm(f.matchKeyword))||norm(f.matchKeyword).includes(norm(c.matchKeyword))))?{...f,status:'Nein'}:f);
-  for(const c of contracts){const term=contractTerm(c,activeAt);if(term.ended)continue;const h=history.get(c.id);out.push({id:'contract-'+c.id,name:c.name,category:c.category,monthly:h.projectedAmount/c.cycleMonths,contractAmount:h.projectedAmount,rhythm:cycles[c.cycleMonths],dueDay:c.dueDay,anchorMonth:c.anchorMonth,status:'Ja',matchKeyword:c.matchKeyword,startDate:c.startDate||null,untilDate:c.status==='cancelled'||!c.renewalMonths?c.endDate||null:null,contractId:c.id,costOwner:c.costOwner||'shared',showInFixed:c.showInFixed!==false});}
+  const history=contractHistories(contracts,bookings,today),out=models.map((f,index)=>contracts.some(c=>c.linkedFixedIndex===index||c.patternId&&c.patternId===f.id||f.id?.startsWith('auto-fixed-')&&c.category===f.category&&(norm(c.matchKeyword).includes(norm(f.matchKeyword))||norm(f.matchKeyword).includes(norm(c.matchKeyword))))?{...f,status:'Nein'}:{...f,fixedIndex:index});
+  for(const c of contracts){const term=contractTerm(c,activeAt);if(term.ended)continue;const h=history.get(c.id);out.push({id:'contract-'+c.id,name:c.name,category:c.category,monthly:h.projectedAmount/c.cycleMonths,contractAmount:h.projectedAmount,rhythm:cycles[c.cycleMonths],dueDay:c.dueDay,anchorMonth:c.anchorMonth,status:'Ja',matchKeyword:c.matchKeyword,matchMode:c.matchMode,startDate:c.startDate||null,untilDate:c.status==='cancelled'||!c.renewalMonths?c.endDate||null:null,contractId:c.id,costOwner:c.costOwner||'shared',showInFixed:c.showInFixed!==false});}
   return out;
 }
 export function contractSuggestions(state,learning){
@@ -77,12 +78,19 @@ export function calendarEntry(c,deadline){
 }
 
 export function matchesContractBooking(c,b,category){
+  if(b.fixedIndex!==undefined||excludesPlan(b,c))return false;
   if(b.contractId)return b.contractId===c.id;
   if(c.matchMode==='manual'||c.category!==category||!norm(c.matchKeyword)||genericPayPalKeyword(c,b))return false;
   return norm(b.payee+' '+b.purpose).includes(norm(c.matchKeyword));
 }
 export function validateContractLinks(state){
   const ids=new Set((state.contracts||[]).map(c=>c.id));
+  for(const b of state.bookings||[]){
+    if(b.fixedIndex!==undefined&&(!Number.isInteger(b.fixedIndex)||b.fixedIndex<0||!state.fixed?.[b.fixedIndex]||
+      b.contractId!==undefined||!(b.amount<0)||b.splits?.length||b.transferPeerId||b.refund))return 'Ungültige Fixkostenzuordnung.';
+    if(b.assignmentPending!==undefined&&(typeof b.assignmentPending!=='boolean'||b.assignmentPending&&linked(b))||
+      b.assignmentAuto!==undefined&&(typeof b.assignmentAuto!=='boolean'||b.assignmentAuto&&!linked(b)))return 'Ungültige Buchungszuordnung.';
+  }
   for(const b of state.bookings||[])if(b.contractId!==undefined&&(typeof b.contractId!=='string'||!ids.has(b.contractId)||!(b.amount<0)||b.splits?.length>1||b.transferPeerId))return 'Ungültige Vertragsverknüpfung. Nur einzelne Abbuchungen können direkt verknüpft werden.';
   return null;
 }

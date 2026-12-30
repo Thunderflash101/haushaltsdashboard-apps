@@ -246,3 +246,17 @@
 .series-category-entry input{border-radius:10px 0 0 10px}
 .series-category-entry button{border-left:none;border-radius:0 10px 10px 0;padding:0;min-width:42px}
 .series-category-entry button::after{content:"";display:inline-block;width:8px;height:8px;transform:translateY(-2px) rotate(45deg);border:solid var(--muted);border-width:0 1.5px 1.5px 0}
+
+#assignment-dialog[open]{display:flex;flex-direction:column;max-height:92dvh}
+#assignment-dialog :is(.modal-head,.modal-foot){flex-shrink:0}
+#assignment-dialog .modal-body{min-height:0;overscroll-behavior:contain}
+#assignment-fields .field+.field{margin-top:12px}
+#assignment-dialog select,#booking-contract-select{min-width:0;width:100%;text-overflow:ellipsis}
+#assignment-summary,#assignment-use,#assignment-related{overflow-wrap:anywhere;white-space:normal;margin-block:6px}
+#assignment-rows{display:grid;gap:8px;margin-top:12px}
+#assignment-rows label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft);cursor:pointer}
+#assignment-rows label:has(:checked){background:var(--success-bg);border-color:var(--mint)}
+#assignment-rows input{flex:0 0 20px;width:20px;height:20px;margin:1px 0}
+#assignment-rows span{display:grid;gap:4px;min-width:0;font-size:14px;overflow-wrap:anywhere}
+#assignment-rows small{color:var(--muted);font-size:13px}
+#assignment-rows b{color:var(--success-ink)}

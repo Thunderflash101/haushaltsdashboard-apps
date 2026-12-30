@@ -15,7 +15,7 @@ export function groupSeries(bookings){
   bookings.forEach((b,index)=>{
     const payee=norm(b.payee);
     if(!payee||!(b.amount<0)||b.currency&&b.currency!=='EUR'||cents(-b.amount)<=0)return;
-    const locked=!!(b.forecastOneOff||b.splits?.length||b.contractId||b.refund||b.transferPeerId||refundTargets.has(b.financeId)||
+    const locked=!!(b.forecastOneOff||b.splits?.length||b.contractId||b.fixedIndex!==undefined||b.refund||b.transferPeerId||refundTargets.has(b.financeId)||
       flowKind(b.category,b.flowType)!=='expense');
     const key=JSON.stringify([payee,cents(-b.amount)]);
     if(!groups.has(key))groups.set(key,{payee:b.payee.trim(),amount:cents(-b.amount)/100,rows:[]});

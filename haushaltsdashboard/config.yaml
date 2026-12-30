@@ -1,5 +1,5 @@
 name: Haushaltsdashboard
-version: "0.24.2"
+version: "0.25.0"
 slug: haushaltsdashboard
 description: Privates Haushaltsdashboard mit Enable-Banking-Import
 arch:

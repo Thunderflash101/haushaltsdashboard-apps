@@ -1,3 +1,4 @@
+import {excludesPlan} from './assignments.mjs';
 import {matchesContractBooking} from './contracts.mjs';
 import {bookingParts,monthKey,shiftMonth,cents,inflowKind} from './finance.mjs';
 const norm=s=>String(s||'').normalize('NFC').toLocaleLowerCase('de').replace(/\s+/g,' ').trim();
@@ -25,16 +26,16 @@ function infer(rows,forcedCycle=0,variableAmount=false){
 }
 export function learnPatterns(state,today){
   const start=shiftMonth(today.slice(0,7),-24),rows=[];
-  (state.bookings||[]).forEach((b,index)=>{if(!b?.date||iso(b)>today||monthKey(b.date)<start||b.forecastOneOff)return;for(const p of bookingParts(b)){if((state.contracts||[]).some(c=>matchesContractBooking(c,b,p.category)))continue;rows.push({b,index,category:p.category,kind:p.kind,fixed:p.fixed,amount:-p.cents});}});
+  (state.bookings||[]).forEach((b,index)=>{if(!b?.date||iso(b)>today||monthKey(b.date)<start||b.forecastOneOff||b.assignmentPending)return;for(const p of bookingParts(b)){if((state.contracts||[]).some(c=>matchesContractBooking(c,b,p.category)))continue;rows.push({b,index,category:p.category,kind:p.kind,fixed:p.fixed,amount:-p.cents});}});
   const groups=new Map();
-  for(const r of rows){const payee=norm(r.b.payee);if(payee.length<3||/^(paypal|sumup|adyen|nexi)$/.test(payee))continue;const mandate=norm(r.b.purpose).match(/\bmref:\s*(\S+)/)?.[1]||'',key=JSON.stringify([payee,r.category,r.kind,mandate]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}
+  for(const r of rows){const payee=norm(r.b.payee);if(payee.length<3||/^(paypal|sumup|adyen|nexi)$/.test(payee))continue;const mandate=norm(r.b.purpose).match(/\bmref:\s*(\S+)/)?.[1]||'',key=JSON.stringify([payee,r.category,r.kind,mandate,r.b.fixedIndex]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}
   // Split different contracts from one payee by amount; reject repeated same-month series.
   const series=[];
   for(const [key,group] of groups){const clusters=[];for(const row of [...group].sort((a,b)=>Math.abs(a.amount)-Math.abs(b.amount))){let cluster=clusters.find(c=>Math.abs(Math.abs(row.amount)-Math.abs(median(c.map(r=>r.amount))))<=Math.max(200,Math.abs(median(c.map(r=>r.amount)))*.15));if(!cluster){cluster=[];clusters.push(cluster);}cluster.push(row);}for(const cluster of clusters)series.push({key:key+':'+Math.round(Math.abs(median(cluster.map(r=>r.amount)))/100),rows:cluster});}
   const fixed=[],used=new Set(),fixedModels=(state.fixed||[]).map((f,index)=>{
     if(f.status==='Nein')return f;
     const hint=norm(f.matchKeyword),cycle=cycles[f.rhythm]||0;
-    const candidates=series.map(s=>({...s,model:infer(s.rows,cycle)})).filter(s=>s.model&&s.rows[0].category===f.category&&(!hint||norm(s.rows[0].b.payee+' '+s.rows[0].b.purpose).includes(hint)))
+    const candidates=series.map(s=>({...s,model:infer(s.rows,cycle)})).filter(s=>s.model&&(Number.isInteger(s.rows[0].b.fixedIndex)?s.rows[0].b.fixedIndex===index:!excludesPlan(s.rows[0].b,f)&&s.rows[0].category===f.category&&(!hint||norm(s.rows[0].b.payee+' '+s.rows[0].b.purpose).includes(hint))))
       .map(s=>({...s,difference:Math.abs(s.model.amount/s.model.cycle-Number(f.monthly||0))})).sort((a,b)=>a.difference-b.difference);
     if(!candidates.length)return f;
     const best=candidates[0];if(candidates.length>1&&Math.abs(candidates[1].difference-best.difference)<1)return f;
@@ -45,7 +46,7 @@ export function learnPatterns(state,today){
     return {...learned,_learning:fixed.find(m=>m.id==='existing-'+index)||null};
   });
   const automaticFixed=[];
-  for(const s of series){if(used.has(s.key))continue;const first=s.rows[0],model=infer(s.rows);if(!model||!isContract(first.category)&&!s.rows.every(r=>r.fixed==='Ja'))continue;
+  for(const s of series){if(used.has(s.key))continue;const first=s.rows[0],model=infer(s.rows);if(Number.isInteger(first.b.fixedIndex)||!model||!isContract(first.category)&&!s.rows.every(r=>r.fixed==='Ja'))continue;
     if(today>addMonthsDay(model.lastDate,model.cycle*2))continue;
     // An existing item takes precedence even if its schedule cannot yet be inferred safely.
     if((state.fixed||[]).some(f=>f.category===first.category&&(!f.matchKeyword||norm(first.b.payee+' '+first.b.purpose).includes(norm(f.matchKeyword)))))continue;
