@@ -43,11 +43,11 @@ export function contractHistories(contracts,bookings,today){
   const histories=new Map(contracts.map(c=>[c.id,{rows:[],ambiguous:0}]));
   bookings.forEach((b,index)=>{
     if(!(b.amount<0)||b.forecastOneOff||!b.date||iso(b)>today)return;
-    for(const part of bookingParts(b)){
+    for(const [partIndex,part] of bookingParts(b).entries()){
       const candidates=contracts.filter(c=>matchesContractBooking(c,b,part.category)&&(!c.startDate||iso(b)>=c.startDate)&&(!c.endDate||c.status==='active'&&c.renewalMonths>0||iso(b)<=c.endDate)).map(c=>({c,diff:Math.abs(part.cents-cents(c.amount))})).sort((a,b)=>a.diff-b.diff);
       if(!candidates.length)continue;
       if(candidates.length>1&&candidates[0].diff===candidates[1].diff){for(const item of candidates)histories.get(item.c.id).ambiguous++;continue;}
-      const c=candidates[0].c;histories.get(c.id).rows.push({date:b.date,iso:iso(b),payee:b.payee,amount:part.cents/100,index,category:part.category});
+      const c=candidates[0].c;histories.get(c.id).rows.push({date:b.date,iso:iso(b),payee:b.payee,amount:part.cents/100,index,partIndex,category:part.category});
     }
   });
   for(const c of contracts){const h=histories.get(c.id);h.rows.sort((a,b)=>a.iso.localeCompare(b.iso)||a.index-b.index);h.latest=h.rows.at(-1)||null;h.changes=[];

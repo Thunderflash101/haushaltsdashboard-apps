@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.26.0
+
+- **Fixkosten → Alle Buchungen** zeigt Zahlungen über alle Monate. Über **Buchungen** am einzelnen Posten öffnet sich dessen Verlauf mit Monat, Suche, Anzahl und Summe der Abbuchungen.
+- Bei ähnlichen Fixkosten und Verträgen erscheint ein Hinweis auf eine mögliche Doppelplanung. Der Vergleich zeigt, welche Zahlungen in beiden Listen auftauchen. Derselbe Buchungsteil zählt in der gemeinsamen Summe einmal.
+- Die Ansicht ändert keine Buchungen oder Pläne. Über die Buchungsdetails lässt sich eine Zuordnung prüfen und ändern.
+
 ## 0.25.0
 
 - Unter **Buchungen → Zuordnungen prüfen** lassen sich Abbuchungen eines Empfängers über alle Monate auswählen, vorab vergleichen und gemeinsam einem Vertrag oder Fixkostenposten zuordnen. Manuelle Änderungen und geprüfte Buchungen bleiben bei der Vorschlagsauswahl geschützt.

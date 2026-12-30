@@ -567,6 +567,33 @@ Dieselbe Repository-App auf 0.6.0 aktualisieren und geöffnete Seiten neu laden.
 Bestehende Daten, Bankverbindung und Rückleitungs-Integration bleiben erhalten.
 Verträge werden in der gemeinsamen JSON-Sicherung mitgesichert.
 
+## Buchungen unter Fixkosten (ab 0.26.0)
+
+Am Smartphone unter **Mehr → Fixkosten & Rücklagen**, am Desktop unter **Fixkosten** öffnen.
+**Alle Buchungen** zeigt die Abbuchungen aller Monate. **Buchungen** neben einem Posten
+öffnet dessen Verlauf. Über die Suche und den Monatsfilter lassen sich Treffer eingrenzen.
+Anzahl und Summe beziehen sich auf alle Treffer, auch wenn erst die ersten 40 angezeigt werden.
+Bei aufgeteilten Buchungen zählen nur die passenden Teilbeträge. Erstattungen werden nicht
+von den angezeigten Abbuchungen abgezogen.
+
+Die Liste unterscheidet direkte Verknüpfungen, automatische Zuordnungen, Vertragsabgleich
+und Monatsabgleich. Unter **Ohne Zuordnung** stehen auch als Fixkosten markierte oder zur
+Prüfung vorgemerkte Abbuchungen ohne Treffer. Verträge, deren Anzeige unter Fixkosten
+abgeschaltet ist, bleiben in der Vertragsverwaltung einsehbar.
+
+**Mögliche Doppelplanung** weist auf ähnlich angelegte Posten und Verträge hin.
+Über **Buchungen vergleichen** lässt sich überprüfen, ob beide dieselbe Zahlung anzeigen
+oder verschiedene Abbuchungen enthalten. Auch ohne Hinweis kannst du einen Posten öffnen
+und **Mit Vertrag vergleichen** wählen. In der gemeinsamen Summe zählt derselbe
+Buchungsteil nur einmal. Getrennte Kontobuchungen bleiben auch bei gleichem Datum und
+Betrag getrennt. Über **Buchungsdetails** kannst du den Verwendungszweck prüfen und
+die Zuordnung ändern.
+
+Der Vergleich allein ändert keine Daten. Falls beide Einträge dieselbe Verpflichtung
+beschreiben, kannst du über **Vertrag prüfen** das Feld **Vorhandenen Fixkostenposten
+ersetzen** aufrufen. Erst mit dem Speichern des Vertrags ersetzt er den gewählten Posten
+in der Planung und übernimmt dessen direkte Buchungszuordnungen.
+
 ## Zuordnungen prüfen (ab 0.25.0)
 
 **Einzelne Abbuchung** · Unter **Buchungen** die Zeile aufklappen und **Zweck ansehen** wählen.

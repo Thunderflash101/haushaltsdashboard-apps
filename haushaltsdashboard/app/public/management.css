@@ -260,3 +260,43 @@
 #assignment-rows span{display:grid;gap:4px;min-width:0;font-size:14px;overflow-wrap:anywhere}
 #assignment-rows small{color:var(--muted);font-size:13px}
 #assignment-rows b{color:var(--success-ink)}
+
+/* Fixed-cost history */
+#fixed-history[open]{display:flex;flex-direction:column;max-height:92dvh;width:min(670px,96vw)}
+#fixed-history .modal-head{padding:16px 20px;flex-shrink:0}
+#history-close{width:40px;height:40px;flex-shrink:0}
+#history-controls{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;padding:14px 20px 10px}
+#history-controls :is(select,input){width:100%;min-width:0;border:1px solid var(--border);background-color:var(--surface);border-radius:11px;padding:10px 12px;color:var(--ink);font-size:15px;text-overflow:ellipsis}
+#history-controls select{padding-right:30px}
+#history-search,#history-compare{grid-column:1/-1}
+#history-summary{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 20px;border-block:1px solid var(--line);background:var(--surface-soft)}
+#history-total{font-size:18px;font-variant-numeric:tabular-nums}
+#history-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 20px 16px}
+.history-hint:not([hidden]){display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;border-radius:12px;padding:12px;margin:12px 0;background:var(--warning-bg);font-size:14px;overflow-wrap:anywhere}
+.history-hint span,.history-hint strong,#fixed-rows .plan-identity small{display:block}
+.history-hint .btn{white-space:normal;text-align:left}
+.history-payment{border-bottom:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+.history-title{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+.history-title>strong{font-variant-numeric:tabular-nums}
+.history-payment small,.history-payment p,#fixed-rows .plan-identity small{font-size:13px;font-weight:400;color:var(--muted)}
+.history-payment small{display:block}
+.history-payment p{margin:4px 0 0;white-space:pre-wrap}
+.history-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 5px}
+.history-tags span{padding:4px 9px;border-radius:9px;font-size:12px;background:var(--success-bg);color:var(--success-ink)}
+.history-payment button,#history-more{margin-top:10px}
+#fixed-rows td:last-child .btn{display:block;margin:4px 0}
+#fixed-reconcile .status-line{min-width:0}
+@media(max-width:600px){
+  #fixed-history[open]{max-height:95dvh}
+  #fixed-history .modal-head{padding:8px 13px}
+  #history-controls{grid-template-columns:1fr;padding:10px 13px;gap:6px}
+  #history-controls :is(select,input){font-size:16px;min-height:42px}
+  #history-summary{padding:8px 13px}
+  #history-scroll{padding:0 13px 10px}
+  #fixed-reconcile .list-row{flex-direction:column;align-items:stretch}
+  #fixed-reconcile .status-line{gap:6px}
+}
+@media(max-height:500px){
+  #fixed-history[open]{overflow:auto;display:block}
+  #history-scroll{overflow:visible}
+}

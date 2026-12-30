@@ -70,7 +70,7 @@
       <button data-view="contracts"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg>Verträge</button>
       <button id="more-open" type="button" aria-haspopup="dialog" aria-controls="more-dialog"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/></svg>Mehr</button>
     </nav>
-    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.25.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
+    <div class="sidefoot"><strong>Privat auf deinem NUC</strong><br>Version 0.26.0 · Gemeinsamer Datenstand auf deinen freigegebenen Geräten.</div>
   </aside>
   <main class="main">
     <header class="top">
@@ -272,7 +272,11 @@
       <details class="card panel section overview-details"><summary>Gesamttabelle und Kategorien für alle Monate</summary><div class="table-wrap section"><table><thead><tr><th>Monat</th><th class="right">Kontoeingänge</th><th class="right">Kontoabgänge</th><th class="right">sichere Fixkosten</th><th class="right">mögliche Fixkosten</th><th class="right">variable Ausgaben</th><th class="right">Saldo</th></tr></thead><tbody id="monthly-rows"></tbody></table></div><div class="grid twocol section"><div><h3>Konsumausgaben nach Kategorie</h3><div id="category-full" class="category-list section"></div></div><div><h3>Einordnung</h3><p class="sub" id="period-label"></p><div id="period-note" class="section mini-stat"></div><p class="note">Das zweite Einkommen wird nur für die gemeinsame Fixkostenplanung verwendet. Es erscheint nicht als gebuchter Kontoeingang, solange es nicht als Buchung vorliegt.</p></div></div></details>
     </section>
 
-    <section id="fixed" class="view" aria-label="Fixkosten"><div class="grid metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))"><article class="card metric fixed"><div class="label">Sicher / Monat</div><div class="value" id="fixed-yes">–</div><small id="fixed-yes-year">– / Jahr</small></article><article class="card metric"><div class="label">Möglich / Monat</div><div class="value" id="fixed-maybe">–</div><small id="fixed-maybe-year">– / Jahr</small></article><article class="card metric income"><div class="label">Ausgewählte Basis / Monat</div><div class="value" id="fixed-selected">–</div><small>für die Aufteilung oben</small></article></div><article class="card panel"><div class="section-row"><div><h2>Plan gegen Buchung</h2><p class="sub">Nur tatsächlich importierte Zahlungen gelten als bezahlt. Bei mehrmonatigem Rhythmus den Fälligkeitsmonat am Posten festlegen.</p></div></div><div id="fixed-reconcile" class="list-stack"></div></article><article class="card panel section" id="savings">
+    <section id="fixed" class="view" aria-label="Fixkosten"><div class="grid metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))"><article class="card metric fixed"><div class="label">Sicher / Monat</div><div class="value" id="fixed-yes">–</div><small id="fixed-yes-year">– / Jahr</small></article><article class="card metric"><div class="label">Möglich / Monat</div><div class="value" id="fixed-maybe">–</div><small id="fixed-maybe-year">– / Jahr</small></article><article class="card metric income"><div class="label">Ausgewählte Basis / Monat</div><div class="value" id="fixed-selected">–</div><small>für die Aufteilung oben</small></article></div><article class="card panel"><div class="section-row"><div><h2>Plan gegen Buchung</h2><p class="sub">Nur tatsächlich importierte Zahlungen gelten als bezahlt. Bei mehrmonatigem Rhythmus den Fälligkeitsmonat am Posten festlegen.</p></div>
+        <button id="fixed-history-open" class="btn primary" aria-haspopup="dialog">Alle Buchungen</button>
+      </div>
+      <div id="fixed-overlap"></div>
+      <div id="fixed-reconcile" class="list-stack"></div></article><article class="card panel section" id="savings">
         <div class="section-row"><div><p class="eyebrow">Rücklagen</p><h2>Meine Sparziele</h2></div><button id="goal-add" class="btn primary">Sparziel hinzufügen</button></div>
         <p class="sub">Die automatische Rate verteilt den Restbetrag ab diesem Monat bis einschließlich Zielmonat. Sparstände pflegst du selbst.</p>
         <div id="reserve-list"></div>
@@ -435,6 +439,27 @@
 <button type="button" class="btn small" id="assignment-related" hidden>Weitere Buchungen dieses Empfängers prüfen</button>
 <p id="booking-contract-error" class="negative" role="alert"></p><button id="booking-contract-new" type="button" class="btn">Neuen Vertrag aus dieser Buchung anlegen</button></div></div><div class="modal-foot"><button id="booking-contract-cancel" type="button" class="btn">Schließen</button><button id="booking-contract-save" type="button" class="btn primary">Zuordnung speichern</button></div></dialog>
 
+<dialog id="fixed-history" class="modal wide-modal" aria-labelledby="history-title">
+  <div class="modal-head">
+    <h2 id="history-title">Fixkosten · Buchungen</h2>
+    <button id="history-close" class="iconbutton" aria-label="Schließen" autofocus>×</button>
+  </div>
+  <div id="history-controls">
+    <select id="history-plan" aria-label="Posten oder Vertrag"></select>
+    <select id="history-month" aria-label="Monat"></select>
+    <select id="history-compare" aria-label="Zweiten Posten vergleichen" hidden></select>
+    <input id="history-search" type="search" aria-label="Buchungen durchsuchen" placeholder="Name, Zweck oder Betrag">
+  </div>
+  <div id="history-summary" aria-live="polite">
+    <span id="history-count"></span><strong id="history-total"></strong>
+  </div>
+  <div id="history-scroll">
+    <div id="history-related" class="history-hint" hidden></div>
+    <div id="history-payments"></div>
+    <button class="btn" id="history-more" hidden>Weitere Buchungen</button>
+  </div>
+</dialog>
+
 <dialog id="assignment-dialog" class="modal wide-modal" aria-labelledby="assignment-title">
   <div class="modal-head">
     <h2 id="assignment-title">Zuordnungen prüfen</h2>
@@ -505,7 +530,9 @@
 <script id="source-data" type="application/json">{"joern": null, "account": "", "fixed": [], "bookings": []}</script>
 <script type="module">
 import {setupPickers} from './booking-picker.mjs';
-import {linked,fitsPlan,assignIncoming,excludesPlan} from './assignments.mjs';
+import {planFixedMonth} from './fixed-history.mjs';
+import {setupFixedHistory} from './fixed-history-ui.mjs';
+import {linked,assignIncoming} from './assignments.mjs';
 import {setupAssignments} from './assignments-ui.mjs';
 import {bookingEdit,isReview,isOther,matchesSearch} from './booking-tools.mjs';
 import * as Finance from "./finance.mjs";
@@ -698,69 +725,6 @@ function categoryTrend(bookings, endKey, options={}) {
     const data=present.has(key)?analyzeMonth(bookings,key,options):null;
     return {key,hasData:!!data,categories:data?data.categories:[]};
   });
-}
-
-  // Pure planning calculations, also embedded in the standalone dashboard.
-function expectedFixed(f,key){
-  if(f.status==='Nein')return null;
-  const lastDay=new Date(Date.UTC(Number(key.slice(0,4)),Number(key.slice(5)),0)).getUTCDate(),dueDate=key+'-'+String(Math.min(lastDay,Number(f.dueDay)||lastDay)).padStart(2,'0');if(f.startDate&&dueDate<f.startDate||f.untilDate&&dueDate>f.untilDate)return null;
-  const month=Number(key.slice(5,7)),anchor=Number(f.anchorMonth);
-  const cycle={'monatlich':1,'zweimonatlich':2,'vierteljährlich':3,'halbjährlich':6,'jährlich':12}[f.rhythm];
-  if(!cycle)return null;
-  if(cycle>1&&(!Number.isInteger(anchor)||anchor<1||anchor>12))return null;
-  if(cycle>1&&(month-anchor+12)%cycle!==0)return null;
-  return Math.round(Number(f.monthly||0)*cycle*100)/100;
-}
-
-function inferFixedTiming(f,bookings){
-  const cycle={'monatlich':1,'zweimonatlich':2,'vierteljährlich':3,'halbjährlich':6,'jährlich':12}[f.rhythm];
-  if(!cycle)return{dueDay:null,anchorMonth:null};
-  const target=Math.round(Number(f.monthly||0)*cycle*100),hint=String(f.matchKeyword||'').trim().toLocaleLowerCase('de');
-  const hits=bookings.filter(b=>linked(b)?fitsPlan(b,f):!excludesPlan(b,f)&&b.amount<0&&b.category===f.category&&Math.abs(Math.round(Math.abs(b.amount)*100)-target)<=Math.max(200,target*.05)
-    &&(!hint||`${b.payee} ${b.purpose}`.toLocaleLowerCase('de').includes(hint)));
-  const days=hits.map(b=>Number(b.date?.slice(0,2))).filter(n=>n>=1&&n<=31).sort((a,b)=>a-b);
-  const months=[...new Set(hits.map(b=>Number(b.date?.slice(3,5))))].filter(n=>n>=1&&n<=12);
-  const dueDay=days.length>=2?days[Math.floor(days.length/2)]:null;
-  const anchorMonth=cycle>1&&months.length>=2&&months.every(m=>(m-months[0]+12)%cycle===0)?months[0]:null;
-  return{dueDay,anchorMonth};
-}
-
-function planFixedMonth(fixed,bookings,key){
-  const latest=bookings.filter(b=>b.date?.slice(3,10)===`${key.slice(5,7)}.${key.slice(0,4)}`)
-    .reduce((max,b)=>Math.max(max,Number(b.date.slice(0,2))||0),0);
-  const complete=bookings.some(b=>bookingMonth(b.date)>key);
-  const debits=bookings.flatMap((b,index)=>bookingParts(b).map((p,partIndex)=>({...b,index,partKey:index+':'+partIndex,category:p.category,amount:-p.cents/100,fixed:p.fixed}))).filter(b=>b.date?.slice(3,10)===`${key.slice(5,7)}.${key.slice(0,4)}`);
-  const candidates=[];
-  const timing=fixed.map(f=>inferFixedTiming(f,bookings));
-  fixed.forEach((f,index)=>{
-    const expected=expectedFixed({...f,anchorMonth:f.anchorMonth||timing[index].anchorMonth},key);if(expected===null)return;
-    const hint=String(f.matchKeyword||'').trim().toLocaleLowerCase('de');
-    debits.forEach(b=>{
-      if(excludesPlan(b,f)||!linked(b)&&f.matchMode==='manual')return;
-      if(linked(b)){if(!fitsPlan(b,f))return;}else if(b.category!==f.category)return;
-      if(!linked(b)&&hint&&!`${b.payee} ${b.purpose}`.toLocaleLowerCase('de').includes(hint))return;
-      // The closest amount wins when several fixed items share a category.
-      const diff=Math.abs(Math.abs(b.amount)-expected);
-      candidates.push({index,bookingIndex:b.index,partKey:b.partKey,diff,direct:linked(b)});
-    });
-  });
-  candidates.sort((a,b)=>Number(b.direct)-Number(a.direct)||a.diff-b.diff);
-  const assigned=new Map(),used=new Set();
-  for(const match of candidates)if(!assigned.has(match.index)&&!used.has(match.partKey)){
-    assigned.set(match.index,match);used.add(match.partKey);
-  }
-  const rows=fixed.map((f,index)=>{
-    const expected=expectedFixed({...f,anchorMonth:f.anchorMonth||timing[index].anchorMonth},key),assignment=assigned.get(index),bookingIndex=assignment?.bookingIndex;
-    if(f.status==='Nein')return null;
-    if(expected===null){const cycle={'vierteljährlich':3,'halbjährlich':6,'jährlich':12}[f.rhythm],anchor=Number(f.anchorMonth||timing[index].anchorMonth);return{f,index,expected:null,actual:null,bookingIndex:null,state:cycle&&anchor?'notdue':'unplanned'};}
-    const actual=bookingIndex===undefined?null:Math.abs(Number(debits.find(b=>b.partKey===assignment.partKey).amount));
-    const difference=actual===null?null:Math.round((actual-expected)*100)/100;
-    const due=Number(f.dueDay||timing[index].dueDay);
-    const state=actual!==null?(Math.abs(difference)<0.01?'paid':'changed'):
-      due>=1&&due<=31&&(complete||latest>=due+2)?'missing':'open';
-    return{f,index,expected,actual,dueDay:due||null,bookingIndex:bookingIndex??null,difference,state};
-  }).filter(Boolean);
-  return{rows,unassigned:debits.filter(b=>b.fixed!=='Nein'&&!used.has(b.partKey)),lastBookedDay:latest};
 }
 
 function monthlyIncome(bookings,entries,key){
@@ -969,15 +933,15 @@ function compareToTypical(bookings,key,spendingOnly=false){
   }
   function renderPlanning(t){const complete=t.months.filter(([key])=>!isPartialMonth(key)),months=complete.length?complete:t.months,avgExpense=months.reduce((sum,[,m])=>sum+m.expense,0)/(months.length||1),avgBalance=months.reduce((sum,[,m])=>sum+m.income-m.expense,0)/(months.length||1);const rows=[['Sichere Fixkosten',t.yes,t.yes*12],['Mögliche Fixkosten',t.maybe,t.maybe*12],['Ø Kontoabgänge (volle Monate)',avgExpense,avgExpense*12],['Ø Kontosaldo (volle Monate)',avgBalance,avgBalance*12]];$('planning-rows').replaceChildren(...rows.map(([name,m,y])=>node('tr',{},[node('td',{text:name}),node('td',{class:'right',text:eur(m)}),node('td',{class:'right',text:eur(y)})])))}
   function renderMonthly(t){const box=$('monthly-rows');box.replaceChildren();for(const [key,m] of t.months){const rest=m.expense-m.yes-m.maybe;box.append(node('tr',{},[node('td',{text:`${monthNames[Number(key.slice(5,7))-1]} ${key.slice(0,4)}`}),node('td',{class:'right',text:eur(m.income)}),node('td',{class:'right',text:eur(m.expense)}),node('td',{class:'right',text:eur(m.yes)}),node('td',{class:'right',text:eur(m.maybe)}),node('td',{class:'right',text:eur(rest)}),node('td',{class:`right ${m.income-m.expense<0?'negative':'positive'}`,text:eur(m.income-m.expense)})]))}box.append(node('tr',{style:'font-weight:750;background:var(--surface-soft)'},[node('td',{text:'Gesamt'}),...['income','expense','yes','maybe'].map(k=>node('td',{class:'right',text:eur(t.months.reduce((a,[,m])=>a+m[k],0))})),node('td',{class:'right',text:eur(t.months.reduce((a,[,m])=>a+m.expense-m.yes-m.maybe,0))}),node('td',{class:`right ${t.balance<0?'negative':'positive'}`,text:eur(t.balance)})]));renderCategory('category-full',t.categories,99);$('period-note').replaceChildren(node('p',{text:`${t.months.length} Monate · ${state.bookings.length} Buchungen · ${t.categories.length} Ausgabenkategorien.`}),node('p',{text:`Gesamtsaldo ${eur(t.balance)}. Die Monatswerte zählen die tatsächlich gebuchten Fixkosten; die Planung nutzt die normalisierten Beträge.`}))}
-  function renderFixed(t){setText('fixed-yes',eur(t.yes));setText('fixed-yes-year',`${eur(t.yes*12)} / Jahr`);setText('fixed-maybe',eur(t.maybe));setText('fixed-maybe-year',`${eur(t.maybe*12)} / Jahr`);setText('fixed-selected',eur(t.selected));const box=$('fixed-rows');box.replaceChildren();effectiveFixed().forEach((f,index)=>{if(f.showInFixed===false)return;if(index<state.fixed.length&&(state.contracts||[]).some(c=>c.linkedFixedIndex===index))return;if(fixedFilter==='yes'&&f.status!=='Ja'||fixedFilter==='maybe'&&f.status!=='Möglich')return;const status=f.status==='Ja'?'Sicher':f.status==='Möglich'?'Möglich':'Aus';const badge=node('span',{class:`pill ${f.status==='Ja'?'yes':f.status==='Möglich'?'maybe':''}`,text:status});const edit=node('button',{class:'btn small',type:'button',text:'Bearbeiten','aria-label':`${f.name} bearbeiten`});edit.addEventListener('click',()=>editFixedModel(f,index));box.append(node('tr',{},[node('td',{},[node('div',{class:'plan-identity'},[planIcon(f,state),node('span',{text:f.name})])]),node('td',{text:f.category}),node('td',{text:f.rhythm}),node('td',{class:'right',text:eur(f.monthly)}),node('td',{class:'right',text:eur(f.monthly*12)}),node('td',{},[badge]),node('td',{class:'muted',text:(f.costOwner==='joern'?'Nur '+personName('first'):f.costOwner==='bettina'?'Nur '+personName('second'):'Gemeinsam')+(f.note?' · '+f.note:'')}),node('td',{},[edit])]))})}
+  function renderFixed(t){historyUI.showPairs();setText('fixed-yes',eur(t.yes));setText('fixed-yes-year',`${eur(t.yes*12)} / Jahr`);setText('fixed-maybe',eur(t.maybe));setText('fixed-maybe-year',`${eur(t.maybe*12)} / Jahr`);setText('fixed-selected',eur(t.selected));const box=$('fixed-rows');box.replaceChildren();effectiveFixed().forEach((f,index)=>{if(f.showInFixed===false)return;if(index<state.fixed.length&&(state.contracts||[]).some(c=>c.linkedFixedIndex===index))return;if(fixedFilter==='yes'&&f.status!=='Ja'||fixedFilter==='maybe'&&f.status!=='Möglich')return;const status=f.status==='Ja'?'Sicher':f.status==='Möglich'?'Möglich':'Aus';const badge=node('span',{class:`pill ${f.status==='Ja'?'yes':f.status==='Möglich'?'maybe':''}`,text:status});const edit=node('button',{class:'btn small',type:'button',text:'Bearbeiten','aria-label':`${f.name} bearbeiten`});edit.addEventListener('click',()=>editFixedModel(f,index));box.append(node('tr',{},[node('td',{},[node('div',{class:'plan-identity'},[planIcon(f,state),node('div',{},[node('span',{text:f.name}),node('small',{text:f.contractId?'Vertrag':'Fixkosten'})])])]),node('td',{text:f.category}),node('td',{text:f.rhythm}),node('td',{class:'right',text:eur(f.monthly)}),node('td',{class:'right',text:eur(f.monthly*12)}),node('td',{},[badge]),node('td',{class:'muted',text:(f.costOwner==='joern'?'Nur '+personName('first'):f.costOwner==='bettina'?'Nur '+personName('second'):'Gemeinsam')+(f.note?' · '+f.note:'')}),node('td',{},[historyUI.historyButton(f,index),edit])]))})}
   function renderFixedReconcile(){const box=$('fixed-reconcile');box.replaceChildren();if(!selectedMonth)return;const plan=planFixedMonth(effectiveFixed().map(f=>f.showInFixed===false?{...f,status:'Nein'}:f),state.bookings,selectedMonth);box.append(node('p',{class:'sub',text:`${monthLabel(selectedMonth)} · letzter erfasster Buchungstag: ${plan.lastBookedDay||'–'}. Fälligkeit wird aus den Buchungen geschätzt oder am Posten festgelegt.`}));for(const row of plan.rows){const descriptions={paid:'Bezahlt',changed:'Betrag abweichend',open:'Noch nicht gebucht',missing:'Fällig, keine Buchung',unplanned:'Termin nicht festgelegt',notdue:'Diesen Monat nicht fällig'};const details=row.expected===null?row.state==='notdue'?`${row.f.rhythm} · in einem anderen Monat fällig`:`${row.f.rhythm} · Termin bitte ergänzen`:`Geplant ${eur(row.expected)}${row.dueDay?` um Tag ${row.dueDay}`:''} · ${row.actual===null?'keine passende Buchung':`gebucht ${eur(row.actual)} (${row.difference>0?'+':''}${eur(row.difference)})`}`;const edit=node('button',{class:'btn small',type:'button',text:'Bearbeiten'});edit.addEventListener('click',()=>editFixedModel(row.f,row.index));
-    const actions=[edit];
+    const actions=[historyUI.historyButton(row.f,row.index),edit];
     if(row.bookingIndex!==null){
       const change=node('button',{class:'btn small',type:'button',text:'Zuordnung ändern'});
       change.onclick=()=>contractsUI.openBooking(row.bookingIndex);
       actions.push(change);
     }
-    box.append(node('div',{class:'list-row'},[node('div',{class:'plan-identity'},[planIcon(row.f,state),node('div',{},[node('strong',{text:row.f.name}),node('small',{text:details})])]),node('div',{class:'status-line'},[node('span',{class:`pill ${row.state==='paid'?'yes':row.state==='missing'||row.state==='changed'?'maybe':''}`,text:descriptions[row.state]}),...actions])]))}if(plan.unassigned.length)box.append(node('p',{class:'note',text:`${plan.unassigned.length} weitere als Fixkosten markierte Buchungen ohne eindeutige Zuordnung zu einem fälligen Planposten. Bitte im Buchungsbereich prüfen.`}))}
+    box.append(node('div',{class:'list-row'},[node('div',{class:'plan-identity'},[planIcon(row.f,state),node('div',{},[node('strong',{text:row.f.name}),node('small',{text:(row.f.contractId?'Vertrag':'Fixkosten')+' · '+details})])]),node('div',{class:'status-line'},[node('span',{class:`pill ${row.state==='paid'?'yes':row.state==='missing'||row.state==='changed'?'maybe':''}`,text:descriptions[row.state]}),...actions])]))}if(plan.unassigned.length)box.append(node('p',{class:'note',text:`${plan.unassigned.length} weitere als Fixkosten markierte Buchungen ohne eindeutige Zuordnung zu einem fälligen Planposten. Bitte im Buchungsbereich prüfen.`}))}
   function renderBookingFilters(){
     const month=$('booking-month'),cat=$('booking-category'),mv=month.value,cv=cat.value;
     month.replaceChildren(node('option',{value:'all',text:'Alle Monate'}));
@@ -1432,7 +1396,10 @@ function compareToTypical(bookings,key,spendingOnly=false){
       $('cost-basis').value=state.basis;save();page=1;renderAll();showToast('Sicherung geladen');
     }catch(err){showToast('Sicherung konnte nicht geladen werden: '+err.message)}finally{e.target.value=''}
   });
+  const historyUI=setupFixedHistory({getState:()=>state,account:source.account,eur,monthLabel,
+    openBooking:index=>contractsUI.openBooking(index),editContract:c=>contractsUI.open(c)});
   const assignments=setupAssignments({getState:()=>state,changeBookings:(updates,label)=>{
+    historyUI.close();
     if(activeView!=='bookings')view('bookings');
     changeBookings(updates,label);
   }});

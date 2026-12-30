@@ -6,7 +6,9 @@
 Eine private Haushaltsauswertung mit Monatsansicht, Kategorien, Fixkosten,
 variablen Kosten, proportionaler Kostenaufteilung und Enable-Banking-Import.
 
-**Version 0.25.0** macht [Zuordnungen zu Verträgen und Fixkosten](haushaltsdashboard/DOCS.md#zuordnungen-prüfen-ab-0250) einzeln und für mehrere Monate mit Vorschau korrigierbar.
+**Version 0.26.0** zeigt unter [Fixkosten](haushaltsdashboard/DOCS.md#buchungen-unter-fixkosten-ab-0260) alle zugehörigen Buchungen und vergleicht den Verlauf eines Postens mit einem Vertrag.
+
+Version 0.25.0 macht [Zuordnungen zu Verträgen und Fixkosten](haushaltsdashboard/DOCS.md#zuordnungen-prüfen-ab-0250) einzeln und für mehrere Monate mit Vorschau korrigierbar.
 
 Version 0.24.2 berücksichtigt [Trade-Republic-Cash](haushaltsdashboard/DOCS.md#trade-republic-cash-ab-0242) im Vermögen, wenn die Bank den Betrag als sonstigen Saldo (OTHR) liefert.
 
